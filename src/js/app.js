@@ -2,8 +2,8 @@
 (function () {
   "use strict";
   const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
-  const O = window.Otzaria, B = window.SR_BOOK, TXT = window.SR_TEXT || [];
-  const VERSION = "3.1.0";
+  const O = window.Otzaria, B = window.SR_BOOK; let TXT = window.SR_TEXT || [];
+  const VERSION = "3.2.0";
   const call = async (m, p) => { try { return O ? await O.call(m, p || {}) : { success: false }; } catch (e) { return { success: false, error: e }; } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const deb = (f, t) => { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => f(...a), t); }; };
@@ -24,12 +24,14 @@
   }
 
   /* ---------- הגדרות ---------- */
-  let ST = { page: 1, mode: "scroll", fit: "width", zoom: 1, night: false, skip: false, marks: [], notes: {}, side: false, tab: "short", seenVer: "", diaspora: false, night2: false, crashRep: true, dn: "otzaria" };
+  let ST = { page: 1, mode: "scroll", fit: "width", zoom: 1, night: false, skip: false, marks: [], notes: {}, side: false, tab: "short", seenVer: "", diaspora: false, night2: false, crashRep: true, dn: "otzaria", ed: "r4", edData: {}, openAt: "", openPage: 24 };
   const save = deb(() => { call("storage.set", { key: "settings", value: ST }); try { localStorage.setItem("sr", JSON.stringify(ST)); } catch (e) { } }, 400);
   async function load() {
     const r = await call("storage.get", { key: "settings" });
     let v = r && r.success && r.data; if (!v) { try { v = JSON.parse(localStorage.getItem("sr") || "null"); } catch (e) { } }
     if (v && typeof v === "object") ST = Object.assign(ST, v);
+    if (!ST.openAt) ST.openAt = ST.skip ? "last" : "welcome";   // 3.2.0: "פתיחה ישר לספר" הישן הפך להגדרת פתיחה
+    if (!ST.edData) ST.edData = {};
   }
 
   /* ---------- ערכת צבעים של אוצריא ---------- */
@@ -50,12 +52,70 @@
   pdfjsLib.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.js";
   /* הגופנים המובנים של PDF.js מוטמעים (data/fonts.js) — טעינת קבצים ב-file:// נחסמת. disableFontFace: ציור הגופנים העבריים של הקובץ כצורות, במדויק. */
   class FontFactory { constructor() { } async fetch({ filename }) { const b = (window.SR_FONTS || {})[filename]; if (!b) throw new Error("font " + filename); const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; } }
-  function bytes() { const b = atob(window.SR_PDF), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
-  /* 1.1.0 מהירות: פתיחת המסמך מתחילה מיד בטעינת הסקריפט, במקביל לעמוד הכניסה */
-  const docP = (async () => { await new Promise(r => setTimeout(r, 0)); return pdfjsLib.getDocument({ data: bytes(), isEvalSupported: false, disableFontFace: true, useWorkerFetch: false,
-      standardFontDataUrl: "./vendor/standard_fonts/", StandardFontDataFactory: FontFactory }).promise; })();
+  const b64u8 = b64 => { const b = atob(b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  function bytes() { return b64u8(window.SR_PDF); }
+  const openDoc = data => pdfjsLib.getDocument({ data, isEvalSupported: false, disableFontFace: true, useWorkerFetch: false,
+      standardFontDataUrl: "./vendor/standard_fonts/", StandardFontDataFactory: FontFactory }).promise;
+  /* 1.1.0 מהירות: פתיחת המסמך מתחילה מיד בטעינת הסקריפט, במקביל לעמוד הכניסה (רק במהדורה המובנית; אחרת — אחרי טעינת ההגדרות) */
+  let docP = (async () => { await new Promise(r => setTimeout(r, 0)); return openDoc(bytes()); })();
+
+  /* ---------- מהדורות וברכון אישי (3.2.0) ---------- */
+  const EDS = () => (window.SR_EDITIONS || [{ id: "r4", title: B.edition, builtin: true }]);
+  const isMain = () => !ST.ed || ST.ed === "r4";
+  const IDB = { db: null,
+    open() { if (this.db) return Promise.resolve(this.db); return new Promise((res, rej) => { const r = indexedDB.open("siach-rina", 1); r.onupgradeneeded = () => r.result.createObjectStore("books"); r.onsuccess = () => res(this.db = r.result); r.onerror = () => rej(r.error); }); },
+    async op(mode, f) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction("books", mode), st = t.objectStore("books"), q = f(st); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); },
+    get(k) { return this.op("readonly", s => s.get(k)); }, put(k, v) { return this.op("readwrite", s => s.put(v, k)); }, del(k) { return this.op("readwrite", s => s.delete(k)); } };
+  function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("לא נמצא " + src)); document.head.appendChild(s); }); }
+  async function edBytes(id) {
+    if (!id || id === "r4") return bytes();
+    if (id.startsWith("p:")) { const v = await IDB.get(id); if (!v || !v.data) throw new Error("הברכון האישי לא נמצא"); return new Uint8Array(v.data); }
+    const e = EDS().find(x => x.id === id); if (!e || !e.file) throw new Error("המהדורה לא זמינה");
+    window.SR_ED = window.SR_ED || {}; if (!window.SR_ED[id]) await loadScript(e.file);
+    return b64u8(window.SR_ED[id].b64);
+  }
+  function edTitle(id) { if (!id || id === "r4") return B.edition; const e = EDS().find(x => x.id === id) || (ST.personal || []).find(x => x.id === id); return e ? e.title : "מהדורה"; }
+  /* כל מהדורה שומרת לעצמה עמוד, סימניות והערות */
+  function stash() { ST.edData[ST.ed || "r4"] = { page: ST.page, marks: ST.marks, notes: ST.notes }; }
+  function unstash(id) { const d = ST.edData[id] || {}; ST.page = d.page || 1; ST.marks = d.marks || []; ST.notes = d.notes || {}; }
+  async function setEdition(id, quiet) {
+    if ((ST.ed || "r4") === id && pdf) return;
+    let u8; try { u8 = await edBytes(id); } catch (e) { toast(String(e.message || e)); return false; }
+    stash(); const prev = pdf; ST.ed = id; unstash(id); save();
+    docP = openDoc(u8); try { if (prev) prev.destroy(); } catch (e) { }
+    pdf = null; rendered.clear(); sizeKey = "";
+    try { await openPdf(); } catch (e) { toast("לא ניתן לפתוח את הקובץ"); ST.ed = "r4"; unstash("r4"); docP = openDoc(bytes()); await openPdf(); return false; }
+    if (ST.side) showTab(); markNotes(); if (!quiet) toast("נפתח: " + edTitle(id)); return true;
+  }
+  async function addPersonal(file) {
+    if (!file) return; if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) { toast("יש לבחור קובץ PDF"); return; }
+    const data = await file.arrayBuffer(), id = "p:" + Date.now().toString(36), title = file.name.replace(/\.pdf$/i, "");
+    try { await IDB.put(id, { title, data }); } catch (e) { toast("לא ניתן לשמור את הקובץ במחשב הזה"); return; }
+    ST.personal = (ST.personal || []).concat([{ id, title, size: data.byteLength, added: Date.now() }]); save();
+    if (await setEdition(id)) welcome(false);
+  }
+  async function delPersonal(id) {
+    try { await IDB.del(id); } catch (e) { }
+    ST.personal = (ST.personal || []).filter(x => x.id !== id); delete ST.edData[id];
+    if (ST.ed === id) await setEdition("r4", true); save();
+  }
+  /* מהדורה שאינה המובנית: שכבת טקסט לחיפוש נבנית מה-PDF עצמו, ותוכן עניינים מהסימניות שבקובץ (אם יש) */
+  let OUTLINE = [];
+  async function edText() {
+    const out = []; for (let i = 1; i <= N; i++) { try { const tc = await (await pdf.getPage(i)).getTextContent(); out.push(tc.items.map(t => t.str).join(" ")); } catch (e) { out.push(""); } }
+    TXT = out; NT = buildNT();
+  }
+  async function edOutline() {
+    OUTLINE = []; try {
+      const o = await pdf.getOutline(); if (!o) return;
+      const walk = async (list, lvl) => { for (const it of list) { let p = null; try { const d = typeof it.dest === "string" ? await pdf.getDestination(it.dest) : it.dest; if (d) p = (await pdf.getPageIndex(d[0])) + 1; } catch (e) { } if (p) OUTLINE.push([it.title, p, Math.min(lvl, 2)]); if (it.items && it.items.length) await walk(it.items, lvl + 1); } };
+      await walk(o, 0);
+    } catch (e) { }
+  }
   async function openPdf() {
     pdf = await docP;
+    document.body.classList.toggle("ed-other", !isMain());
+    if (isMain()) { TXT = window.SR_TEXT || []; NT = buildNT(); OUTLINE = []; } else { TXT = []; NT = []; edText(); edOutline(); if (ST.tab === "short") ST.tab = "full"; }
     N = pdf.numPages; const p1 = await pdf.getPage(1), vp = p1.getViewport({ scale: 1 }); RATIO = vp.height / vp.width;
     $("#pgOf").textContent = "מתוך " + heb(N);
     buildPages(); layout(); markNotes(); go(ST.page || 1, true); setTimeout(() => pageEls.forEach(el => io.observe(el)), 300);
@@ -188,13 +248,14 @@
     else if (ST.mode === "single") go(cur + d, false, d < 0);
     else go(cur + d);
   }
-  function section(p) { let s = null; for (const e of B.full) if (e[1] <= p) s = e; return s; }
+  function section(p) { let s = null; for (const e of tocList("full")) if (e[1] <= p) s = e; return s; }
+  function tocList(t) { return isMain() ? (t === "short" ? B.short : B.full) : OUTLINE; }
   function onPage() {
     $("#pg").value = heb(cur); ST.page = cur; save(); call("plugin.setRestoreState", { state: { page: cur, mode: ST.mode } });
     const on = ST.marks.some(m => m.p === cur); const mb = $("#bMark"); mb.classList.toggle("on", on); mb.innerHTML = SRIcon(on ? "markon" : "mark"); mb.title = on ? "הסרת הסימניה" : "סימניה לעמוד זה";
     const nb = $("#bNote"); if (nb) { const hn = !!(ST.notes || {})[cur]; nb.classList.toggle("on", hn); nb.title = hn ? "ההערה שלי לעמוד זה" : "הוספת הערה לעמוד זה"; }
     $$("#sList .ti").forEach(b => b.classList.remove("cur"));
-    if (ST.tab === "short" || ST.tab === "full") { const list = ST.tab === "short" ? B.short : B.full; let best = -1; list.forEach((e, i) => { if (e[1] <= cur) best = i; }); const el = $$("#sList .ti")[best]; if (el) el.classList.add("cur"); }
+    if (ST.tab === "short" || ST.tab === "full") { const list = tocList(ST.tab); let best = -1; list.forEach((e, i) => { if (e[1] <= cur) best = i; }); const el = $$("#sList .ti")[best]; if (el) el.classList.add("cur"); }
   }
   const onScroll = deb(() => {
     if (ST.mode !== "scroll") return; const v = view(), mid = v.scrollTop + v.clientHeight * 0.35;
@@ -213,7 +274,8 @@
     $$("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === ST.tab));
     $("#findBox").classList.toggle("hid", ST.tab !== "find"); const L = $("#sList");
     if (ST.tab === "short" || ST.tab === "full") {
-      const list = ST.tab === "short" ? B.short : B.full;
+      const list = tocList(ST.tab);
+      if (!list.length) { L.innerHTML = '<p class="empty">בקובץ הזה אין תוכן עניינים מובנה. אפשר לחפש בו (לשונית "חיפוש") ולהוסיף סימניות.</p>'; SRIcons(L); onPage(); return; }
       L.innerHTML = list.map(e => `<button class="ti l${ST.tab === "short" ? 0 : e[2]}" data-p="${e[1]}"><span>${esc(e[0])}</span><span class="pn">${heb(e[1])}</span></button>`).join("");
     } else if (ST.tab === "marks") {
       const notes = Object.entries(ST.notes || {}).map(([p, t]) => ({ p: +p, t })).sort((a, b) => a.p - b.p);
@@ -231,7 +293,8 @@
   }
 
   /* ---------- חיפוש בספר ---------- */
-  const NT = TXT.map(t => { const s = String(t || ""); const map = []; let c = ""; for (let i = 0; i < s.length; i++) { const ch = s[i]; if (/\s/.test(ch)) continue; c += ch.replace(/[״“”]/g, '"').replace(/[׳‘’]/g, "'"); map.push(i); } return { s, c, map }; });
+  function buildNT() { return TXT.map(t => { const s = String(t || ""); const map = []; let c = ""; for (let i = 0; i < s.length; i++) { const ch = s[i]; if (/\s/.test(ch)) continue; c += ch.replace(/[״“”]/g, '"').replace(/[׳‘’]/g, "'"); map.push(i); } return { s, c, map }; }); }
+  let NT = buildNT();
   function search(q) {
     const words = String(q || "").replace(/[֑-ׇ]/g, "").split(/\s+/).map(normT).filter(Boolean);
     if (!words.length) return { words, hits: [] };
@@ -313,6 +376,39 @@
   }
   addEventListener("error", e => onCrash(e.message || e, e.error && e.error.stack));
   addEventListener("unhandledrejection", e => { const r = e.reason; onCrash(r && r.message || r, r && r.stack); });
+  /* פתיחת התוסף לפי ההגדרה: מסך הפתיחה / המקום האחרון / ברכת המזון / עמוד קבוע */
+  function openAtStart() {
+    const a = ST.openAt || "welcome";
+    if (a === "welcome") welcome(true);
+    else if (a === "last") enter(ST.page || 1);
+    else if (a === "bentch") enter(isMain() ? 24 : 1);
+    else if (a === "page") enter(Math.max(1, Math.min(N, +ST.openPage || 1)));
+    else welcome(true);
+  }
+  function settingsDlg() {
+    const eds = EDS(), pers = ST.personal || [], cur0 = ST.ed || "r4";
+    const opt = (v, t, dis) => `<option value="${esc(v)}" ${cur0 === v ? "selected" : ""} ${dis ? "disabled" : ""}>${esc(t)}</option>`;
+    dlg(`<h2>הגדרות</h2>
+      <h3>מהדורה</h3>
+      <p><select id="sEd" style="max-width:100%">${eds.map(e => opt(e.id, e.title + (e.file ? "" : " — בקרוב"), !e.file)).join("")}${pers.length ? '<optgroup label="הברכונים שלי">' + pers.map(p => opt(p.id, p.title)).join("") + "</optgroup>" : ""}</select></p>
+      <p class="small">תוכן העניינים, "ברכת המזון היום", "שכחתי" והכפתורים המהירים מותאמים למהדורה המובנית. בכל מהדורה אחרת יש חיפוש, סימניות, הערות והסתרת שמות, ולכל מהדורה עמוד וסימניות משלה.</p>
+      <h3>ברכון אישי</h3>
+      <p>אפשר להוסיף כל ברכון בקובץ PDF (למשל של המשפחה או של המוסד). הקובץ נשמר במחשב הזה בלבד ולא נשלח לשום מקום.</p>
+      <div class="crow"><button id="sAddP" class="pri">הוספת ברכון (PDF)…</button><input type="file" id="sFile" accept="application/pdf,.pdf" class="hid"></div>
+      ${pers.length ? '<div id="sPers">' + pers.map(p => `<div class="crow"><b>${esc(p.title)}</b><span class="sp"></span><small>${(p.size / 1048576).toFixed(1)}MB</small><button data-pdel="${esc(p.id)}">מחיקה</button></div>`).join("") + "</div>" : ""}
+      <h3>בפתיחת התוסף</h3>
+      <p><select id="sOpen">${[["welcome", "מסך הפתיחה"], ["last", "המקום שבו הפסקתי"], ["bentch", "ברכת המזון"], ["page", "תמיד בעמוד מסוים"]].map(([v, t]) => `<option value="${v}" ${ST.openAt === v ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <label id="sPgL" class="${ST.openAt === "page" ? "" : "hid"}" style="margin-inline-start:.5em">עמוד: <input id="sPg" style="width:4em" value="${esc(heb(+ST.openPage || 24))}"> <button id="sPgCur" class="lnk">העמוד הנוכחי (${heb(cur)})</button></label></p>`);
+    const sEd = $("#sEd"); sEd.onchange = async () => { closeDlg(); if (await setEdition(sEd.value)) welcome(false); };
+    $("#sAddP").onclick = () => $("#sFile").click();
+    $("#sFile").onchange = e => { const f = e.target.files && e.target.files[0]; closeDlg(); addPersonal(f); };
+    $$("[data-pdel]").forEach(b => b.onclick = async () => { await delPersonal(b.dataset.pdel); settingsDlg(); toast("הברכון נמחק"); });
+    const sOpen = $("#sOpen"), sPg = $("#sPg");
+    sOpen.onchange = () => { ST.openAt = sOpen.value; ST.skip = ST.openAt !== "welcome"; $("#sPgL").classList.toggle("hid", ST.openAt !== "page"); save(); };
+    const setPg = n => { if (n >= 1 && n <= N) { ST.openPage = n; sPg.value = heb(n); save(); toast("התוסף ייפתח בעמוד " + heb(n)); } else toast("עמוד לא קיים"); };
+    sPg.onchange = () => setPg(parseHeb(sPg.value));
+    $("#sPgCur").onclick = () => setPg(cur);
+  }
   function about() {
     dlg(`<img class="dlogo" src="img/makhon.png" alt=""><h2>${esc(B.title)}</h2>
       <p>${esc(B.edition)}<br>${esc(B.publisher)} · ${esc(B.author)}</p>
@@ -320,10 +416,11 @@
       <p>גרסה ${VERSION}. הספר מוצג כקובץ ה-PDF המקורי, בלי שום שינוי. החיפוש נעשה על שכבת טקסט נפרדת שהופקה מהקובץ.</p>
       <p class="small">טביעת האצבע (SHA-256) של הקובץ שבתוסף: <code id="aSha">${esc(window.SR_PDF_SHA || "")}</code> <span id="aShaOk"></span></p>
       <p><label style="display:flex;gap:.4em;align-items:center;flex-wrap:wrap">שמות הקודש בדף: <select id="aDn">${[["otzaria","לפי הגדרות אוצריא"],["asIs","ככתבם (כמו במקור)"],["hehApostrophe","ה'"],["kufKuf","יקוק"],["doubleYod","יי"],["daletDalet","ידוד"]].map(([v, t]) => `<option value="${v}" ${ST.dn === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label><small>הספר מוצג כ-PDF מקורי, ולכן השם מוסתר במסכה על הדף (מיקום מקורב). חל גם בהדפסה.</small></p>
+      <p><button class="pri" id="aSet">הגדרות: מהדורה, ברכון אישי ועמוד פתיחה</button></p>
       <div id="aBtnsCard"></div>
       <p><label style="display:flex;gap:.4em;align-items:center"><input type="checkbox" id="aCrash" ${ST.crashRep !== false ? "checked" : ""}> הצעה לשלוח דיווח קריסה באישורי</label></p>
       <h3>מה חדש</h3>
-      <ul><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>3.1.0</b> — הסתרת "אלקינו" בכל מקום ובלי ריבוע שחור; בחיפוש השם מוצג כפי שנבחר.</li><li><b>3.0.0</b> — <b>בוחרים אילו כפתורים יופיעו באוצריא:</b> כרטיס עם מתג גלולה לכל כפתור (כאן למעלה). אפשר לאשר את ההרשאות ולהשאיר רק חלק מהכפתורים.</li><li><b>2.1.0</b> — הסתרת שמות הקודש בדף (לפי הגדרות אוצריא או לפי בחירה כאן) במסכה, גם בהדפסה; הדפסה בלי דף סיום כפול; הדפסה, מראה מקום ואודות ככפתורים נפרדים בסרגל; סרגל צפוף יותר; "מה חדש" אחרי עדכון והסתרת כפתורים באוצריא. הפיתוח מושהה עד כמאי 2027.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>2.0.0</b> — גרסה יציבה. פועל במלואו ללא אינטרנט. נוסף דיווח קריסה של אוצריא (רק באישורך, פעם אחת בהפעלה, עם מתג כאן). הפיתוח מושהה עד כמאי 2027.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.3</b> — דפדוף שני עמודים (כיוון הפיכה כמו בספר עברי): הפיכת עלה תלת-ממדית כמו ספר אמיתי, עם צל ואנימציה מלאה.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.2</b> — קישור החנות לחיץ; קישור GitHub הוסר; "ברכה במסך מלא" הועבר לסרגל (ליד "שכחתי").</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.1</b> — הדפסה/שמירה כ-PDF מוגבלת ל-${MAXP} עמודים בכל פעם (נוסף: הספר המלא בחנות התוספים); בתחילת כל מסמך מיוצא מופיעים קישור לחנות, סמל המכון ופרטי יצירת קשר; קישור החנות עודכן בדף האודות.</li><li><b>1.3.0</b> — שם התוסף הוחלף ל"ברכת המזון" (שיהיה ברור מה הוא); מותאם לאוצריא 0.9.98.3: כפתור "פתח בברכת המזון" בטאב החיפוש אחרי כל חיפוש, תיבת החיפוש בדיאלוג חד-פעמית (לא נשארת מסומנת), כפתור סינון "ספרי התוסף בלבד / ספרי הספרייה בלבד" באיתור הספרים, וחזרה לאותו עמוד כשאוצריא טוענת מחדש את הלשונית.</li><li><b>1.2.0</b> — כפתור "שכחתי" בסרגל; עיצוב חדש: סרגל שקוף מעט עם קבוצות כפתורים, אייקונים חדשים, אנימציות עדינות ומעברים חלקים.</li><li><b>1.1.0</b> — "ברכת המזון היום" לפי הלוח העברי (שבת, ראש חודש, חגים, חנוכה ופורים) עם קפיצה לתוספות; סעודת ברית ושבע ברכות; "שכחתי…"; ברכה במסך מלא; הערות אישיות לעמוד; טקסט מסומן — חיפוש בספריית אוצריא או העתקה עם מראה מקום; טעינה מהירה בהרבה.</li><li><b>1.0.0</b> — מהדורה ראשונה: עמוד כניסה, תוכן עניינים מקוצר ומורחב, כפתורים מהירים, חיפוש בספר ומתוך מסך החיפוש של אוצריא, הספר באיתור הספרים בספרייה, דפדוף כספר (דף בודד או שני עמודים), מצב לילה, סימניות, זכירת המקום, הדפסה ושמירה כ-PDF, העתקת מראה מקום ושליחת הודעה למכון.</li></ul>
+      <ul><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>3.2.0</b> — הסתרת השמות תוקנה בכל הספר (גם "הודו לה'", "אלקינו" בברכת רחם ובברכת הגפן); בחירת מהדורה; הוספת ברכון אישי ב-PDF; בחירת עמוד שבו התוסף נפתח.</li><li><b>3.1.0</b> — הסתרת "אלקינו" בכל מקום ובלי ריבוע שחור; בחיפוש השם מוצג כפי שנבחר.</li><li><b>3.0.0</b> — <b>בוחרים אילו כפתורים יופיעו באוצריא:</b> כרטיס עם מתג גלולה לכל כפתור (כאן למעלה). אפשר לאשר את ההרשאות ולהשאיר רק חלק מהכפתורים.</li><li><b>2.1.0</b> — הסתרת שמות הקודש בדף (לפי הגדרות אוצריא או לפי בחירה כאן) במסכה, גם בהדפסה; הדפסה בלי דף סיום כפול; הדפסה, מראה מקום ואודות ככפתורים נפרדים בסרגל; סרגל צפוף יותר; "מה חדש" אחרי עדכון והסתרת כפתורים באוצריא. הפיתוח מושהה עד כמאי 2027.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>2.0.0</b> — גרסה יציבה. פועל במלואו ללא אינטרנט. נוסף דיווח קריסה של אוצריא (רק באישורך, פעם אחת בהפעלה, עם מתג כאן). הפיתוח מושהה עד כמאי 2027.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.3</b> — דפדוף שני עמודים (כיוון הפיכה כמו בספר עברי): הפיכת עלה תלת-ממדית כמו ספר אמיתי, עם צל ואנימציה מלאה.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.2</b> — קישור החנות לחיץ; קישור GitHub הוסר; "ברכה במסך מלא" הועבר לסרגל (ליד "שכחתי").</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.1</b> — הדפסה/שמירה כ-PDF מוגבלת ל-${MAXP} עמודים בכל פעם (נוסף: הספר המלא בחנות התוספים); בתחילת כל מסמך מיוצא מופיעים קישור לחנות, סמל המכון ופרטי יצירת קשר; קישור החנות עודכן בדף האודות.</li><li><b>1.3.0</b> — שם התוסף הוחלף ל"ברכת המזון" (שיהיה ברור מה הוא); מותאם לאוצריא 0.9.98.3: כפתור "פתח בברכת המזון" בטאב החיפוש אחרי כל חיפוש, תיבת החיפוש בדיאלוג חד-פעמית (לא נשארת מסומנת), כפתור סינון "ספרי התוסף בלבד / ספרי הספרייה בלבד" באיתור הספרים, וחזרה לאותו עמוד כשאוצריא טוענת מחדש את הלשונית.</li><li><b>1.2.0</b> — כפתור "שכחתי" בסרגל; עיצוב חדש: סרגל שקוף מעט עם קבוצות כפתורים, אייקונים חדשים, אנימציות עדינות ומעברים חלקים.</li><li><b>1.1.0</b> — "ברכת המזון היום" לפי הלוח העברי (שבת, ראש חודש, חגים, חנוכה ופורים) עם קפיצה לתוספות; סעודת ברית ושבע ברכות; "שכחתי…"; ברכה במסך מלא; הערות אישיות לעמוד; טקסט מסומן — חיפוש בספריית אוצריא או העתקה עם מראה מקום; טעינה מהירה בהרבה.</li><li><b>1.0.0</b> — מהדורה ראשונה: עמוד כניסה, תוכן עניינים מקוצר ומורחב, כפתורים מהירים, חיפוש בספר ומתוך מסך החיפוש של אוצריא, הספר באיתור הספרים בספרייה, דפדוף כספר (דף בודד או שני עמודים), מצב לילה, סימניות, זכירת המקום, הדפסה ושמירה כ-PDF, העתקת מראה מקום ושליחת הודעה למכון.</li></ul>
       <h3>הורדה ועדכונים</h3>
       <!-- 1.3.2: קישור GitHub הוסר -->
       <div class="crow"><b>חנות התוספים של אוצריא</b><span class="sp"></span><button data-copy="${esc(B.links.store)}">העתקת קישור</button></div>
@@ -331,6 +428,7 @@
       <p class="small">הקורא מבוסס על PDF.js (Mozilla, רישיון Apache 2.0).</p>`);
     try {
       if (window.HBFinal) HBFinal.mount("#aBtnsCard");
+      { const as = $("#aSet"); if (as) as.onclick = () => { closeDlg(); settingsDlg(); }; }
       { const ac = $("#aCrash"); if (ac) ac.onchange = () => { ST.crashRep = ac.checked; save(); }; }
       { const dn = $("#aDn"); if (dn) dn.onchange = async () => { ST.dn = dn.value; save(); if (window.SRDivine) await SRDivine.load(ST.dn); pageEls.forEach(e => { if (e) e.dataset.r = ""; }); render(cur, true); render(cur + 1); render(cur - 1); toast("ההגדרה תחול על כל הדפים"); }; }
       crypto.subtle.digest("SHA-256", bytes()).then(h => { const x = Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, "0")).join(""); const e = $("#aShaOk"); if (e) e.textContent = x === window.SR_PDF_SHA ? "✓ תואם למקור" : "✗ לא תואם"; });
@@ -466,7 +564,7 @@
   function welcome(show) {
     $("#welcome").classList.toggle("hid", !show); $("#app").classList.toggle("hid", !!show);
     if (show) {
-      $("#wEdition").textContent = B.edition; $("#wSkip").checked = !!ST.skip;
+      $("#wEdition").textContent = edTitle(ST.ed); $("#wSkip").checked = ST.openAt !== "welcome";
       paintToday(); const r = $("#wResume"); r.classList.toggle("hid", !(ST.page > 1)); r.querySelector("span").textContent = "המשך מעמוד " + heb(ST.page || 1);
     } else setTimeout(() => { sizeKey = ""; layout(); go(cur, true); }, 20);
   }
@@ -484,9 +582,11 @@
   function wire() {
     $("#wStart").onclick = () => enter(ST.page > 1 ? null : 1);
     $("#wResume").onclick = () => enter(ST.page);
-    $("#wBentch").onclick = () => enter(24);
+    $("#wBentch").onclick = () => enter(isMain() ? 24 : 1);
     $("#wToc").onclick = () => enter(null, "full");
-    $("#wSkip").onchange = e => { ST.skip = e.target.checked; save(); };
+    $("#wSkip").onchange = e => { ST.skip = e.target.checked; ST.openAt = e.target.checked ? (ST.openAt === "welcome" ? "last" : ST.openAt) : "welcome"; save(); };
+    if ($("#wSettings")) $("#wSettings").onclick = settingsDlg;
+    if ($("#bSettings")) $("#bSettings").onclick = () => { $$(".menu").forEach(x => x.classList.add("hid")); settingsDlg(); };
     $("#wContact").onclick = () => contact(); $("#wAbout").onclick = about;
     $("#bHome").onclick = () => welcome(true);
     $("#bToday").onclick = todayDlg; $("#wToday").onclick = todayDlg;
@@ -560,10 +660,11 @@
   async function boot() {
     if (booted) return; await load(); wire(); SRIcons();
     if (window.SRDivine) { try { await SRDivine.load(ST.dn); } catch (e) { } }
+    if (!isMain()) { try { docP = openDoc(await edBytes(ST.ed)); } catch (e) { stash(); ST.ed = "r4"; unstash("r4"); } }
     try { await openPdf(); } catch (e) { $("#pages").innerHTML = '<p class="empty" style="color:var(--color-on-primary)">לא ניתן היה לפתוח את הספר. נסו לסגור ולפתוח את התוסף.</p>'; }
     booted = true;
     if (ST.side) { $("#side").classList.remove("hid"); showTab(); $("#bToc").classList.toggle("on", ST.tab !== "find"); }
-    if (pendingQ) external(pendingQ); else if (pendingP) enter(pendingP); else if (pendingOpen) enter(ST.page || 1); else welcome(!ST.skip);
+    if (pendingQ) external(pendingQ); else if (pendingP) enter(pendingP); else if (pendingOpen) enter(ST.page || 1); else openAtStart();
     registerLibrary();
   }
   if (O) {

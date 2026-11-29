@@ -297,3 +297,6 @@ main#view{background:radial-gradient(ellipse at top,color-mix(in srgb,var(--colo
 
 /* 2.1.0: סרגל צפוף יותר כדי שכל הכפתורים ייכנסו בשורה אחת */
 .grp{gap:0}.pill{padding:0 .6em}.pager{gap:.1em}
+
+/* 3.2.0: מהדורה שאינה המובנית — בלי כלים שמותאמים למספרי העמודים של המהדורה המובנית */
+.ed-other #bToday,.ed-other #wToday,.ed-other #bForgot,.ed-other #quick,.ed-other #tabs [data-t="short"]{display:none}
