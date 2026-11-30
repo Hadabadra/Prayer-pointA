@@ -68,6 +68,8 @@ function printSheet(again) {
   let lab = src; try { lab = stLabel() || src } catch (e) {}
   const b = bear(), when = new Date().toLocaleDateString("he-IL");
   $("printHead").innerHTML = `<h1>כיוון התפילה לירושלים</h1><p><b>${esc(lab || "המיקום")}</b> (${pos[0].toFixed(5)}, ${pos[1].toFixed(5)})</p>`
+    /* 5.2.1 (#49): בהדפסה מצוין לפי איזו שיטת חישוב הכיוון מוצג */
+    + (function () { try { const m = $("meth"), o = m && m.selectedOptions && m.selectedOptions[0]; return o ? `<p>שיטת החישוב: ${esc(o.textContent.trim())}</p>` : "" } catch (e) { return "" } })()
     + `<p class="pbig">${Math.round(b)}° מהצפון · ${esc(nm(b))}</p><p>${esc($("stTxt").textContent || "")}</p><p><small>במפה: הנקודה השחורה היא המקום, והקו המקווקו מוביל לכיוון ירושלים. הודפס ב-${when} מתוך התוסף "כיוון תפילה" לאוצריא (להורדה מחנות התוספים: <a href="https://otzaria.org/plugins/6ac80057bd083fcc18562fa0">otzaria.org/plugins/6ac80057bd083fcc18562fa0</a>). החישוב אל הר הבית; בשאלה מעשית יש להתייעץ עם רב.</small></p>`;
   if (typeof showPrintPreview === "function") { window.__pdf = false; showPrintPreview(); return }
   printNow().catch(() => { $("stMsg").textContent = "ההדפסה אינה זמינה כאן." })
