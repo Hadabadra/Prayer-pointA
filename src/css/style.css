@@ -46,6 +46,15 @@ i.oi svg{width:100%;height:100%}
   border:.06em solid var(--color-outline-variant);background:var(--color-surface-container-low);transition:transform .12s,box-shadow .12s,background .12s}
 .wbtns button:hover{transform:translateY(-.1em);box-shadow:0 .3em .8em var(--color-shadow)}
 .wbtns .pri{grid-column:1/-1;background:var(--color-primary);color:var(--color-on-primary);border-color:transparent;font-size:1.1em}
+.wshelf{margin-top:1.1em;text-align:start}
+.wshelf h2{font-size:.95em;margin:0 0 .4em;color:var(--color-on-surface-variant);font-weight:600}
+.wbooks{display:grid;grid-template-columns:repeat(auto-fill,minmax(10em,1fr));gap:.5em}
+.wbook{display:flex;flex-direction:column;align-items:flex-start;gap:.2em;padding:.6em .8em;border-radius:var(--radius-md);cursor:pointer;text-align:start;
+  border:.06em solid var(--color-outline-variant);background:var(--color-surface-container-low);color:var(--color-on-surface);transition:box-shadow .12s}
+.wbook:hover{box-shadow:0 .3em .8em var(--color-shadow)}
+.wbook.on{border-color:var(--color-gold);background:var(--color-gold-soft)}
+.wbook small{color:var(--color-on-surface-variant);font-size:.8em}
+.wnote{margin:.4em 0 0;font-size:.8em;color:var(--color-on-surface-variant)}
 .wskip{display:inline-flex;gap:.4em;align-items:center;margin-top:1.1em;font-size:.85em;color:var(--color-on-surface-variant);cursor:pointer}
 .wfoot{margin:.6em 0 0;font-size:.85em;color:var(--color-on-surface-variant)}
 .lnk{background:none;border:0;color:var(--color-primary);cursor:pointer;padding:0;text-decoration:underline}

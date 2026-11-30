@@ -20,4 +20,5 @@
 - **מהדורות**: `src/js/editions.js` (רשימה) + `tools/add-edition.py <pdf> <id> "<שם>"` → `src/data/ed-<id>.js`. נטען בדינמיות רק כשנבחר. לכל מהדורה `ST.edData[id]` = עמוד/סימניות/הערות. במהדורה שאינה r4: `body.ed-other` מסתיר היום/שכחתי/מהיר/מקוצר; חיפוש מ-getTextContent; תוכן עניינים מ-getOutline אם יש.
 - **ברכון אישי**: IndexedDB "siach-rina"/books, מפתח `p:<זמן>`; רשימה ב-`ST.personal`.
 - **פתיחה**: `ST.openAt` = welcome / last / bentch (עמ' כד) / page (`ST.openPage`). `ST.skip` הישן ממופה ל-last.
+- **ספרי המכון (3.3.0)**: `src/js/books.js` (‏SR_BOOKS) + `tools/add-book.py <pdf> <id> "<שם>" "<קטגוריה>" ["<משנה>"]` → `src/data/book-<id>.js`. מדף בעמוד הפתיחה (`paintShelf`), כל ספר נפתח כמו מהדורה (`openBook` → `setEdition`), ונרשם בספריית אוצריא בקטגוריה שלו (`registerLibrary`, מזהה = מיקום ברשימה, 1 = הברכון; `library.providerBook.openRequested` פותח את הספר לפי המזהה). המכון (מייל 29.11) ביקש: רק ספרי המכון הזה, לא תחת "ברכת המזון", ולהודיע לו מראש לפני שמכניסים ספר. הוא אמר שישלח ספרים ב-PDF כשיסיים להגיה אותם.
 - ממתין: קובצי המהדורות הקודמות (היא תשלח) → להריץ add-edition.py לכל אחד ולשחרר. לשים לב לגודל (50MB).

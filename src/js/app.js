@@ -3,7 +3,7 @@
   "use strict";
   const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
   const O = window.Otzaria, B = window.SR_BOOK; let TXT = window.SR_TEXT || [];
-  const VERSION = "3.2.0";
+  const VERSION = "3.3.0";
   const call = async (m, p) => { try { return O ? await O.call(m, p || {}) : { success: false }; } catch (e) { return { success: false, error: e }; } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const deb = (f, t) => { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => f(...a), t); }; };
@@ -60,7 +60,21 @@
   let docP = (async () => { await new Promise(r => setTimeout(r, 0)); return openDoc(bytes()); })();
 
   /* ---------- מהדורות וברכון אישי (3.2.0) ---------- */
-  const EDS = () => (window.SR_EDITIONS || [{ id: "r4", title: B.edition, builtin: true }]);
+  const EDS = () => (window.SR_EDITIONS || [{ id: "r4", title: B.edition, builtin: true }]).concat((window.SR_BOOKS || []).filter(b => !b.builtin));
+  /* 3.3.0: מדף "ספרי המכון" בעמוד הפתיחה — כל ספר נפתח כמו מהדורה (books.js) */
+  const BOOKS = () => window.SR_BOOKS || [{ id: "r4", title: "סדר ברכת המזון שיח רינה", builtin: true, cat: "/הלכה/ברכת המזון" }];
+  function paintShelf() {
+    const host = $("#wBooks"); if (!host) return;
+    const cur = ST.ed || "r4", bs = BOOKS();
+    host.innerHTML = bs.map(b => `<button class="wbook${(b.builtin ? cur === "r4" || !bs.some(x => x.id === cur) : cur === b.id) ? " on" : ""}" data-book="${esc(b.id)}"><i class="oi" data-i="book"></i><b>${esc(b.title)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ""}</button>`).join("");
+    $("#wBooksNote").textContent = bs.length > 1 ? "בחירת ספר פותחת אותו. לכל ספר סימניות והערות משלו." : "ספרים נוספים של המכון יתווספו כאן כשיתקבלו מהמכון.";
+    if (window.SRIcons) try { SRIcons(host); } catch (e) { }
+  }
+  async function openBook(id) {
+    if (id === "r4") { const e = ST.ed; if (e && e !== "r4" && !String(e).startsWith("p:") && !(window.SR_EDITIONS || []).some(x => x.id === e)) await setEdition("r4", true); }
+    else if (!(await setEdition(id, true))) return;
+    enter(ST.page > 1 ? ST.page : 1);
+  }
   const isMain = () => !ST.ed || ST.ed === "r4";
   const IDB = { db: null,
     open() { if (this.db) return Promise.resolve(this.db); return new Promise((res, rej) => { const r = indexedDB.open("siach-rina", 1); r.onupgradeneeded = () => r.result.createObjectStore("books"); r.onsuccess = () => res(this.db = r.result); r.onerror = () => rej(r.error); }); },
@@ -420,7 +434,7 @@
       <div id="aBtnsCard"></div>
       <p><label style="display:flex;gap:.4em;align-items:center"><input type="checkbox" id="aCrash" ${ST.crashRep !== false ? "checked" : ""}> הצעה לשלוח דיווח קריסה באישורי</label></p>
       <h3>מה חדש</h3>
-      <ul><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>3.2.0</b> — הסתרת השמות תוקנה בכל הספר (גם "הודו לה'", "אלקינו" בברכת רחם ובברכת הגפן); בחירת מהדורה; הוספת ברכון אישי ב-PDF; בחירת עמוד שבו התוסף נפתח.</li><li><b>3.1.0</b> — הסתרת "אלקינו" בכל מקום ובלי ריבוע שחור; בחיפוש השם מוצג כפי שנבחר.</li><li><b>3.0.0</b> — <b>בוחרים אילו כפתורים יופיעו באוצריא:</b> כרטיס עם מתג גלולה לכל כפתור (כאן למעלה). אפשר לאשר את ההרשאות ולהשאיר רק חלק מהכפתורים.</li><li><b>2.1.0</b> — הסתרת שמות הקודש בדף (לפי הגדרות אוצריא או לפי בחירה כאן) במסכה, גם בהדפסה; הדפסה בלי דף סיום כפול; הדפסה, מראה מקום ואודות ככפתורים נפרדים בסרגל; סרגל צפוף יותר; "מה חדש" אחרי עדכון והסתרת כפתורים באוצריא. הפיתוח מושהה עד כמאי 2027.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>2.0.0</b> — גרסה יציבה. פועל במלואו ללא אינטרנט. נוסף דיווח קריסה של אוצריא (רק באישורך, פעם אחת בהפעלה, עם מתג כאן). הפיתוח מושהה עד כמאי 2027.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.3</b> — דפדוף שני עמודים (כיוון הפיכה כמו בספר עברי): הפיכת עלה תלת-ממדית כמו ספר אמיתי, עם צל ואנימציה מלאה.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.2</b> — קישור החנות לחיץ; קישור GitHub הוסר; "ברכה במסך מלא" הועבר לסרגל (ליד "שכחתי").</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.1</b> — הדפסה/שמירה כ-PDF מוגבלת ל-${MAXP} עמודים בכל פעם (נוסף: הספר המלא בחנות התוספים); בתחילת כל מסמך מיוצא מופיעים קישור לחנות, סמל המכון ופרטי יצירת קשר; קישור החנות עודכן בדף האודות.</li><li><b>1.3.0</b> — שם התוסף הוחלף ל"ברכת המזון" (שיהיה ברור מה הוא); מותאם לאוצריא 0.9.98.3: כפתור "פתח בברכת המזון" בטאב החיפוש אחרי כל חיפוש, תיבת החיפוש בדיאלוג חד-פעמית (לא נשארת מסומנת), כפתור סינון "ספרי התוסף בלבד / ספרי הספרייה בלבד" באיתור הספרים, וחזרה לאותו עמוד כשאוצריא טוענת מחדש את הלשונית.</li><li><b>1.2.0</b> — כפתור "שכחתי" בסרגל; עיצוב חדש: סרגל שקוף מעט עם קבוצות כפתורים, אייקונים חדשים, אנימציות עדינות ומעברים חלקים.</li><li><b>1.1.0</b> — "ברכת המזון היום" לפי הלוח העברי (שבת, ראש חודש, חגים, חנוכה ופורים) עם קפיצה לתוספות; סעודת ברית ושבע ברכות; "שכחתי…"; ברכה במסך מלא; הערות אישיות לעמוד; טקסט מסומן — חיפוש בספריית אוצריא או העתקה עם מראה מקום; טעינה מהירה בהרבה.</li><li><b>1.0.0</b> — מהדורה ראשונה: עמוד כניסה, תוכן עניינים מקוצר ומורחב, כפתורים מהירים, חיפוש בספר ומתוך מסך החיפוש של אוצריא, הספר באיתור הספרים בספרייה, דפדוף כספר (דף בודד או שני עמודים), מצב לילה, סימניות, זכירת המקום, הדפסה ושמירה כ-PDF, העתקת מראה מקום ושליחת הודעה למכון.</li></ul>
+      <ul><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>3.3.0</b> — מדף "ספרי המכון" בעמוד הפתיחה: כל ספר שהמכון ישלח יופיע שם, ייפתח באותו קורא ויירשם בספריית אוצריא בקטגוריה שלו</li><li><b>3.2.0</b> — הסתרת השמות תוקנה בכל הספר (גם "הודו לה'", "אלקינו" בברכת רחם ובברכת הגפן); בחירת מהדורה; הוספת ברכון אישי ב-PDF; בחירת עמוד שבו התוסף נפתח.</li><li><b>3.1.0</b> — הסתרת "אלקינו" בכל מקום ובלי ריבוע שחור; בחיפוש השם מוצג כפי שנבחר.</li><li><b>3.0.0</b> — <b>בוחרים אילו כפתורים יופיעו באוצריא:</b> כרטיס עם מתג גלולה לכל כפתור (כאן למעלה). אפשר לאשר את ההרשאות ולהשאיר רק חלק מהכפתורים.</li><li><b>2.1.0</b> — הסתרת שמות הקודש בדף (לפי הגדרות אוצריא או לפי בחירה כאן) במסכה, גם בהדפסה; הדפסה בלי דף סיום כפול; הדפסה, מראה מקום ואודות ככפתורים נפרדים בסרגל; סרגל צפוף יותר; "מה חדש" אחרי עדכון והסתרת כפתורים באוצריא. הפיתוח מושהה עד כמאי 2027.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>2.0.0</b> — גרסה יציבה. פועל במלואו ללא אינטרנט. נוסף דיווח קריסה של אוצריא (רק באישורך, פעם אחת בהפעלה, עם מתג כאן). הפיתוח מושהה עד כמאי 2027.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.3</b> — דפדוף שני עמודים (כיוון הפיכה כמו בספר עברי): הפיכת עלה תלת-ממדית כמו ספר אמיתי, עם צל ואנימציה מלאה.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.2</b> — קישור החנות לחיץ; קישור GitHub הוסר; "ברכה במסך מלא" הועבר לסרגל (ליד "שכחתי").</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.1</b> — הדפסה/שמירה כ-PDF מוגבלת ל-${MAXP} עמודים בכל פעם (נוסף: הספר המלא בחנות התוספים); בתחילת כל מסמך מיוצא מופיעים קישור לחנות, סמל המכון ופרטי יצירת קשר; קישור החנות עודכן בדף האודות.</li><li><b>1.3.0</b> — שם התוסף הוחלף ל"ברכת המזון" (שיהיה ברור מה הוא); מותאם לאוצריא 0.9.98.3: כפתור "פתח בברכת המזון" בטאב החיפוש אחרי כל חיפוש, תיבת החיפוש בדיאלוג חד-פעמית (לא נשארת מסומנת), כפתור סינון "ספרי התוסף בלבד / ספרי הספרייה בלבד" באיתור הספרים, וחזרה לאותו עמוד כשאוצריא טוענת מחדש את הלשונית.</li><li><b>1.2.0</b> — כפתור "שכחתי" בסרגל; עיצוב חדש: סרגל שקוף מעט עם קבוצות כפתורים, אייקונים חדשים, אנימציות עדינות ומעברים חלקים.</li><li><b>1.1.0</b> — "ברכת המזון היום" לפי הלוח העברי (שבת, ראש חודש, חגים, חנוכה ופורים) עם קפיצה לתוספות; סעודת ברית ושבע ברכות; "שכחתי…"; ברכה במסך מלא; הערות אישיות לעמוד; טקסט מסומן — חיפוש בספריית אוצריא או העתקה עם מראה מקום; טעינה מהירה בהרבה.</li><li><b>1.0.0</b> — מהדורה ראשונה: עמוד כניסה, תוכן עניינים מקוצר ומורחב, כפתורים מהירים, חיפוש בספר ומתוך מסך החיפוש של אוצריא, הספר באיתור הספרים בספרייה, דפדוף כספר (דף בודד או שני עמודים), מצב לילה, סימניות, זכירת המקום, הדפסה ושמירה כ-PDF, העתקת מראה מקום ושליחת הודעה למכון.</li></ul>
       <h3>הורדה ועדכונים</h3>
       <!-- 1.3.2: קישור GitHub הוסר -->
       <div class="crow"><b>חנות התוספים של אוצריא</b><span class="sp"></span><button data-copy="${esc(B.links.store)}">העתקת קישור</button></div>
@@ -565,7 +579,7 @@
     $("#welcome").classList.toggle("hid", !show); $("#app").classList.toggle("hid", !!show);
     if (show) {
       $("#wEdition").textContent = edTitle(ST.ed); $("#wSkip").checked = ST.openAt !== "welcome";
-      paintToday(); const r = $("#wResume"); r.classList.toggle("hid", !(ST.page > 1)); r.querySelector("span").textContent = "המשך מעמוד " + heb(ST.page || 1);
+      paintToday(); paintShelf(); const r = $("#wResume"); r.classList.toggle("hid", !(ST.page > 1)); r.querySelector("span").textContent = "המשך מעמוד " + heb(ST.page || 1);
     } else setTimeout(() => { sizeKey = ""; layout(); go(cur, true); }, 20);
   }
   const enter = (p, tab) => { welcome(false); if (tab) side(true, tab); if (p) setTimeout(() => go(p, true), 60); };
@@ -574,7 +588,7 @@
   function external(q) { welcome(false); side(true, "find"); $("#q").value = q; runFind(q); const h = search(q).hits[0]; if (h) setTimeout(() => go(h.p, true), 80); }
   async function registerLibrary() {
     if (ST.libv === VERSION) return;
-    const r = await call("library.setProviderBooks", { provider: "siach-rina", books: [{ id: 1, title: "שיח רינה — סדר ברכת המזון", author: B.author, categoryPath: "/הלכה/ברכת המזון" }] });
+    const r = await call("library.setProviderBooks", { provider: "siach-rina", books: BOOKS().map((b, i) => ({ id: i + 1, title: b.builtin ? "שיח רינה — סדר ברכת המזון" : b.title, author: B.author, categoryPath: b.cat || "/מכון שיח רינה" })) });
     if (r && r.success !== false) { ST.libv = VERSION; save(); }
   }
 
@@ -584,6 +598,7 @@
     $("#wResume").onclick = () => enter(ST.page);
     $("#wBentch").onclick = () => enter(isMain() ? 24 : 1);
     $("#wToc").onclick = () => enter(null, "full");
+    $("#wBooks").addEventListener("click", e => { const b = e.target.closest("[data-book]"); if (b) openBook(b.dataset.book); });
     $("#wSkip").onchange = e => { ST.skip = e.target.checked; ST.openAt = e.target.checked ? (ST.openAt === "welcome" ? "last" : ST.openAt) : "welcome"; save(); };
     if ($("#wSettings")) $("#wSettings").onclick = settingsDlg;
     if ($("#bSettings")) $("#bSettings").onclick = () => { $$(".menu").forEach(x => x.classList.add("hid")); settingsDlg(); };
@@ -672,7 +687,9 @@
     O.on("theme.changed", theme);
     O.on("plugin.page_opened", handleParam);
     O.on("search.requested", d => { const q = String((d && d.request && d.request.query) || (d && d.query) || "").trim(); if (!q) return; if (booted) external(q); else pendingQ = q; });
-    O.on("library.providerBook.openRequested", () => { if (booted) enter(ST.page || 1); else pendingOpen = true; });
+    /* 3.3.0: ספר של המכון שנבחר בספריית אוצריא נפתח הוא עצמו (מזהה 1 = הברכון) */
+    O.on("library.providerBook.openRequested", d => { const n = +((d && (d.bookId || d.id || (d.book && d.book.id))) || 1), b = BOOKS()[n - 1];
+      if (booted) { if (b && !b.builtin) openBook(b.id); else enter(ST.page || 1); } else pendingOpen = true; });
     setTimeout(boot, 1500); /* גיבוי אם plugin.boot לא הגיע */
   } else document.addEventListener("DOMContentLoaded", boot);
 })();
