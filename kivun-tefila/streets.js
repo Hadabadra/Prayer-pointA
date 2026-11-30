@@ -168,7 +168,7 @@ async function streetMap(){const svg=$("map"),panel=$("stPanel");panel.hidden=fa
   +`<text x="${ST.vb.x1-14}" y="${ST.vb.y1-62}" direction="ltr" text-anchor="end" font-size="9" paint-order="stroke" stroke="var(--color-surface)" stroke-width="3" stroke-linejoin="round" fill="var(--color-on-surface-dim)">© OpenStreetMap contributors · ${esc(ST.area.d||"")}</text>`;
  stText()}
 /* ההוראה: לאורך איזה רחוב לעמוד, ובכמה מעלות להסתובב ממנו */
-function stText(){const t=$("stTxt");if(!ST.sel){t.textContent=ST.setHere?"לחץ במפה על המקום שבו אתה נמצא.":"לחץ במפה על הרחוב שלידך, ותקבל הוראה ביחס לכיוון שלו.";return}
+function stText(){const t=$("stTxt");/* 5.2.1 (#60): בחירה שנשארה מאזור קודם, בלי נתוני רחובות טעונים — כמו "אין בחירה" */if(ST.sel&&!(ST.area&&ST.area.w&&ST.area.w[ST.sel.i]))ST.sel=null;if(!ST.sel){t.textContent=ST.setHere?"לחץ במפה על המקום שבו אתה נמצא.":"לחץ במפה על הרחוב שלידך, ותקבל הוראה ביחס לכיוון שלו.";return}
  const g=ST.area.w[ST.sel.i][2],k=ST.sel.k,s=bearing([g[k],g[k+1]],[g[k+2],g[k+3]]),b=bear(),
   d1=((b-s+540)%360)-180,d2=((b-s+360)%360)-180,[sd,d]=Math.abs(d1)<=Math.abs(d2)?[s,d1]:[(s+180)%360,d2],hwS=ST.area.w[ST.sel.i][1],n=stNm(ST.area.w[ST.sel.i][0])||(hwS==="building"?"המבנה":/^(path|footway|track|steps|cycleway|bridleway)$/.test(hwS)?"השביל":"הרחוב");
  const turnS=Math.abs(d)<5?"וזה הכיוון.":`והסתובב ${Math.round(Math.abs(d))}° ${d>0?"ימינה":"שמאלה"}.`;
