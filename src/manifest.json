@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "com.chadbedera.siach-rina",
   "name": "ברכת המזון",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "stability": "stable",
   "author": "שיח רינה-עמודי שש",
   "description": "סדר ברכת המזון \"שיח רינה\" עם הלכות, ברכת המזון היום, חיפוש, מהדורות וברכון אישי ב-PDF. פועל ללא אינטרנט",
