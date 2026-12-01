@@ -3,8 +3,11 @@
 > **מושהה.** הנושאים הפתוחים: `kivun-tefila-docs/ROADMAP.md`, המצב: `kivun-tefila-docs/STATUS.md`.
 > היסטוריה מלאה של הגרסאות הקודמות: README ("מה חדש ב-…") ופרק "מה חדש" בתוך התוסף.
 
-## 5.2.3 — 01.12.2026 · הפיתוח מושהה
+## 5.2.4 — 01.12.2026 · הפיתוח מושהה
 - **הפיתוח מושהה.** מחכים למי שרוצה להמשיך בפיתוח: [קוד המקור](https://github.com/Hadabadra/Prayer-pointA/tree/%D7%9B%D7%99%D7%95%D7%95%D7%9F-%D7%AA%D7%A4%D7%99%D7%9C%D7%94) · [בקשת הצטרפות](https://github.com/Hadabadra/Prayer-pointA/issues/new?title=%D7%91%D7%A7%D7%A9%D7%AA%20%D7%94%D7%A6%D7%98%D7%A8%D7%A4%D7%95%D7%AA)
+- מפה מקובץ: כפתור "הורדת מפת ישראל" — קובץ מפה איכותי (PMTiles מ-OpenStreetMap, שמות בעברית) שנבנה ומתעדכן אוטומטית, ונפתח כאן בלי אינטרנט ([Hadabadra/madaei-hatanach#536](https://github.com/Hadabadra/madaei-hatanach/issues/536)).
+
+## 5.2.3 — 01.12.2026
 - כל ייצוא והדפסה (קבצים, PDF, הדפסה) נושאים "כל הזכויות שמורות" וקישור להורדת התוסף בחנות ובגיטהאב.
 
 ## 5.2.2 — 30.11.2026
