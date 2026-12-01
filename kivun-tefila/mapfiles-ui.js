@@ -11,11 +11,11 @@
   b.onclick = () => {
     let me = null; try { if (typeof pos !== "undefined" && pos) me = pos; } catch (e) {}
     const ov = document.createElement("div"); ov.className = "mfOverlay";
-    ov.innerHTML = '<div class="mfBar"><b>מפה מקובץ</b><button type="button" class="mu" data-mf="load">קובץ מפות…</button><button type="button" class="mu" data-mf="close">סגירה</button></div><div class="mfMap"></div>';
+    ov.innerHTML = '<div class="mfBar"><b>מפה מקובץ</b><button type="button" class="mu" data-mf="load">קובץ מפות…</button><button type="button" class="mu" data-mf="dl" title="קובץ מפה איכותי של ישראל מ-OpenStreetMap (PMTiles), עם שמות בעברית — מורידים פעם אחת ועובד בלי אינטרנט">הורדת מפת ישראל</button><button type="button" class="mu" data-mf="close">סגירה</button></div><div class="mfMap"></div>';
     document.body.appendChild(ov);
     const ui = MapUI.mount(ov.querySelector(".mfMap"), { self: "com.shiachrina.kivuntefila", call, me, center: me || [31.7767, 35.2345], jerusalem: true, online: navigator.onLine !== false,
       openLink: u => call("app.openUrl", { url: u }) });
-    ov.addEventListener("click", e => { const a = e.target.closest("[data-mf]"); if (!a) return; if (a.dataset.mf === "close") ov.remove(); else ui.loadMap(); });
+    ov.addEventListener("click", e => { const a = e.target.closest("[data-mf]"); if (!a) return; if (a.dataset.mf === "close") ov.remove(); else if (a.dataset.mf === "dl") call("app.openUrl", { url: "https://github.com/Hadabadra/Mikvaot/releases/tag/map-files" }); else ui.loadMap(); });
     if (ui && ui.loadMap) setTimeout(() => ui.loadMap(), 50);
   };
   const st = document.createElement("style");
