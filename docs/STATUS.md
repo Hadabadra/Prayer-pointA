@@ -22,3 +22,7 @@
 - **פתיחה**: `ST.openAt` = welcome / last / bentch (עמ' כד) / page (`ST.openPage`). `ST.skip` הישן ממופה ל-last.
 - **ספרי המכון (3.3.0)**: `src/js/books.js` (‏SR_BOOKS) + `tools/add-book.py <pdf> <id> "<שם>" "<קטגוריה>" ["<משנה>"]` → `src/data/book-<id>.js`. מדף בעמוד הפתיחה (`paintShelf`), כל ספר נפתח כמו מהדורה (`openBook` → `setEdition`), ונרשם בספריית אוצריא בקטגוריה שלו (`registerLibrary`, מזהה = מיקום ברשימה, 1 = הברכון; `library.providerBook.openRequested` פותח את הספר לפי המזהה). המכון (מייל 29.11) ביקש: רק ספרי המכון הזה, לא תחת "ברכת המזון", ולהודיע לו מראש לפני שמכניסים ספר. הוא אמר שישלח ספרים ב-PDF כשיסיים להגיה אותם.
 - ממתין: קובצי המהדורות הקודמות (היא תשלח) → להריץ add-edition.py לכל אחד ולשחרר. לשים לב לגודל (50MB).
+
+## 3.4.0 — 02.12.2026
+- **פתיחה בצופה PDF** (`#bPdfV` בסרגל, `openInPdfViewer` ב-`src/js/app.js`): `plugin.openOther` אל `com.chadbedera.pdfviewer` עם `{ name, dataUrl, page }` — המהדורה המובנית מ-`SR_PDF`, מהדורה/ספר/ברכון אישי מ-`pdf.getData()`. לא מותקן (לפי `plugin.listInstalled` או כשהקריאה נכשלת) — אישור ופתיחת דף התוסף בחנות. ההרשאה `plugin.open_other` נוספה ל-manifest.
+- הצופה משתמש גם הוא ב-`disableFontFace: true`, ולכן הגופנים העבריים של הקובץ מוצגים בו נכון. הסתרת השמות של התוסף אינה עוברת לצופה (הוא מציג את הקובץ המקורי).
