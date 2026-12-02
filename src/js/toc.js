@@ -8,7 +8,7 @@ window.SR_BOOK = {
   email: "s702570257@gmail.com",
   phone: "055-400-5328",
   links: {
-    github: "https://github.com/Hadabadra/siach-rina/releases/latest",
+    github: "https://github.com/Hadabadra/Prayer-pointA/tree/%D7%91%D7%A8%D7%9B%D7%AA-%D7%94%D7%9E%D7%96%D7%95%D7%9F",
     store: "https://otzaria.org/plugins/6aeba189b29cb6b885e32432"
   },
   /* המקוצר: שערי הספר */
