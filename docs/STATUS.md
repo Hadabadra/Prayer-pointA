@@ -26,3 +26,7 @@
 ## 3.4.0 — 02.12.2026
 - **פתיחה בצופה PDF** (`#bPdfV` בסרגל, `openInPdfViewer` ב-`src/js/app.js`): `plugin.openOther` אל `com.chadbedera.pdfviewer` עם `{ name, dataUrl, page }` — המהדורה המובנית מ-`SR_PDF`, מהדורה/ספר/ברכון אישי מ-`pdf.getData()`. לא מותקן (לפי `plugin.listInstalled` או כשהקריאה נכשלת) — אישור ופתיחת דף התוסף בחנות. ההרשאה `plugin.open_other` נוספה ל-manifest.
 - הצופה משתמש גם הוא ב-`disableFontFace: true`, ולכן הגופנים העבריים של הקובץ מוצגים בו נכון. הסתרת השמות של התוסף אינה עוברת לצופה (הוא מציג את הקובץ המקורי).
+
+## 3.5.0 — 02.12.2026
+- תוספים קשורים בעמוד הפתיחה (`#wSiduron`, `#wKivun` → `openRelated` ב-app.js): `plugin.openOther` אל `com.moshenahari.siduron` / `com.shiachrina.kivuntefila` (בלי פרמטרים — הם אינם מקבלים). לא מותקן — דף החנות.
+- `homepage` במניפסט ו-`github` ב-toc.js הפנו ל-Hadabadra/siach-rina שאינו קיים; עכשיו מפנים לענף ברכת-המזון ב-Prayer-pointA.
