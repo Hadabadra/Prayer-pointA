@@ -1,4 +1,4 @@
-# התקנה: מעתיק את הכלי ל-%LOCALAPPDATA%\CaptiveAutoAccept ויוצר משימה מתוזמנת
+﻿# התקנה: מעתיק את הכלי ל-%LOCALAPPDATA%\CaptiveAutoAccept ויוצר משימה מתוזמנת
 # שרצה בכל התחברות לרשת (אירוע 10000 של NetworkProfile). הסרה: uninstall.ps1
 $dir = Join-Path $env:LOCALAPPDATA 'CaptiveAutoAccept'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
