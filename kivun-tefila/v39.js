@@ -63,6 +63,12 @@
     });
     box.classList.add("mu-full");
     const fb = box.querySelector("#mu-fullb"); if (fb) { fb.setAttribute("aria-pressed", "true"); fb.title = "סגירת המפה המאוחדת"; fb.setAttribute("aria-label", fb.title) }
+    /* #74: כפתור חזרה בולט — לא כולם מוצאים את כפתור המסך המלא או את Esc */
+    if (!box.querySelector(".ktBack")) {
+      const bk = document.createElement("button"); bk.type = "button"; bk.className = "ktBack"; bk.textContent = "✕ חזרה לכיוון תפילה";
+      bk.onclick = () => { box.classList.remove("mu-full"); box.hidden = true; saveView(); };
+      box.append(bk);
+    }
     /* הקו לירושלים מוצג מיד */
     const jb = box.querySelector("#mu-jer"); if (jb && me && jb.getAttribute("aria-pressed") !== "true") jb.click();
     saveView();
