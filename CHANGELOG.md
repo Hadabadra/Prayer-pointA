@@ -3,8 +3,11 @@
 > **מושהה.** הנושאים הפתוחים: `kivun-tefila-docs/ROADMAP.md`, המצב: `kivun-tefila-docs/STATUS.md`.
 > היסטוריה מלאה של הגרסאות הקודמות: README ("מה חדש ב-…") ופרק "מה חדש" בתוך התוסף.
 
-## 5.3.0 — 03.12.2026 · הפיתוח מושהה
+## 5.3.1 — 03.12.2026 · הפיתוח מושהה
 - **הפיתוח מושהה.** מחכים למי שרוצה להמשיך בפיתוח: [קוד המקור](https://github.com/Hadabadra/Prayer-pointA/tree/%D7%9B%D7%99%D7%95%D7%95%D7%9F-%D7%AA%D7%A4%D7%99%D7%9C%D7%94) · [בקשת הצטרפות](https://github.com/Hadabadra/Prayer-pointA/issues/new?title=%D7%91%D7%A7%D7%A9%D7%AA%20%D7%94%D7%A6%D7%98%D7%A8%D7%A4%D7%95%D7%AA)
+- מפה מאוחדת: הנקודות הן נעצים קטנים שהחוד שלהם במקום עצמו, במקום עיגולים גדולים ([gvulot-eruv#33](https://github.com/Hadabadra/gvulot-eruv/issues/33)).
+
+## 5.3.0 — 03.12.2026
 - קובץ מפות: קובץ ה-MBTiles הגדול של מפת ישראל נטען עכשיו (הייתה הודעת שגיאה על טבלת אריחים) ([#67](https://github.com/Hadabadra/Prayer-pointA/issues/67)).
 - כפתור ▦ (קובץ מפות) פותח את המפה המאוחדת במלוא המסך וטוען בה את הקובץ — עם חיפוש רחובות, והמפה מהקובץ נשמרת ונפתחת שוב בפעם הבאה ([#69](https://github.com/Hadabadra/Prayer-pointA/issues/69)).
 - אודות: קישור להורדת מפת ישראל האיכותית ([#68](https://github.com/Hadabadra/Prayer-pointA/issues/68)).
