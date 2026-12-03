@@ -22,13 +22,15 @@
   else root.MapUI = factory(root.MapCore);
 })(this, function (MC) {
   'use strict';
-  const VERSION = '3.2.0';
+  const VERSION = '3.3.0';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const W = 400, ZMIN = 0.00004, ZMAX = 10;
   const JERUSALEM = [31.7767, 35.2345];
   let H = 300;   // 2.1: גובה ה-viewBox מחושב לפי יחס הרוחב-גובה של המיכל, כדי שהמפה תמלא את החלון בלי גלילה
   const SHARED_URL = 'https://github.com/Hadabadra/Mikvaot/tree/main/shared/map-core';
   const SHARED_DOC = 'https://github.com/Hadabadra/Mikvaot/blob/main/shared/map-core/SHARED-MAP.md';
+  // 01/12/2026 — קובצי מפה איכותיים להורדה (נבנים ב-CI: .github/workflows/map-files-build.yml, Hadabadra/madaei-hatanach#536)
+  const MAP_FILES_URL = 'https://github.com/Hadabadra/Mikvaot/releases/tag/map-files';
 
   // ── תוספים עם מפה. שכבה של תוסף אחר לא מצוירת כאן: הלחיצה שואלת ופותחת את התוסף ההוא באותו מקום (param.type = "open-map").
   //    תוסף חדש עם מפה: מוסיפים שורה כאן, מריצים סנכרון בכל התוספים ומוציאים גרסה.
@@ -530,7 +532,7 @@ ${svg ? `<figure>${svg}</figure>` : ''}
         + row('syn', '✡', 'בתי כנסת', '', S.show.syn, !S.area)
         + (NE() ? row('base', '◍', 'מפת העולם', 'יבשות, ארצות, ערים ונהרות', S.show.base) : '')
         + (S.tiles ? row('tiles', '▦', 'מפת רקע מקובץ', (S.tilesName || '') + ' · ' + S.tiles.format, S.show.tiles) + `<div class="bar"><button class="mu" data-mu="tilesoff">הסרת מפת הרקע</button></div>` : '')
-        + `<div class="bar"><button class="mu" data-mu="loadgeo">טעינת קובץ מפות…</button></div><p class="msg">נתמכים: MBTiles, PMTiles, sqlitedb, ZIP של אריחים, GeoJSON, KML/KMZ, GPX, CSV. מפות Windows מוצפנות ואי אפשר להציג אותן.</p>`
+        + `<div class="bar"><button class="mu" data-mu="loadgeo">טעינת קובץ מפות…</button>${off ? '' : `<button class="mu" data-mu-open="${MAP_FILES_URL}" title="קובץ מפה איכותי של ישראל מ-OpenStreetMap (PMTiles/MBTiles), עם שמות בעברית — מורידים פעם אחת וטוענים כאן, ועובד בלי אינטרנט">הורדת מפת ישראל איכותית</button>`}</div><p class="msg">נתמכים: MBTiles, PMTiles, sqlitedb, ZIP של אריחים, GeoJSON, KML/KMZ, GPX, CSV. מפות Windows מוצפנות ואי אפשר להציג אותן.</p>`
         + `<h5 style="margin-top:.6em">סגנון המפה</h5><div class="mu-styles">${STYLES.map(([k, t, d]) => `<button class="mu" data-mu-style="${k}" title="${esc(d)}" aria-pressed="${S.style === k}">${esc(t)}</button>`).join('')}</div>`
         + (S.route ? row('route', '↝', 'מסלול הליכה', MC.widthLabel(S.route.m), S.show.route) : '')
         + `<h5 style="margin-top:.7em">שכבות מתוספים אחרים</h5>${otherRows(o.self)}`
@@ -571,7 +573,7 @@ ${svg ? `<figure>${svg}</figure>` : ''}
       try {
         const j = await pickJSON('בחירת קובץ שכבה (GeoJSON: נקודות, קווים או פוליגונים)'); if (!j) return;
         const L = MC.toLayer(j, 'file-' + Date.now().toString(36), '◆');
-        if (!L.points.length && !L.lines.length) return say('בקובץ אין נקודות או קווים');
+        if (!L.points.length && !L.lines.length) return say('בקובץ "' + (res.name || '') + '" לא נמצאו נקודות, קווים או שטחים');
         extra.push({ id: L.id, name: 'שכבה מקובץ ' + (extra.length + 1), sub: L.points.length + ' נקודות · ' + L.lines.length + ' קווים', glyph: '◆', points: L.points, lines: L.lines, on: true });
         S.show['x-' + L.id] = true;
         const all = [...L.points, ...L.lines.flatMap(l => l.coords.map(c => ({ lat: c[0], lon: c[1] })))];
@@ -598,7 +600,7 @@ ${svg ? `<figure>${svg}</figure>` : ''}
           say(`מפת הרקע נטענה (${res.source.format}, זום ${res.source.minzoom}–${res.source.maxzoom}) ותיטען לבד גם בפתיחה הבאה.`);
         } else {
           const L = MC.toLayer(res.geojson, 'file-' + Date.now().toString(36), '◆');
-          if (!L.points.length && !L.lines.length) return say('בקובץ אין נקודות או קווים');
+          if (!L.points.length && !L.lines.length) return say('בקובץ "' + (res.name || '') + '" לא נמצאו נקודות, קווים או שטחים');
           extra.push({ id: L.id, name: res.name || 'שכבה מקובץ', sub: L.points.length + ' נקודות · ' + L.lines.length + ' קווים', glyph: '◆', points: L.points, lines: L.lines, on: true });
           S.show['x-' + L.id] = true;
           const all = [...L.points, ...L.lines.flatMap(l => l.coords.map(c => ({ lat: c[0], lon: c[1] })))];
@@ -819,6 +821,8 @@ ${more}
     // ── לחיצות ──
     el.addEventListener('click', e => {
       const t = e.target;
+      const cl = t.closest && t.closest('#mu-view g[data-cluster]');
+      if (cl && !(drag && drag.moved)) { const c = cl.dataset.cluster.split(',').map(Number); S.mode = 'map'; S.lat = c[0]; S.lon = c[1]; S.zoom = Math.min(ZMAX, S.zoom * 2.5); refresh(); return; }
       const g = t.closest && t.closest('#mu-view g[data-id]');
       if (g && !(drag && drag.moved)) { if (g.dataset.id && g.dataset.id.indexOf('__') !== 0) return selectPt(g.dataset.id); return; }
       const stp = t.closest && t.closest('[data-mu-step]');
