@@ -1,4 +1,19 @@
-# אישור אוטומטי של תנאי שימוש ב-Wi-Fi ציבורי (Windows)
+# מאשר WiFi — אישור אוטומטי של תנאי שימוש ברשתות ציבוריות
+
+## הדרך הפשוטה: תוכנה (EXE)
+1. מורידים את **[CaptiveAutoAccept.exe](https://github.com/Hadabadra/Prayer-pointA/raw/captive-portal/CaptiveAutoAccept.exe)**.
+2. לחיצה כפולה. התוכנה מתקינה את עצמה בלי הרשאות מנהל, ומאז פועלת לבד ברקע בכל התחברות לרשת.
+3. הסרה: מריצים `CaptiveAutoAccept.exe --uninstall` (או `captive/exe/הסרה.bat`).
+
+Windows SmartScreen עלול להזהיר על תוכנה לא מוכרת, כי הקובץ לא חתום. לוחצים ״מידע נוסף״ ← ״הפעל בכל זאת״. קוד המקור כולו נמצא ב-[`captive/exe/main.go`](captive/exe/main.go).
+
+בנייה מחדש (Go 1.21 ומעלה, מכל מערכת):
+```
+cd captive/exe
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui" -o CaptiveAutoAccept.exe .
+```
+
+## הדרך הישנה: סקריפטים של PowerShell
 
 ברשתות של רכבת, אוטובוסים, תחנות ומוסדות צריך בדרך כלל לאשר "תנאי שימוש" בדף שנפתח בדפדפן.
 הכלי הזה בודק בכל התחברות לרשת אם יש דף כזה, ומאשר אותו לבד — בלי לפתוח דפדפן.
