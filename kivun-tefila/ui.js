@@ -152,6 +152,8 @@
       try { w = localStorage.getItem("kivun-splash") } catch (e) {}
       if (skip || String(v) === "0" || (v == null && w === "0")) { sp.remove(); if (sw) sw.checked = false; return }
       $("spGo").focus();
+      /* gvulot-eruv#34: נכנסים לבד אחרי 3 שניות; לחיצה במסך עוצרת את הספירה */
+      const tm = setTimeout(close, 3000); sp.addEventListener("pointerdown", () => clearTimeout(tm), { once: true });
     })();
     const save = x => { try { if (O) O.call("storage.set", { key: "kivun-splash", value: x }).catch(() => {}) } catch (e) {} try { localStorage.setItem("kivun-splash", x) } catch (e) {} };
     if (sw) sw.onchange = () => save(sw.checked ? "1" : "0");
