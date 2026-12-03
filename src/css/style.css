@@ -309,3 +309,8 @@ main#view{background:radial-gradient(ellipse at top,color-mix(in srgb,var(--colo
 
 /* 3.2.0: מהדורה שאינה המובנית — בלי כלים שמותאמים למספרי העמודים של המהדורה המובנית */
 .ed-other #bToday,.ed-other #wToday,.ed-other #bForgot,.ed-other #quick,.ed-other #tabs [data-t="short"]{display:none}
+
+/* gvulot-eruv#34: עמוד כניסה מלא שלא נחתך למעלה ולמטה — הכרטיס ממורכז ב-margin ולא ב-align-items */
+.welcome{align-items:flex-start;padding:1em}
+.wcard{margin:auto;max-width:46em;min-height:calc(100% - 0em);box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}
+@media(max-height:46em){.wlogo{width:8em}.wcard{padding:1.2em 1.4em 1em}.welcome h1{font-size:1.35em}}
