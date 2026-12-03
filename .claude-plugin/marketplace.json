@@ -1,0 +1,13 @@
+{
+  "name": "hadabadra-otzaria",
+  "owner": { "name": "חד בדרא", "url": "https://github.com/Hadabadra" },
+  "description": "תוספים לקלוד לפיתוח תוספים לאוצריא",
+  "plugins": [
+    {
+      "name": "otzaria-plugin-dev",
+      "source": "./plugins/otzaria-plugin-dev",
+      "description": "פיתוח, תיקון, שחרור וקישור של תוספים לאוצריא — manifest, SDK, כללי עיצוב החנות, plugin.openOther ופרסום לחנות דרך CI.",
+      "version": "1.0.0"
+    }
+  ]
+}

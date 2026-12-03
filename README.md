@@ -1,17 +1,33 @@
-# כלי לקלוד: פיתוח תוספים לאוצריא
+# תוסף לקלוד: פיתוח תוספים לאוצריא
 
-Skill (מיומנות) ל-Claude שמרכזת את מה שנלמד בבניית תוספים לאוצריא — מבנה, הרשאות, כללי העיצוב של החנות, קישור בין תוספים, שחרור ובדיקות.
-כשהיא מותקנת, Claude טוען אותה לבד בכל שיחה שעוסקת בתוסף לאוצריא.
+תוסף (Plugin) ל-Claude שמרכז את מה שנלמד בבניית תוספים לאוצריא: מבנה, הרשאות, כללי העיצוב של החנות, קישור בין תוספים, שחרור ובדיקות.
+אחרי ההתקנה Claude משתמש בו מעצמו בכל שיחה שעוסקת בתוסף לאוצריא.
 
-## התקנה
+## התקנה ב-Claude Code (תוסף מלא)
 
-**ב-claude.ai (אתר / אפליקציה):**
-1. מורידים את [`otzaria-plugin-dev.zip`](https://github.com/Hadabadra/Prayer-pointA/raw/otzaria-plugin-skill/otzaria-plugin-dev.zip).
-2. הגדרות ← Capabilities ← Skills ← Upload skill ← בוחרים את הקובץ.
+```
+/plugin marketplace add https://github.com/Hadabadra/Prayer-pointA.git#otzaria-plugin-skill
+/plugin install otzaria-plugin-dev@hadabadra-otzaria
+```
 
-**ב-Claude Code:** מעתיקים את התיקייה `otzaria-plugin-dev` אל `~/.claude/skills/` (או `.claude/skills/` בתוך הריפו של התוסף).
+עדכון לגרסה חדשה: `/plugin marketplace update hadabadra-otzaria`.
+
+## התקנה באפליקציית Claude (אתר, מחשב)
+
+- **כתוסף:** מורידים את [`otzaria-plugin-dev-plugin.zip`](https://github.com/Hadabadra/Prayer-pointA/raw/otzaria-plugin-skill/otzaria-plugin-dev-plugin.zip) ומעלים אותו במסך התוספים (Plugins ← העלאה).
+- **כמיומנות (Skill) בלבד:** מורידים את [`otzaria-plugin-dev.zip`](https://github.com/Hadabadra/Prayer-pointA/raw/otzaria-plugin-skill/otzaria-plugin-dev.zip) ומעלים בהגדרות ← Capabilities ← Skills ← Upload skill.
+
+## מבנה
+
+```
+.claude-plugin/marketplace.json                     ← הקטלוג (hadabadra-otzaria)
+plugins/otzaria-plugin-dev/.claude-plugin/plugin.json
+plugins/otzaria-plugin-dev/skills/otzaria-plugin-dev/SKILL.md
+```
 
 ## שימוש
-פשוט מבקשים: ״תבנה לי תוסף לאוצריא ש...״ / ״תוסיף לתוסף שלי כפתור שפותח את תוסף X״ / ״למה החנות דוחה את התוסף״.
+מבקשים, למשל: ״תבנה לי תוסף לאוצריא ש...״, ״תוסיף לתוסף שלי כפתור שפותח את תוסף X״, או ״למה החנות דוחה את התוסף?״.
 
-תיקונים והצעות — Pull Request לענף הזה.
+לתיקונים והצעות פותחים Pull Request לענף הזה.
+
+כל הזכויות שמורות · חד בדרא · [GitHub](https://github.com/Hadabadra/Prayer-pointA/tree/otzaria-plugin-skill)
