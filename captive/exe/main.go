@@ -3,6 +3,7 @@
 //   CaptiveAutoAccept.exe            התקנה + בדיקה עכשיו
 //   CaptiveAutoAccept.exe --check    בדיקה בלבד (מה שהמשימה המתוזמנת מריצה)
 //   CaptiveAutoAccept.exe --uninstall
+//   CaptiveAutoAccept.exe --admin    ממשק ניהול בדפדפן (הגדרות, רשתות, חיבור אוטומטי, סיסמאות שמורות באישור)
 package main
 
 import (
@@ -298,13 +299,27 @@ func main() {
 	}
 	switch arg {
 	case "--check":
-		check(false)
+		c := loadCfg()
+		if c.AutoConnect && !online() {
+			autoConnect()
+		}
+		if c.AutoAccept {
+			check(false)
+		}
+	case "--admin":
+		admin()
 	case "--uninstall":
 		uninstall()
 	default:
 		if install() {
-			msg("מאשר ה-WiFi הותקן.\n\nמעכשיו, בכל התחברות לרשת, הוא בודק אם יש דף תנאי שימוש ומאשר אותו לבד.\nדף שמבקש טלפון, קוד או סיסמה נפתח בדפדפן למילוי ידני.\n\nלהסרה: הפעילו את התוכנה עם --uninstall, או מחקו את המשימה CaptiveAutoAccept במתזמן המשימות.")
+			msg("מאשר ה-WiFi הותקן.\n\nמעכשיו, בכל התחברות לרשת, הוא בודק אם יש דף תנאי שימוש ומאשר אותו לבד.\nדף שמבקש טלפון, קוד או סיסמה נפתח בדפדפן למילוי ידני.\n\nממשק הניהול נפתח עכשיו בדפדפן, ובשולחן העבודה נוצר קיצור דרך ״מאשר WiFi - ניהול״.")
 		}
+		if c := loadCfg(); c.OnStartup {
+			setStartup(true)
+		}
+		saveCfg(loadCfg())
 		check(true)
+		shortcut()
+		admin()
 	}
 }

@@ -12,6 +12,13 @@ func hidden(name string, args ...string) error {
 	return c.Run()
 }
 
+func hiddenOut(name string, args ...string) (string, error) {
+	c := exec.Command(name, args...)
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	b, err := c.Output()
+	return string(b), err
+}
+
 func msg(text string) {
 	u := syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW")
 	t, _ := syscall.UTF16PtrFromString(text)
