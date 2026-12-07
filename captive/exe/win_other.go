@@ -13,3 +13,5 @@ func hiddenOut(name string, args ...string) (string, error) {
 	b, err := exec.Command(name, args...).Output()
 	return string(b), err
 }
+
+func gui() { fmt.Println("הממשק הגרפי זמין רק ב-Windows") }

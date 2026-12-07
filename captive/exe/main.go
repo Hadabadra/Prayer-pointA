@@ -3,7 +3,8 @@
 //   CaptiveAutoAccept.exe            התקנה + בדיקה עכשיו
 //   CaptiveAutoAccept.exe --check    בדיקה בלבד (מה שהמשימה המתוזמנת מריצה)
 //   CaptiveAutoAccept.exe --uninstall
-//   CaptiveAutoAccept.exe --admin    ממשק ניהול בדפדפן (הגדרות, רשתות, חיבור אוטומטי, סיסמאות שמורות באישור)
+//   CaptiveAutoAccept.exe             חלון הניהול (הגדרות, רשתות, חיבור, סיסמאות שמורות באישור, יומן)
+//   CaptiveAutoAccept.exe --install-tasks / --remove-tasks   (תוכנית ההתקנה קוראת להן)
 package main
 
 import (
@@ -258,34 +259,28 @@ func utf16le(s string) []byte {
 	return out
 }
 
-func install() bool {
+// #85: תוכנית ההתקנה (NSIS) מעתיקה את הקובץ ל-%LOCALAPPDATA%\Programs\CaptiveAutoAccept ומריצה --install-tasks.
+func installTasks() bool {
 	self, _ := os.Executable()
-	dst := filepath.Join(dir, "CaptiveAutoAccept.exe")
-	if !strings.EqualFold(self, dst) {
-		b, err := os.ReadFile(self)
-		if err == nil {
-			err = os.WriteFile(dst, b, 0755)
-		}
-		if err != nil {
-			logln("העתקה נכשלה: ", err)
-			return false
-		}
-	}
 	x := filepath.Join(os.TempDir(), "captive-task.xml")
-	os.WriteFile(x, utf16le(fmt.Sprintf(taskXML, html.EscapeString(dst))), 0644)
+	os.WriteFile(x, utf16le(fmt.Sprintf(taskXML, html.EscapeString(self))), 0644)
 	defer os.Remove(x)
 	if err := hidden("schtasks", "/Create", "/TN", task, "/XML", x, "/F"); err != nil {
 		logln("יצירת המשימה המתוזמנת נכשלה: ", err)
 		return false
 	}
-	logln("הותקן: ", dst)
+	if c := loadCfg(); c.OnStartup {
+		setStartup(true)
+	}
+	saveCfg(loadCfg())
+	logln("הותקן: ", self)
 	return true
 }
 
-func uninstall() {
+func removeTasks() {
 	hidden("schtasks", "/Delete", "/TN", task, "/F")
+	setStartup(false)
 	logln("הוסר")
-	msg("מאשר ה-WiFi הוסר. אפשר למחוק את התיקייה:\n" + dir)
 }
 
 func main() {
@@ -306,20 +301,11 @@ func main() {
 		if c.AutoAccept {
 			check(false)
 		}
-	case "--admin":
-		admin()
-	case "--uninstall":
-		uninstall()
+	case "--install-tasks":
+		installTasks()
+	case "--remove-tasks", "--uninstall":
+		removeTasks()
 	default:
-		if install() {
-			msg("מאשר ה-WiFi הותקן.\n\nמעכשיו, בכל התחברות לרשת, הוא בודק אם יש דף תנאי שימוש ומאשר אותו לבד.\nדף שמבקש טלפון, קוד או סיסמה נפתח בדפדפן למילוי ידני.\n\nממשק הניהול נפתח עכשיו בדפדפן, ובשולחן העבודה נוצר קיצור דרך ״מאשר WiFi - ניהול״.")
-		}
-		if c := loadCfg(); c.OnStartup {
-			setStartup(true)
-		}
-		saveCfg(loadCfg())
-		check(true)
-		shortcut()
-		admin()
+		gui()
 	}
 }
