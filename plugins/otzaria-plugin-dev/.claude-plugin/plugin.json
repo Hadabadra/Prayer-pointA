@@ -1,6 +1,6 @@
 {
   "name": "otzaria-plugin-dev",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "פיתוח, תיקון, שחרור וקישור של תוספים לאוצריא (Otzaria): manifest, קריאות SDK, כללי עיצוב החנות, plugin.openOther ופרסום לחנות דרך CI.",
   "author": { "name": "חד בדרא", "url": "https://github.com/Hadabadra" },
   "homepage": "https://github.com/Hadabadra/Prayer-pointA/tree/otzaria-plugin-skill",

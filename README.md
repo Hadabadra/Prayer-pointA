@@ -25,6 +25,10 @@ plugins/otzaria-plugin-dev/.claude-plugin/plugin.json
 plugins/otzaria-plugin-dev/skills/otzaria-plugin-dev/SKILL.md
 ```
 
+## מה חדש
+- **1.1.0 (07/12/2026, [#87](https://github.com/Hadabadra/Prayer-pointA/issues/87)):** עבודה בצוות (Issue לפני ביצוע, בדיקת PRs פתוחים, מיזוג שנחסם), התווית ״דורש אינטרנט״ ו-allowlist, ראשי תיבות אורז, נטפרי, תוכנות Windows נלוות (Go + walk + NSIS).
+- **1.0.0 (03/12/2026):** גרסה ראשונה כתוסף מלא.
+
 ## שימוש
 מבקשים, למשל: ״תבנה לי תוסף לאוצריא ש...״, ״תוסיף לתוסף שלי כפתור שפותח את תוסף X״, או ״למה החנות דוחה את התוסף?״.
 
