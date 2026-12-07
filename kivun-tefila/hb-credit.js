@@ -21,10 +21,14 @@
   function HBBlob(parts, opts) { return new NB(Array.isArray(parts) ? withCredit(parts, opts && opts.type) : parts, opts); }
   HBBlob.prototype = NB.prototype; HBBlob.__hbCredit = true;
   try { window.Blob = HBBlob; } catch (e) {}
-  /* הדפסה ו-PDF: שורת הזכויות בתחתית הדף המודפס */
+  /* הדפסה ו-PDF: שורת הזכויות בתחתית הדף המודפס, עם קישורים אמיתיים (מודגשים) */
   try {
-    var st = document.createElement("style");
-    st.textContent = '@media print { body::after { content: "' + (L1 + "  " + L2).replace(/"/g, "'") + '"; display: block; margin-top: 1.5em; padding-top: 0.5em; border-top: 0.06em solid; font-size: 0.8em; text-align: center; } }';
-    (document.head || document.documentElement).appendChild(st);
+    var mk = function () {
+      if (document.getElementById("hbCredit") || !document.body) return;
+      var d = document.createElement("div"); d.id = "hbCredit"; d.style.cssText = "margin-top:1.5em;padding-top:.5em;border-top:.06em solid;font-size:.8em;text-align:center";
+      d.innerHTML = L1 + '<br>להורדת התוסף: <a href="' + C.store + '">חנות התוספים של אוצריא</a> · <a href="' + C.github + '">GitHub</a>';
+      document.body.appendChild(d);
+    };
+    if (document.body) mk(); else document.addEventListener("DOMContentLoaded", mk);
   } catch (e) {}
 })();
