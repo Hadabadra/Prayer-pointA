@@ -17,7 +17,7 @@
     <div class="wshelf" id="wShelf"><h2>ספרי המכון</h2><div class="wbooks" id="wBooks"></div><p class="wnote" id="wBooksNote"></p></div>
     <label class="wskip"><input type="checkbox" id="wSkip"> מעכשיו לפתוח ישר את הספר (בהגדרות אפשר לבחור עמוד)</label>
     <p class="wfoot"><button class="lnk" id="wContact">יצירת קשר עם המכון</button> · <button class="lnk" id="wSettings">הגדרות</button> · <button class="lnk" id="wAbout">אודות</button></p>
-    <p class="wfoot">תוספים קשורים: <button class="lnk" id="wSiduron" title="התוסף סידורון">סידורון ↗</button> · <button class="lnk" id="wKivun" title="התוסף כיוון תפילה — הכיוון לירושלים">כיוון תפילה ↗</button></p>
+    <p class="wfoot" data-ot>תוספים קשורים: <button class="lnk" id="wSiduron" title="התוסף סידורון">סידורון ↗</button> · <button class="lnk" id="wKivun" title="התוסף כיוון תפילה — הכיוון לירושלים">כיוון תפילה ↗</button></p>
   </div>
 </section>
 
@@ -43,7 +43,7 @@
       <button class="ib" id="bNote" title="הוספת הערה לעמוד זה"><i class="oi" data-i="note"></i></button>
       <button class="ib" id="bView" title="אופן התצוגה"><i class="oi" data-i="view"></i></button>
       <button class="ib" id="bPrint" title="הדפסה / שמירה כ-PDF"><i class="oi" data-i="print"></i></button>
-      <button class="ib" id="bPdfV" title="פתיחה בצופה PDF (התוסף ״צופה PDF+OCR״), בעמוד הנוכחי"><i class="oi" data-i="extopen"></i></button>
+      <button class="ib" id="bPdfV" data-ot title="פתיחה בצופה PDF (התוסף ״צופה PDF+OCR״), בעמוד הנוכחי"><i class="oi" data-i="extopen"></i></button>
       <button class="ib" id="bCopyRef" title="העתקת מראה מקום לעמוד זה"><i class="oi" data-i="copy"></i></button>
       <button class="ib" id="bSettings" title="הגדרות: מהדורה, ברכון אישי, עמוד פתיחה"><i class="oi" data-i="gear"></i></button>
       <button class="ib" id="bAbout" title="אודות התוסף ומה חדש"><i class="oi" data-i="info"></i></button>
@@ -73,6 +73,7 @@
     <button data-fit="page"><i class="oi" data-i="fitp"></i>עמוד שלם במסך</button>
     <div class="mt">תצוגה</div>
     <button id="bNight"><i class="oi" data-i="moon"></i><span>מצב לילה</span></button>
+    <button id="bTilt" title="הספר מוטה בפרספקטיבה, כמו ספר פתוח על שולחן"><i class="oi" data-i="spread"></i><span>ספר מוטה</span></button>
   </div>
   <div id="menuForgot" class="menu hid">
     <div class="mt">שכחתי בברכת המזון…</div>
@@ -86,7 +87,7 @@
 <div id="dlg" class="scrim hid"><div class="dlg" role="dialog"><button class="ib dx" id="dX"><i class="oi" data-i="x"></i></button><div id="dBody"></div></div></div>
 <div id="toast" class="toast hid"></div>
 <div id="focusBar"><button id="fPrev" title="עמוד קודם"><i class="oi" data-i="right"></i></button><button id="fExit" title="יציאה ממסך מלא (Esc)"><i class="oi" data-i="x"></i></button><button id="fNext" title="עמוד הבא"><i class="oi" data-i="left"></i></button></div>
-<div id="selTool" class="seltool hid"><button data-a="lib"><i class="oi" data-i="search"></i>חיפוש בספריית אוצריא</button><button data-a="copy"><i class="oi" data-i="copy"></i>העתקה עם מראה מקום</button></div>
+<div id="selTool" class="seltool hid"><button data-a="lib" data-ot><i class="oi" data-i="search"></i>חיפוש בספריית אוצריא</button><button data-a="copy"><i class="oi" data-i="copy"></i>העתקה עם מראה מקום</button></div>
 <div id="printArea"></div>
 
 <script>window.HB_CREDIT_CFG={"name": "ברכת המזון", "store": "https://otzaria.org/plugins/6aeba189b29cb6b885e32432", "github": "https://github.com/Hadabadra/Prayer-pointA/tree/ברכת-המזון"};</script><script src="hb-credit.js"></script><script src="vendor/pdf.min.js"></script>

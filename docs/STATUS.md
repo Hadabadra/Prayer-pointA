@@ -1,5 +1,10 @@
 # מצב — ברכת המזון (שיח רינה) · id: com.chadbedera.siach-rina
 
+## 3.7.0 — 07.12.2026 (#79)
+- `dayAlert()` ב-app.js: דיאלוג חד-פעמי ליום (מפתח `ST.alertSeen`) כשיש תוספות לפי `SRDay`; כיבוי ב-`ST.dayAlert`. הסרגל: מחלקת `alert` על `#bToday` (נקודה ב-CSS).
+- ספר מוטה: `ST.tilt` → מחלקת `tilt` על `#app` (CSS בסוף style.css); במצב מוטה אנימציית הדפדוף הנפרדת (`flipTurn`) כבויה.
+- קובץ עצמאי: `tools/standalone.py` מוסיף `window.SR_STANDALONE`, מסיר את hb-final; `.sa [data-ot]` מוסתר. קישור ההורדה ב"אודות" = נכס Release `brachat-hamazon-standalone-<גרסה>.html`, נבנה ב-store.yml.
+
 ## ⏸ 2.0.0 יציבה (11.11.2026) — מושהה 
 - הקוד ב-`src/` נלקח מהחבילה 1.3.3 שהועלתה (brachat-hamazon-1.3.3.otzplugin), ונוספו עליו דיווח קריסה (`onCrash`, מתג `crashRep` בחלון "אודות", הרשאה `ui.feedback`), תיאור חדש לחנות ו-stable.
 - עובדות: הספר הוא קובץ PDF מוטבע ב-base64 ב-data/book.js, ללא שינוי (SHA נבדק ב"אודות"); PDF.js 3.11 עם disableFontFace:true, כי גופני Word עבריים מוצגים משובשים בלי זה; אות העמוד העברית = מספר העמוד ב-PDF.

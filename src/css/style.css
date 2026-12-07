@@ -315,3 +315,15 @@ main#view{background:radial-gradient(ellipse at top,color-mix(in srgb,var(--colo
 .wcard{margin:auto;max-width:46em;min-height:calc(100% - 0em);box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}
 .wcard .wlogo{align-self:center}
 @media(max-height:46em){.wlogo{width:8em}.wcard{padding:1.2em 1.4em 1em}.welcome h1{font-size:1.35em}}
+
+/* 3.7.0: סימון תוספות היום בסרגל, ספר מוטה, קובץ עצמאי */
+.ib.alert{position:relative}
+.ib.alert::after{content:"";position:absolute;top:.28em;inset-inline-end:.28em;width:.5em;height:.5em;border-radius:50%;background:var(--color-primary);box-shadow:0 0 0 .12em var(--color-surface)}
+.ib.alert.on::after{background:var(--color-on-primary);box-shadow:none}
+.sa [data-ot]{display:none!important}
+.tilt.flip #pages{perspective:90em}
+.tilt.flip .pg.show{animation:none;transition:transform .3s ease;box-shadow:0 1.2em 2.4em -.6em var(--color-page-shadow),0 .3em 1em var(--color-page-shadow)}
+.tilt.flip:not(.spread) .pg.show{transform:rotateX(5deg) rotateY(-5deg)}
+.tilt.spread .pg.show.r{transform:rotateY(-9deg);transform-origin:left center}
+.tilt.spread .pg.show.l{transform:rotateY(9deg);transform-origin:right center}
+@media (prefers-reduced-motion:reduce){.tilt.flip .pg.show{transform:none!important}}
