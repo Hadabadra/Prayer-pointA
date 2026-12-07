@@ -49,4 +49,5 @@ jobs:
         run: |
           V=$(node -p "require('./src/manifest.json').version")
           cd src && zip -qr -X "../brachat-hamazon-$V.otzplugin" . && cd ..
-          gh release view "brachat-v$V" >/dev/null 2>&1 || gh release create "brachat-v$V" "brachat-hamazon-$V.otzplugin" --target "ברכת-המזון" --latest=false -t "ברכת המזון $V" -n "ראו docs/CHANGELOG.md בענף ברכת-המזון."
+          python3 tools/standalone.py src "brachat-hamazon-standalone-$V.html"
+          gh release view "brachat-v$V" >/dev/null 2>&1 || gh release create "brachat-v$V" "brachat-hamazon-$V.otzplugin" "brachat-hamazon-standalone-$V.html" --target "ברכת-המזון" --latest=false -t "ברכת המזון $V" -n "ראו docs/CHANGELOG.md בענף ברכת-המזון."
