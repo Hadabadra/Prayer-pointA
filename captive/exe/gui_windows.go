@@ -116,16 +116,17 @@ func gui() {
 		Title:              "מאשר WiFi",
 		MinSize:            Size{Width: 520, Height: 440},
 		Size:               Size{Width: 620, Height: 500},
-		RightToLeftLayout:  true,
-		RightToLeftReading: true,
+		// 3.0.1 (#85): בלי RightToLeftLayout/RightToLeftReading בחלון הראשי — ב-lxn/walk הם גרמו
+		// ללשוניות ריקות ולעברית הפוכה (שיקוף כפול). Windows מציג עברית נכון גם בלעדיהם;
+		// היישור לימין נעשה לכל תווית בנפרד (TextAlignment: AlignFar).
 		Layout:             VBox{},
 		Children: []Widget{
 			Composite{
 				Layout: HBox{MarginsZero: true},
 				Children: []Widget{
-					Label{Text: "מאשר WiFi — אישור אוטומטי של תנאי שימוש ברשתות ציבוריות", Font: Font{PointSize: 11, Bold: true}},
+					Label{TextAlignment: AlignFar, Text: "מאשר WiFi — אישור אוטומטי של תנאי שימוש ברשתות ציבוריות", Font: Font{PointSize: 11, Bold: true}},
 					HSpacer{},
-					Label{AssignTo: &status, Text: "…"},
+					Label{TextAlignment: AlignFar, AssignTo: &status, Text: "…"},
 				},
 			},
 			TabWidget{
@@ -135,9 +136,9 @@ func gui() {
 						Layout: VBox{},
 						Children: []Widget{
 							CheckBox{AssignTo: &cbAccept, Text: "אישור אוטומטי של דף תנאי השימוש (רכבת, אוטובוס, מוסדות)", Checked: cfg.AutoAccept, OnClicked: func() { save() }},
-							Label{Text: "    דף שמבקש טלפון, קוד או סיסמה נפתח בדפדפן למילוי ידני."},
+							Label{TextAlignment: AlignFar, Text: "    דף שמבקש טלפון, קוד או סיסמה נפתח בדפדפן למילוי ידני."},
 							CheckBox{AssignTo: &cbConnect, Text: "חיבור אוטומטי לרשת כשאין חיבור", Checked: cfg.AutoConnect, OnClicked: func() { save() }},
-							Label{Text: "    קודם רשת ששמורה כבר ב-Windows, אחר כך הרשת הפתוחה החזקה ביותר."},
+							Label{TextAlignment: AlignFar, Text: "    קודם רשת ששמורה כבר ב-Windows, אחר כך הרשת הפתוחה החזקה ביותר."},
 							CheckBox{AssignTo: &cbStartup, Text: "בדיקה גם בכניסה ל-Windows", Checked: cfg.OnStartup, OnClicked: func() { save() }},
 							VSpacer{Size: 8},
 							Composite{
@@ -175,14 +176,14 @@ func gui() {
 									HSpacer{},
 								},
 							},
-							Label{Text: "אפשר להתחבר מכאן לרשת פתוחה או לרשת ששמורה כבר במחשב. לרשת מוגנת חדשה מתחברים דרך Windows."},
+							Label{TextAlignment: AlignFar, Text: "אפשר להתחבר מכאן לרשת פתוחה או לרשת ששמורה כבר במחשב. לרשת מוגנת חדשה מתחברים דרך Windows."},
 						},
 					},
 					{
 						Title:  "יומן",
 						Layout: VBox{},
 						Children: []Widget{
-							TextEdit{AssignTo: &logTE, ReadOnly: true, VScroll: true, RightToLeftReading: true},
+							TextEdit{AssignTo: &logTE, ReadOnly: true, VScroll: true},
 							Composite{
 								Layout: HBox{MarginsZero: true},
 								Children: []Widget{
@@ -197,9 +198,9 @@ func gui() {
 						Title:  "אודות",
 						Layout: VBox{},
 						Children: []Widget{
-							Label{Text: "מאשר WiFi " + version, Font: Font{PointSize: 11, Bold: true}},
-							Label{Text: "בכל התחברות לרשת Windows מריץ את התוכנה ברקע. אם הרשת מפנה לדף תנאי שימוש,\nהיא מסמנת את תיבות הסימון ושולחת את הטופס, כמו לחיצה ידנית על ״מאשר״."},
-							Label{Text: "התוכנה אינה מפצחת רשתות, אינה קוראת סיסמאות ואינה שולחת מידע לשום מקום."},
+							Label{TextAlignment: AlignFar, Text: "מאשר WiFi " + version, Font: Font{PointSize: 11, Bold: true}},
+							Label{TextAlignment: AlignFar, Text: "בכל התחברות לרשת Windows מריץ את התוכנה ברקע. אם הרשת מפנה לדף תנאי שימוש,\nהיא מסמנת את תיבות הסימון ושולחת את הטופס, כמו לחיצה ידנית על ״מאשר״."},
+							Label{TextAlignment: AlignFar, Text: "התוכנה אינה מפצחת רשתות, אינה קוראת סיסמאות ואינה שולחת מידע לשום מקום."},
 							LinkLabel{Text: `קוד מקור ועדכונים: <a id="r" href="` + repoURL + `">GitHub</a>`, OnLinkActivated: func(l *walk.LinkLabelLink) { openBrowser(l.URL()) }},
 							VSpacer{Size: 8},
 							Composite{
@@ -221,7 +222,7 @@ func gui() {
 								},
 							},
 							VSpacer{},
-							Label{Text: "חד בדרא"},
+							Label{TextAlignment: AlignFar, Text: "חד בדרא"},
 						},
 					},
 				},
