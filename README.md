@@ -1,25 +1,32 @@
 # מאשר WiFi — אישור אוטומטי של תנאי שימוש ברשתות ציבוריות
 
-## הדרך הפשוטה: תוכנה (EXE)
-1. מורידים את **[CaptiveAutoAccept.exe](https://github.com/Hadabadra/Prayer-pointA/raw/captive-portal/CaptiveAutoAccept.exe)**.
-2. לחיצה כפולה. התוכנה מתקינה את עצמה בלי הרשאות מנהל, ומאז פועלת לבד ברקע בכל התחברות לרשת.
-3. הסרה: מריצים `CaptiveAutoAccept.exe --uninstall` (או `captive/exe/הסרה.bat`).
+## התקנה רגילה (מומלץ) — גרסה 3.0.0
+1. מורידים את **[CaptiveAutoAccept-Setup.exe](https://github.com/Hadabadra/Prayer-pointA/raw/captive-portal/CaptiveAutoAccept-Setup.exe)** ומריצים.
+2. ההתקנה למשתמש הנוכחי, בלי הרשאות מנהל, לתיקייה `%LOCALAPPDATA%\Programs\CaptiveAutoAccept`.
+3. נוצרים: קיצור דרך בשולחן העבודה ובתפריט התחל (״מאשר WiFi״, ״בדיקה ואישור עכשיו״, ״הסרת מאשר WiFi״), רישום ב״הגדרות ← אפליקציות״ (הסרה רגילה משם), ושתי משימות מתוזמנות: בכל התחברות לרשת, ובכניסה ל-Windows (לפי ההגדרה).
+4. הסרה: מ״אפליקציות״ ב-Windows, או מתפריט התחל. ההסרה מוחקת גם את המשימות המתוזמנות, ההגדרות והיומן.
 
-### ממשק הניהול (גרסה 2, [#80](https://github.com/Hadabadra/Prayer-pointA/issues/80))
-אחרי ההתקנה נפתח בדפדפן ממשק ניהול מקומי, ובשולחן העבודה נוצר קיצור דרך **״מאשר WiFi - ניהול״** (או `CaptiveAutoAccept.exe --admin`):
-- **הגדרות:** אישור אוטומטי של דף תנאי השימוש · חיבור אוטומטי לרשת (קודם רשת שמורה, אחר כך הפתוחה החזקה ביותר) · הפעלה גם בעליית Windows · יצירת קיצור דרך.
-- **רשתות זמינות:** רשימה עם עוצמת אות, ״פתוחה״ / ״שמורה״, וכפתור התחברות.
-- **סיסמאות שמורות במחשב הזה:** מוצגות רק אחרי שבעל המחשב מסמן אישור בממשק. התוכנה אינה מפצחת רשתות של אחרים ואינה שולחת דבר לשום מקום.
-- **יומן** והסרה.
-הממשק רץ רק על המחשב עצמו (127.0.0.1, עם אסימון חד-פעמי בכתובת) ונסגר לבד אחרי 10 דקות בלי שימוש.
+### חלון הניהול ([#85](https://github.com/Hadabadra/Prayer-pointA/issues/85))
+חלון Windows רגיל (לא דף בדפדפן), עם ארבע לשוניות:
+- **הגדרות:** אישור אוטומטי של דף תנאי השימוש · חיבור אוטומטי לרשת (קודם רשת ששמורה ב-Windows, אחר כך הפתוחה החזקה ביותר) · בדיקה גם בכניסה ל-Windows · ״בדיקה ואישור עכשיו״.
+- **רשתות זמינות:** רשימה עם עוצמת אות וסוג (פתוחה / שמורה / מוגנת), והתחברות בלחיצה כפולה.
+- **יומן** ופתיחת התיקייה.
+- **אודות** והסרה.
 
-Windows SmartScreen עלול להזהיר על תוכנה לא מוכרת, כי הקובץ לא חתום. לוחצים ״מידע נוסף״ ← ״הפעל בכל זאת״. קוד המקור כולו נמצא ב-[`captive/exe/`](captive/exe/) (`main.go`, `admin.go`).
+התוכנה **אינה מציגה ואינה קוראת סיסמאות** (הלשונית ״סיסמאות שמורות״ מגרסה 2 הוסרה), אינה מפצחת רשתות ואינה שולחת מידע לשום מקום.
 
-בנייה מחדש (Go 1.21 ומעלה, מכל מערכת):
+Windows SmartScreen עלול להזהיר על תוכנה לא מוכרת, כי הקובץ לא חתום. לוחצים ״מידע נוסף״ ← ״הפעל בכל זאת״.
+
+### בלי התקנה
+[CaptiveAutoAccept.exe](https://github.com/Hadabadra/Prayer-pointA/raw/captive-portal/CaptiveAutoAccept.exe) לבד: לחיצה כפולה מעתיקה אותו ל-`%LOCALAPPDATA%\CaptiveAutoAccept` ורושמת את המשימה. פרמטרים: `--admin` (חלון), `--check`, `--install`, `--uninstall [--quiet]`.
+
+### בנייה
+קוד המקור: [`captive/exe/`](captive/exe/) (`main.go` — אישור הדף, `netsh.go` — רשתות והגדרות, `gui_windows.go` — החלון, ספריית [lxn/walk](https://github.com/lxn/walk)). תוכנית ההתקנה: [`captive/installer/`](captive/installer/) (NSIS).
 ```
-cd captive/exe
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui" -o CaptiveAutoAccept.exe .
+cd captive/installer
+./build.sh      # Go 1.21+ ו-makensis; יוצר CaptiveAutoAccept-Setup.exe
 ```
+המניפסט (`app.manifest`) מוטמע דרך `rsrc_windows_amd64.syso`; אחרי שינוי בו: `rsrc -manifest app.manifest -arch amd64 -o rsrc_windows_amd64.syso`.
 
 ## הדרך הישנה: סקריפטים של PowerShell
 

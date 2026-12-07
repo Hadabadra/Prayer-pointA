@@ -1,9 +1,11 @@
 // מאשר WiFi — תוכנה ל-Windows שמאשרת לבד את דף תנאי השימוש ברשתות ציבוריות (רכבת, אוטובוס).
 // הפעלה רגילה (לחיצה כפולה): מתקין את עצמו ומאשר עכשיו. בכל התחברות לרשת Windows מריץ אותו שוב ברקע.
-//   CaptiveAutoAccept.exe            התקנה + בדיקה עכשיו
-//   CaptiveAutoAccept.exe --check    בדיקה בלבד (מה שהמשימה המתוזמנת מריצה)
-//   CaptiveAutoAccept.exe --uninstall
-//   CaptiveAutoAccept.exe --admin    ממשק ניהול בדפדפן (הגדרות, רשתות, חיבור אוטומטי, סיסמאות שמורות באישור)
+//
+//	CaptiveAutoAccept.exe            התקנה + בדיקה עכשיו
+//	CaptiveAutoAccept.exe --check    בדיקה בלבד (מה שהמשימה המתוזמנת מריצה)
+//	CaptiveAutoAccept.exe --uninstall
+//	CaptiveAutoAccept.exe --admin    חלון הניהול (הגדרות, רשתות, יומן, אודות)
+//	CaptiveAutoAccept.exe --install  רישום המשימות המתוזמנות בלבד (מה שתוכנית ההתקנה מריצה)
 package main
 
 import (
@@ -29,7 +31,9 @@ func envOr(k, d string) string {
 	}
 	return d
 }
+
 const task = "CaptiveAutoAccept"
+const version = "3.0.0"
 
 var okWords = regexp.MustCompile(`(?i)אישור|מאשר|מאשרת|מסכים|מסכימה|קראתי|התחבר|התחברות|כניסה|המשך|לגלישה|accept|agree|connect|continue|login|log in|start|get online|free wifi`)
 var private = regexp.MustCompile(`(?i)type\s*=\s*["']?password|name\s*=\s*["']?(phone|tel|mobile|sms|otp|code)`)
@@ -258,9 +262,15 @@ func utf16le(s string) []byte {
 	return out
 }
 
-func install() bool {
+func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
+
+// install: copy=true כשמריצים את הקובץ לבד (בלי תוכנית ההתקנה) — מעתיק את עצמו לתיקיית הנתונים.
+func install(copy bool) bool {
 	self, _ := os.Executable()
-	dst := filepath.Join(dir, "CaptiveAutoAccept.exe")
+	dst := self
+	if copy {
+		dst = filepath.Join(dir, "CaptiveAutoAccept.exe")
+	}
 	if !strings.EqualFold(self, dst) {
 		b, err := os.ReadFile(self)
 		if err == nil {
@@ -282,10 +292,14 @@ func install() bool {
 	return true
 }
 
-func uninstall() {
+func uninstall(quiet bool) {
 	hidden("schtasks", "/Delete", "/TN", task, "/F")
+	setStartup(false)
+	os.Remove(filepath.Join(os.Getenv("USERPROFILE"), "Desktop", "מאשר WiFi - ניהול.lnk"))
 	logln("הוסר")
-	msg("מאשר ה-WiFi הוסר. אפשר למחוק את התיקייה:\n" + dir)
+	if !quiet {
+		msg("מאשר ה-WiFi הוסר. אפשר למחוק את התיקייה:\n" + dir)
+	}
 }
 
 func main() {
@@ -306,13 +320,19 @@ func main() {
 		if c.AutoAccept {
 			check(false)
 		}
-	case "--admin":
-		admin()
+	case "--admin", "--gui":
+		gui()
+	case "--install": // מתוכנית ההתקנה: רק המשימות, בלי הודעות
+		install(false)
+		if c := loadCfg(); c.OnStartup {
+			setStartup(true)
+		}
+		saveCfg(loadCfg())
 	case "--uninstall":
-		uninstall()
+		uninstall(len(os.Args) > 2 && os.Args[2] == "--quiet")
 	default:
-		if install() {
-			msg("מאשר ה-WiFi הותקן.\n\nמעכשיו, בכל התחברות לרשת, הוא בודק אם יש דף תנאי שימוש ומאשר אותו לבד.\nדף שמבקש טלפון, קוד או סיסמה נפתח בדפדפן למילוי ידני.\n\nממשק הניהול נפתח עכשיו בדפדפן, ובשולחן העבודה נוצר קיצור דרך ״מאשר WiFi - ניהול״.")
+		if install(true) {
+			msg("מאשר ה-WiFi הותקן.\n\nמעכשיו, בכל התחברות לרשת, הוא בודק אם יש דף תנאי שימוש ומאשר אותו לבד.\nדף שמבקש טלפון, קוד או סיסמה נפתח בדפדפן למילוי ידני.\n\nלהתקנה מלאה (תפריט התחל, הסרה מ״אפליקציות״) מומלץ להשתמש ב-CaptiveAutoAccept-Setup.exe.")
 		}
 		if c := loadCfg(); c.OnStartup {
 			setStartup(true)
@@ -320,6 +340,6 @@ func main() {
 		saveCfg(loadCfg())
 		check(true)
 		shortcut()
-		admin()
+		gui()
 	}
 }
