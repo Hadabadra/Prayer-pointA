@@ -33,7 +33,7 @@ func envOr(k, d string) string {
 }
 
 const task = "CaptiveAutoAccept"
-const version = "3.0.1"
+const version = "3.1.0"
 
 var okWords = regexp.MustCompile(`(?i)אישור|מאשר|מאשרת|מסכים|מסכימה|קראתי|התחבר|התחברות|כניסה|המשך|לגלישה|accept|agree|connect|continue|login|log in|start|get online|free wifi`)
 var private = regexp.MustCompile(`(?i)type\s*=\s*["']?password|name\s*=\s*["']?(phone|tel|mobile|sms|otp|code)`)

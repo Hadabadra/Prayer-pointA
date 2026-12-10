@@ -21,6 +21,10 @@ type Config struct {
 	AutoAccept  bool `json:"autoAccept"`  // אישור דף תנאי השימוש
 	AutoConnect bool `json:"autoConnect"` // חיבור לבד לרשת פתוחה / מוכרת כשאין חיבור
 	OnStartup   bool `json:"onStartup"`   // בדיקה גם בכניסה ל-Windows
+	// 3.1.0 (#95): המשתמש אישר את הודעת הסרת האחריות (מוצגת פעם אחת, בפתיחה הראשונה של החלון)
+	DisclaimerOK bool `json:"disclaimerOk"`
+	// 3.1.0 (#95): מיון רשימת הרשתות — 0 עוצמת אות · 1 פתוחות קודם · 2 מאובטחות קודם · 3 לפי שם
+	SortMode int `json:"sortMode"`
 }
 
 func cfgPath() string { return filepath.Join(dir, "config.json") }
@@ -39,6 +43,26 @@ type Net struct {
 	Open   bool   `json:"open"`
 	Signal int    `json:"signal"`
 	Known  bool   `json:"known"`
+}
+
+// 3.1.0 (#95): מיון הרשתות. בכל מצב, בתוך אותה קבוצה — לפי עוצמת האות.
+var sortModes = []string{"לפי עוצמת אות", "לפי סוג — פתוחות קודם", "לפי סוג — מאובטחות קודם", "לפי שם"}
+
+func sortNets(n []Net, mode int) {
+	sort.SliceStable(n, func(i, j int) bool {
+		a, b := n[i], n[j]
+		switch mode {
+		case 1, 2:
+			if a.Open != b.Open {
+				return a.Open == (mode == 1)
+			}
+		case 3:
+			if x, y := strings.ToLower(a.SSID), strings.ToLower(b.SSID); x != y {
+				return x < y
+			}
+		}
+		return a.Signal > b.Signal
+	})
 }
 
 var reSSID = regexp.MustCompile(`(?m)^SSID \d+ : (.*)$`)

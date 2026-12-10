@@ -25,4 +25,3 @@ func msg(text string) {
 	c, _ := syscall.UTF16PtrFromString("מאשר WiFi")
 	u.Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)), 0x40|0x00100000) // MB_ICONINFORMATION | MB_RTLREADING
 }
-
