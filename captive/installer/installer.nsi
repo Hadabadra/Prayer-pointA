@@ -2,7 +2,7 @@
 ; בנייה: ./build.sh (בונה את ה-exe, מעתיק ל-stage/ ומריץ makensis)
 Unicode true
 !ifndef VERSION
-  !define VERSION "3.0.0"
+  !define VERSION "3.2.0"
 !endif
 !define APP "מאשר WiFi"
 !define EXE "CaptiveAutoAccept.exe"
@@ -28,7 +28,45 @@ VIAddVersionKey /LANG=1037 "LegalCopyright" "חד בדרא"
 !define MUI_FINISHPAGE_RUN_PARAMETERS "--admin"
 !define MUI_FINISHPAGE_RUN_TEXT "פתיחת חלון הניהול"
 !define MUI_WELCOMEPAGE_TEXT "התוכנה מאשרת לבד את דף ״תנאי השימוש״ ברשתות WiFi ציבוריות (רכבת, אוטובוס, מוסדות).$\r$\n$\r$\nאחרי ההתקנה היא פועלת ברקע בכל התחברות לרשת. דף שמבקש טלפון, קוד או סיסמה נפתח בדפדפן למילוי ידני.$\r$\n$\r$\nאין צורך בהרשאות מנהל."
+!include "nsDialogs.nsh"
+!include "LogicLib.nsh"
+Var Mode        ; 0 = התקנה רגילה, 1 = גרסה ניידת
+Var RbFull
+Var RbPort
+
+; 3.2.0 (#97): בחירה בין התקנה רגילה לגרסה ניידת
+Function ModePage
+  !insertmacro MUI_HEADER_TEXT "סוג ההתקנה" "איך להתקין את ${APP}?"
+  nsDialogs::Create 1018
+  Pop $0
+  ${NSD_CreateRadioButton} 0 0 100% 14u "התקנה רגילה (מומלץ) — פועל ברקע בכל התחברות לרשת, תפריט התחל, הסרה מ״אפליקציות״"
+  Pop $RbFull
+  ${NSD_CreateLabel} 12u 16u 95% 20u "מתאים למחשב שלך. דורש משימה מתוזמנת של Windows (בלי הרשאות מנהל)."
+  Pop $0
+  ${NSD_CreateRadioButton} 0 44u 100% 14u "גרסה ניידת — קובץ אחד בתיקייה שתבחרו, בלי להתקין דבר"
+  Pop $RbPort
+  ${NSD_CreateLabel} 12u 60u 95% 30u "מתאים לדיסק-און-קי או למחשב שאינו שלך. אין פעולה ברקע: מפעילים את הקובץ כשמתחברים לרשת, והוא מאשר ופותח את החלון. ההגדרות נשמרות בתיקייה data לידו."
+  Pop $0
+  ${If} $Mode == 1
+    ${NSD_Check} $RbPort
+  ${Else}
+    ${NSD_Check} $RbFull
+  ${EndIf}
+  nsDialogs::Show
+FunctionEnd
+Function ModeLeave
+  ${NSD_GetState} $RbPort $0
+  ${If} $0 == ${BST_CHECKED}
+    StrCpy $Mode 1
+    StrCpy $INSTDIR "$DESKTOP\${APP} נייד"
+  ${Else}
+    StrCpy $Mode 0
+    StrCpy $INSTDIR "$LOCALAPPDATA\Programs\CaptiveAutoAccept"
+  ${EndIf}
+FunctionEnd
+
 !insertmacro MUI_PAGE_WELCOME
+Page custom ModePage ModeLeave
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -39,8 +77,23 @@ VIAddVersionKey /LANG=1037 "LegalCopyright" "חד בדרא"
 Section "install"
   ; עצירת עותק פתוח (אם יש) לפני החלפת הקובץ
   nsExec::Exec 'taskkill /F /IM ${EXE}'
+  Sleep 800
   SetOutPath "$INSTDIR"
+  ; 3.2.0 (#97): עדכון מעל גרסה קודמת — אם הקובץ הישן עדיין נעול, משנים את שמו ומחליפים (במקום להיכשל בשקט)
+  Delete "$INSTDIR\${EXE}.old"
+  IfFileExists "$INSTDIR\${EXE}" 0 +2
+    Rename "$INSTDIR\${EXE}" "$INSTDIR\${EXE}.old"
+  SetOverwrite on
   File "stage/${EXE}"
+  Delete "$INSTDIR\${EXE}.old"
+  ${If} $Mode == 1
+    ; גרסה ניידת: הקובץ + סימון portable.ini + קיצור דרך בשולחן העבודה. בלי משימות, רישום והסרה.
+    FileOpen $0 "$INSTDIR\portable.ini" w
+    FileWrite $0 "; קובץ זה מסמן גרסה ניידת של מאשר WiFi — ההגדרות נשמרות בתיקייה data$\r$\n"
+    FileClose $0
+    CreateShortcut "$DESKTOP\${APP} (נייד).lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
+    Return
+  ${EndIf}
   WriteUninstaller "$INSTDIR\uninstall.exe"
   ; משימות מתוזמנות: בכל התחברות לרשת + בכניסה ל-Windows (לפי ההגדרות)
   nsExec::ExecToLog '"$INSTDIR\${EXE}" --install'

@@ -33,12 +33,34 @@ func envOr(k, d string) string {
 }
 
 const task = "CaptiveAutoAccept"
-const version = "3.1.0"
+const version = "3.2.0"
 
 var okWords = regexp.MustCompile(`(?i)אישור|מאשר|מאשרת|מסכים|מסכימה|קראתי|התחבר|התחברות|כניסה|המשך|לגלישה|accept|agree|connect|continue|login|log in|start|get online|free wifi`)
 var private = regexp.MustCompile(`(?i)type\s*=\s*["']?password|name\s*=\s*["']?(phone|tel|mobile|sms|otp|code)`)
 
 var dir = filepath.Join(os.Getenv("LOCALAPPDATA"), "CaptiveAutoAccept")
+
+// 3.2.0 (#97): גרסה ניידת — קובץ portable.ini ליד ה-exe (או שם קובץ שמכיל Portable).
+// במצב נייד: ההגדרות והיומן בתיקייה data ליד ה-exe, בלי משימות מתוזמנות, בלי רישום ובלי קיצורי דרך.
+var portable = func() bool {
+	self, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	if strings.Contains(strings.ToLower(filepath.Base(self)), "portable") {
+		return true
+	}
+	_, err = os.Stat(filepath.Join(filepath.Dir(self), "portable.ini"))
+	return err == nil
+}()
+
+func init() {
+	if portable {
+		if self, err := os.Executable(); err == nil {
+			dir = filepath.Join(filepath.Dir(self), "data")
+		}
+	}
+}
 var logf *os.File
 var client *http.Client
 
@@ -331,6 +353,11 @@ func main() {
 	case "--uninstall":
 		uninstall(len(os.Args) > 2 && os.Args[2] == "--quiet")
 	default:
+		if portable { // נייד: בודק ומאשר עכשיו ופותח את החלון — בלי להתקין דבר במחשב
+			check(true)
+			gui()
+			return
+		}
 		if install(true) {
 			msg("מאשר ה-WiFi הותקן.\n\nמעכשיו, בכל התחברות לרשת, הוא בודק אם יש דף תנאי שימוש ומאשר אותו לבד.\nדף שמבקש טלפון, קוד או סיסמה נפתח בדפדפן למילוי ידני.\n\nלהתקנה מלאה (תפריט התחל, הסרה מ״אפליקציות״) מומלץ להשתמש ב-CaptiveAutoAccept-Setup.exe.")
 		}

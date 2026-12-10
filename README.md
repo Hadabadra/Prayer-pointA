@@ -1,7 +1,13 @@
 # מאשר WiFi — אישור אוטומטי של תנאי שימוש ברשתות ציבוריות
 
-## התקנה רגילה (מומלץ) — גרסה 3.0.0
-1. מורידים את **[CaptiveAutoAccept-Setup.exe](https://github.com/Hadabadra/Prayer-pointA/raw/captive-portal/CaptiveAutoAccept-Setup.exe)** ומריצים.
+## הורדה — גרסה 3.2.0 ([#97](https://github.com/Hadabadra/Prayer-pointA/issues/97))
+* **התקנה (רגילה או ניידת, לבחירה בתוך ההתקנה):** [CaptiveAutoAccept-Setup.exe](https://github.com/Hadabadra/Prayer-pointA/raw/captive-portal/CaptiveAutoAccept-Setup.exe)
+* **גרסה ניידת בלי התקנה בכלל (zip):** [CaptiveAutoAccept-Portable.zip](https://github.com/Hadabadra/Prayer-pointA/raw/captive-portal/CaptiveAutoAccept-Portable.zip) — פורסים לכל תיקייה (גם דיסק-און-קי) ומפעילים את CaptiveAutoAccept.exe. אין פעולה ברקע: מפעילים אותו כשמתחברים לרשת; ההגדרות נשמרות בתיקייה data לידו.
+
+עדכון מעל גרסה קודמת: פשוט מריצים את ההתקנה החדשה — היא סוגרת את הגרסה הפתוחה ומחליפה את הקובץ גם אם הוא נעול.
+
+## התקנה רגילה (מומלץ)
+1. מורידים את **[CaptiveAutoAccept-Setup.exe](https://github.com/Hadabadra/Prayer-pointA/raw/captive-portal/CaptiveAutoAccept-Setup.exe)**, מריצים ובוחרים ״התקנה רגילה״.
 2. ההתקנה למשתמש הנוכחי, בלי הרשאות מנהל, לתיקייה `%LOCALAPPDATA%\Programs\CaptiveAutoAccept`.
 3. נוצרים: קיצור דרך בשולחן העבודה ובתפריט התחל (״מאשר WiFi״, ״בדיקה ואישור עכשיו״, ״הסרת מאשר WiFi״), רישום ב״הגדרות ← אפליקציות״ (הסרה רגילה משם), ושתי משימות מתוזמנות: בכל התחברות לרשת, ובכניסה ל-Windows (לפי ההגדרה).
 4. הסרה: מ״אפליקציות״ ב-Windows, או מתפריט התחל. ההסרה מוחקת גם את המשימות המתוזמנות, ההגדרות והיומן.

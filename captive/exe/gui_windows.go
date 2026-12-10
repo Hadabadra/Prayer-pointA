@@ -227,7 +227,7 @@ func gui() {
 						Title:  "אודות",
 						Layout: VBox{},
 						Children: []Widget{
-							Label{TextAlignment: AlignFar, Text: "מאשר WiFi " + version, Font: Font{PointSize: 11, Bold: true}},
+							Label{TextAlignment: AlignFar, Text: "מאשר WiFi " + version + map[bool]string{true: " (גרסה ניידת)", false: ""}[portable], Font: Font{PointSize: 11, Bold: true}},
 							Label{TextAlignment: AlignFar, Text: "בכל התחברות לרשת Windows מריץ את התוכנה ברקע. אם הרשת מפנה לדף תנאי שימוש,\nהיא מסמנת את תיבות הסימון ושולחת את הטופס, כמו לחיצה ידנית על ״מאשר״."},
 							Label{TextAlignment: AlignFar, Text: "התוכנה אינה מפצחת רשתות, אינה קוראת סיסמאות ואינה שולחת מידע לשום מקום."},
 							GroupBox{Title: "הסרת אחריות", Layout: VBox{}, Children: []Widget{Label{TextAlignment: AlignFar, Text: disclaimer}}},
