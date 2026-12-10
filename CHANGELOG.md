@@ -1,7 +1,14 @@
 # כיוון תפילה — CHANGELOG
 
-> **מושהה.** הנושאים הפתוחים: `kivun-tefila-docs/ROADMAP.md`, המצב: `kivun-tefila-docs/STATUS.md`.
+> הפיתוח ממשיך (חיים אליעזר שלמה). הנושאים הפתוחים: `kivun-tefila-docs/ROADMAP.md`, המצב: `kivun-tefila-docs/STATUS.md`.
 > היסטוריה מלאה של הגרסאות הקודמות: README ("מה חדש ב-…") ופרק "מה חדש" בתוך התוסף.
+
+## 5.4.1 — 10.12.2026
+- 🎉 **ברכות לחיים אליעזר שלמה** לרגל הצטרפותו להמשך הפיתוח, אחרי שחד בדרא, המפתח הראשי, השהה את עבודתו — ורוב תודות לו! רוצים לפרגן? [תנו לו כוכב בגיטהאב](https://github.com/shlomyeisenberg-LANG). שמו נוסף לשם המפתח של התוסף. מי שעוד רוצה לעזור בפיתוח — מוזמן.
+- מפת איכות: בחירת קובץ שאינו מפת רקע (JSON בלי נקודות, ZIP בלי אריחים וכדומה) מציגה הודעה ליד הכפתור, במקום דיווח קריסה ([#91](https://github.com/Hadabadra/Prayer-pointA/issues/91), [#93](https://github.com/Hadabadra/Prayer-pointA/issues/93))
+- היסטוריית הפניות: ״📜 הפניות ששלחתי״ ליד כפתור השליחה בדיווח — כל פנייה במלואה, מצבה וקישור לגיט ([#81](https://github.com/Hadabadra/Prayer-pointA/issues/81))
+- ההודעה בהגדרות: חד בדרא השהה את עבודתו, והפיתוח ממשיך; קישור לתת כוכב לחיים אליעזר שלמה ([#81](https://github.com/Hadabadra/Prayer-pointA/issues/81))
+- _נארז ע״י: C_
 
 ## 5.4.0 — 06.12.2026
 - מפת האיכות (קובץ מפות, למשל מפת ישראל) מוצגת עכשיו גם במפת הרחובות הרגילה, לא רק במסך מלא ([#77](https://github.com/Hadabadra/Prayer-pointA/issues/77) [#78](https://github.com/Hadabadra/Prayer-pointA/issues/78)).

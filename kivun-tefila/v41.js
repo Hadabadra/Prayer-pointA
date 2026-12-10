@@ -1,4 +1,4 @@
-/* כיוון תפילה 5.4.0 (#77 #78) — מפת איכות (קובץ מפות) גם במפת הרחובות הרגילה, כפתור הסתרה, ביטול טעינה אוטומטית, חץ צפון בכל תצוגה */
+/* כיוון תפילה 5.4.0 (#77 #78), 5.4.1 (#91 #93) — מפת איכות (קובץ מפות) גם במפת הרחובות הרגילה, כפתור הסתרה, ביטול טעינה אוטומטית, חץ צפון בכל תצוגה */
 (function () {
   "use strict";
   if (typeof streetMap !== "function" || typeof map !== "function" || !window.MapFiles) return;
@@ -45,6 +45,7 @@
     if (d && d.token) { try { res = await MapFiles.reopen(call, d.token, d.name); } catch (e) {} }
     if ((!res || res.kind !== "tiles") && pickIfMissing) {
       res = await MapFiles.pick(call);
+      if (!res) return null;   // המשתמש ביטל את הבחירה
       if (res && res.kind === "tiles") { try { call("storage.set", { key: TKEY, value: { token: res.token, name: res.name } }); } catch (e) {} }
     }
     if (!res || res.kind !== "tiles") return false;
@@ -66,7 +67,17 @@
       hide.title = T.on ? "מסתיר את מפת הרקע להפעם בלבד" : "מחזיר את מפת הרקע";
     };
     hide.onclick = () => { T.on = !T.on; sync(); streetMap(); };
-    load.onclick = async () => { load.disabled = true; try { if (await openSaved(true)) { sync(); streetMap(); } } finally { load.disabled = false; } };
+    const msg = document.createElement("small"); msg.id = "ktTilesMsg"; row.append(msg);
+    load.onclick = async () => {
+      load.disabled = true; msg.textContent = "";
+      try {
+        const ok = await openSaved(true);
+        if (ok) { sync(); streetMap(); }
+        else if (ok === false) msg.textContent = "הקובץ שנבחר אינו מפת רקע (אריחים). לשכבות נקודות וקווים: כפתור ▦ קובץ מפות.";
+      } catch (e) {   // #91 #93: קובץ לא מתאים — הודעה במקום קריסה
+        msg.textContent = "הקובץ לא נטען: " + ((e && e.message) || e);
+      } finally { load.disabled = false; }
+    };
     au.onchange = () => { T.auto = au.checked; try { call("storage.set", { key: AKEY, value: au.checked ? "1" : "0" }); } catch (e) {} };
     (async () => {
       try { const v = unwrap(await call("storage.get", { key: AKEY })); const s = v && v.value !== undefined ? v.value : v; if (s === "0" || s === 0) { T.auto = false; au.checked = false; } } catch (e) {}

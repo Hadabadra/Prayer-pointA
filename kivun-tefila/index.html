@@ -211,7 +211,7 @@ body.mapfull #stRotRow .sep{display:none}
     <h3 class="abt-t">שליחת הארה</h3>
     <label>סוג: <select id="fbType"><option value="bug">תקלה</option><option value="content">טעות בכיוון או בעיר</option><option value="other">הצעה או אחר</option></select></label>
     <textarea id="fbText" rows="5" placeholder="מה כדאי לתקן או להוסיף?" aria-label="תוכן ההארה"></textarea>
-    <button id="fbSend">שלח</button> <span id="fbMsg"></span>
+    <button id="fbSend">שלח</button> <button id="repHist" type="button" onclick="window.HB_REPORTS&&HB_REPORTS.open()">📜 הפניות ששלחתי</button> <span id="fbMsg"></span>
     <p style="font-size:.85rem;margin:.6rem 0 0"><b>אהבתם את התוסף?</b> אפשר לדרג אותו בחנות התוספים של אוצריא. הדירוג עוזר לאחרים למצוא אותו. <a href="https://otzaria.org/plugins/6ac80057bd083fcc18562fa0" id="rateLink" target="_blank" rel="noopener">לדף התוסף בחנות ←</a></p>
   </div>
   <div id="set" class="pop" hidden>
@@ -692,7 +692,8 @@ startCompass()</script>
 <script src="panels.js"></script>
 <script src="web-mode.js"></script>
 <script src="restyle.js"></script>
-<script src="map-core.js"></script><script src="map-ui.js"></script><script src="map-files.js"></script><script src="v36.js"></script><script src="mapfiles-ui.js"></script><script src="v37.js"></script><script src="prayer-lib.js"></script><script src="shared/promo/achat-promo.js"></script><script src="shared/report/crash-report.js"></script><script src="v38.js"></script><script src="v39.js"></script><script src="v40.js"></script><script src="v41.js"></script>
+<script src="map-core.js"></script><script src="map-ui.js"></script><script src="map-files.js"></script><script src="v36.js"></script><script src="mapfiles-ui.js"></script><script src="v37.js"></script><script src="prayer-lib.js"></script><script src="shared/promo/achat-promo.js"></script><script src="shared/report/crash-report.js"></script>
+<script>window.HB_REPORTS_REPO="Hadabadra/Prayer-pointA";</script><script src="shared/report/report-history.js"></script><script src="v38.js"></script><script src="v39.js"></script><script src="v40.js"></script><script src="v41.js"></script>
 <script src="hb-final.js"></script><script src="hb-final-data.js"></script><script>window.HBFinal&&HBFinal.init(window.HB_FINAL_DATA,{mount:"#set",whatsNew:false});</script>
 </body>
 </html>
