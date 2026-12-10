@@ -1,9 +1,9 @@
 {
   "id": "com.shiachrina.kivuntefila",
   "name": "כיוון תפילה",
-  "version": "5.4.0",
+  "version": "5.4.1",
   "description": "הכיוון לירושלים מכל מקום: חוגה, מצפן, מפות רחובות, כדור הארץ, מצב טיסה והלכות הכותל. עובד בלי אינטרנט — צריך רשת רק להורדת התוסף.",
-  "author": "Hadabadra",
+  "author": "Hadabadra, חיים אליעזר שלמה",
   "schemaVersion": 1,
   "sdkVersion": "1.x",
   "stability": "stable",
