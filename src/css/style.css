@@ -327,3 +327,10 @@ main#view{background:radial-gradient(ellipse at top,color-mix(in srgb,var(--colo
 .tilt.spread .pg.show.r{transform:rotateY(-9deg);transform-origin:left center}
 .tilt.spread .pg.show.l{transform:rotateY(9deg);transform-origin:right center}
 @media (prefers-reduced-motion:reduce){.tilt.flip .pg.show{transform:none!important}}
+
+/* 3.8.0 (#99): חיצי דפדוף גלויים בצדי הדף */
+.navz{display:none;align-items:center;justify-content:center}
+.flip .navz{display:flex}
+.navar{display:flex;align-items:center;justify-content:center;width:1.9em;height:1.9em;border-radius:50%;font-size:1.6em;line-height:1;background:var(--color-surface);color:var(--color-primary);box-shadow:0 .1em .5em var(--color-page-shadow);opacity:.75;transition:opacity .2s,transform .2s}
+.navz:hover .navar{opacity:1;transform:scale(1.08)}
+.hbrights{opacity:.85}
