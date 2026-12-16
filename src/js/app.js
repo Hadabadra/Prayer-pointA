@@ -536,6 +536,9 @@
   }
 
   function monthDayKeys() {
+    // 3.0.0 (הרחבה): טווח תאריכים חופשי וסינון ימים מוגדר (js/extras.js)
+    var x = window.SDX && SDX.dayKeys ? SDX.dayKeys(kind(), state.ptr) : null;
+    if (x && x.length) return x;
     return Hebcal.monthDays(kind(), state.ptr.year, state.ptr.month);
   }
 
@@ -1272,7 +1275,7 @@
       // opposite of the truth. Only a genuinely empty off day goes quiet.
       var blank = isBlankOffDay(k);
       var cls = 'cal-cell' + (k === today ? ' is-today' : '') + (blank ? ' is-off' : '');
-      html += '<div class="' + cls + '">' +
+      html += '<div class="' + cls + '" data-day="' + esc(k) + '">' +
         '<div class="cal-date"><span class="cal-date-main">' + esc(lbl.main) + '</span>' +
         periodMark(k) +
         '<span class="cal-date-sub">' + esc(lbl.sub) + '</span></div>';
@@ -1440,7 +1443,7 @@
     for (var i = 0; i < keys.length; i++) {
       var k = keys[i];
       var lbl = dayLabels(k);
-      html += '<tr' + (k === today ? ' class="is-today"' : '') + '>' +
+      html += '<tr data-day="' + esc(k) + '"' + (k === today ? ' class="is-today"' : '') + '>' +
         '<td>' + esc(lbl.main) + ' <span class="muted">' + esc(lbl.sub) + '</span></td>' +
         '<td>' + esc(DOW[Hebcal.weekday(k)]) + '</td>';
       if (isBlankOffDay(k)) {
@@ -1494,7 +1497,7 @@
 
   async function renderMonth() {
     await ensureMonthLoaded();
-    var label = Hebcal.monthLabel(kind(), state.ptr.year, state.ptr.month);
+    var label = (window.SDX && SDX.rangeLabel && SDX.rangeLabel()) || Hebcal.monthLabel(kind(), state.ptr.year, state.ptr.month);
     $('month-label').textContent = label;
     $('print-title').textContent = 'שמירת סדרים · ' + label;
     renderPunchBar();
@@ -1502,6 +1505,7 @@
     var entries = monthEntries();
     $('month-body').innerHTML = S().viewMode === 'calendar'
       ? renderCalendar(entries) : renderTable(entries);
+    if (window.SDX && SDX.afterMonth) { try { SDX.afterMonth(entries.keys); } catch (e) { if (window.console) console.error(e); } }
   }
 
   // ========================================================== detail panel
@@ -2001,7 +2005,7 @@
 
   async function renderReport() {
     await ensureMonthLoaded();
-    var label = Hebcal.monthLabel(kind(), state.ptr.year, state.ptr.month);
+    var label = (window.SDX && SDX.rangeLabel && SDX.rangeLabel()) || Hebcal.monthLabel(kind(), state.ptr.year, state.ptr.month);
     $('r-month-label').textContent = label;
     $('r-print-title').textContent = 'שמירת סדרים · סיכום ' + label;
     var s = summarizeMonth();
@@ -2864,6 +2868,8 @@
     $('view-month').classList.toggle('is-hidden', v !== 'month');
     $('view-report').classList.toggle('is-hidden', v !== 'report');
     $('view-settings').classList.toggle('is-hidden', v !== 'settings');
+    if (window.SDX && SDX.onView) SDX.onView(v);
+    if (v !== 'month' && v !== 'report' && v !== 'settings') return;
     refresh();
   }
 
@@ -3749,7 +3755,11 @@
     if (!wired) { wire(); wired = true; }
     await refresh();
     startTick();
+    if (window.SDX && SDX.boot) { try { await SDX.boot(payload); } catch (e) { if (window.console) console.error(e); } }
   }
+
+  // 3.0.0 (הרחבה): ממשק קטן ל-js/extras.js — בלי לשכפל את הלוגיקה של הקובץ הזה
+  window.SDA = { S: S, refresh: refresh, setView: setView, kind: kind, state: state, toast: toast, esc: esc, nowMinutes: nowMinutes, gotoToday: gotoToday };
 
   Otzaria.on('plugin.boot', boot);
   Otzaria.on('theme.changed', applyTheme);

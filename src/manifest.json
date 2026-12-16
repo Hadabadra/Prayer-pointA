@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "id": "com.otzaria.seder-tracker",
   "name": "שמירת סדרים",
-  "version": "2.4.7",
-  "description": "רישום ומעקב אישי אחר שמירת סדרי הלימוד בכולל: הגעה, יציאה, איחורים וסיכום חודשי.",
-  "author": "יעקבישראל",
+  "version": "3.0.0",
+  "description": "רישום ומעקב שמירת סדרים: הגעה, יציאה וסיכום — וגם טווח תאריכים, סימונים, מבחנים, טיימר לימוד, גרפים ויעד שעות.",
+  "author": "יעקבישראל, חד בדרא",
   "entrypoint": "index.html",
   "icon": "icon/icon.png",
   "minAppVersion": "0.9.97",
   "sdkVersion": "1.x",
-  "stability": "beta",
+  "stability": "stable",
   "permissions": [
     "app.info.read",
     "plugin.storage.read",
@@ -21,7 +21,13 @@
     "events.subscribe:plugin.permissions_changed",
     "app.run_on_startup",
     "app.startup_contributions",
-    "fs.user_files.read"
+    "fs.user_files.read",
+    "published_data.write",
+    "library.books.read",
+    "reader.open",
+    "notifications.send",
+    "fs.user_files.write",
+    "app.open_url"
   ],
   "network": {
     "enabled": false,
@@ -40,10 +46,24 @@
     "startup": {
       "activationEvents": [
         "app.startup",
-        { "topic": "navigation.changed",
-          "when": { "storage": { "key": "reminder:enabled", "notEquals": false } } },
-        { "topic": "reader.current_ref_changed",
-          "when": { "storage": { "key": "reminder:enabled", "notEquals": false } } }
+        {
+          "topic": "navigation.changed",
+          "when": {
+            "storage": {
+              "key": "reminder:enabled",
+              "notEquals": false
+            }
+          }
+        },
+        {
+          "topic": "reader.current_ref_changed",
+          "when": {
+            "storage": {
+              "key": "reminder:enabled",
+              "notEquals": false
+            }
+          }
+        }
       ]
     }
   }

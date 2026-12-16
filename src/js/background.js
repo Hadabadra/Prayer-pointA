@@ -104,6 +104,8 @@
   }
 
   Otzaria.on('plugin.boot', async function () {
+    // 3.0.0 (הרחבות): הגעה אוטומטית בפתיחת אוצריא בזמן סדר (אם הופעל), והתראות יעד/מבחן/ירידה
+    if (window.SDX) { try { await SDX.autoArrival(); } catch (e) {} SDX.alerts(true).catch(function () {}); }
     await Reminder.wake(true, false);
     plan();
   });

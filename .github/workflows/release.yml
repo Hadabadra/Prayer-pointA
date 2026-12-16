@@ -1,0 +1,35 @@
+name: שמירת סדרים — Release (קובץ התקנה + קובץ עצמאי)
+# רץ בכל דחיפה לענף שמירת-סדרים שמשנה את src/. לא מפרסם לחנות (התוסף בחנות שייך למפתח המקורי).
+on:
+  push:
+    branches: ['שמירת-סדרים']
+    paths: ['src/**', 'tools/**', '.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: seder-release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: ולידציה (בלי פרסום)
+        uses: Otzaria/otzaria-plugin-validator@v1
+        with:
+          path: src
+          publish: 'false'
+      - name: אריזה, קובץ עצמאי ו-Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./src/manifest.json').version")
+          cd src && zip -qr -X "../shmirat-sedarim-$V.otzplugin" . && cd ..
+          python3 tools/standalone.py src "shmirat-sedarim-standalone-$V.html"
+          cp "shmirat-sedarim-$V.otzplugin" shmirat-sedarim.otzplugin
+          cp "shmirat-sedarim-standalone-$V.html" shmirat-sedarim-standalone.html
+          gh release view "seder-v$V" >/dev/null 2>&1 || gh release create "seder-v$V" "shmirat-sedarim-$V.otzplugin" "shmirat-sedarim-standalone-$V.html" --target "שמירת-סדרים" --latest=false -t "שמירת סדרים $V (גרסה מורחבת)" -n "ראו docs/CHANGELOG.md בענף שמירת-סדרים."
+          gh release view seder-latest >/dev/null 2>&1 || gh release create seder-latest --target "שמירת-סדרים" --latest=false -t "שמירת סדרים — הגרסה המורחבת העדכנית" -n "קישורים קבועים: shmirat-sedarim.otzplugin (התקנה באוצריא) ו-shmirat-sedarim-standalone.html (קובץ עצמאי, בלי אוצריא)."
+          gh release upload seder-latest shmirat-sedarim.otzplugin shmirat-sedarim-standalone.html --clobber
