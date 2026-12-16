@@ -1,14 +1,14 @@
 # כיוון תפילה — מצב (STATUS)
 
-**מושהה.** גרסה יציבה: **4.0.1** (10.11.2026, `stability: stable`), Release `kivun-tefila-v4.0.1`.
+**בפיתוח (חיים אליעזר שלמה).** גרסה אחרונה: **5.5.0** (16.12.2026), Release `kivun-tefila-v5.5.0`, בחנות.
 
 - ענף: `כיוון-תפילה` ב-Hadabadra/Prayer-pointA. קוד: `kivun-tefila/`, בנייה: `kivun-tefila-build/` (`pack.py`), תיעוד: `kivun-tefila-docs/`.
 - שחרור: דחיפה לענף עם גרסה חדשה ב-manifest וקובץ `kivun-tefila-<v>.otzplugin` תואם (CI בודק שם+CRC) → `kivun-release.yml` יוצר Release.
 - חנות: `kivun-tefila-store.yml` ב-Hadabadra/madaei-hatanach (רץ כל 3 שעות, אפשר dispatch ידני).
-- "מה חדש" בתוך התוסף: `index.html` (פרק "מה חדש"); היסטוריה: `CHANGELOG.md` בשורש הענף ו-README.
+- "מה חדש" בתוך התוסף: `hb-final-data.js` (`changelog`) ו-`index.html`; היסטוריה: `CHANGELOG.md` בשורש הענף ו-README.
 
 ## issues
-0 פתוחים. מה שנדחה — `kivun-tefila-docs/ROADMAP.md`.
+פתוחים: #82 (קבוע — בדיקת יכולות SDK בכל שחרור של אוצריא), #90 (קו טלפוני, ענף phone-reports — ממתין להגדרות של בעל הפרויקט). מה שנדחה — `kivun-tefila-docs/ROADMAP.md`.
 
 ## הנושאים הפתוחים
 1. מפה אחת משותפת לכל התוספים (#23, #29) — ROADMAP.
