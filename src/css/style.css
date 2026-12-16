@@ -1,0 +1,914 @@
+/* ---------------------------------------------------------------------------
+   :root is the only place literal colors may appear - they are placeholders
+   until plugin.boot delivers the host theme. Everything else uses var(--color-*)
+   so the plugin follows the user's theme and light/dark mode.
+--------------------------------------------------------------------------- */
+:root {
+  --color-primary:    #6750A4;
+  --color-on-primary: #FFFFFF;
+  --color-secondary:    #625B71;
+  --color-on-secondary: #FFFFFF;
+  --color-surface:            #FFFBFE;
+  --color-on-surface:         #1C1B1F;
+  --color-on-surface-variant: #49454F;
+  --color-surface-container-high:    #ECE6F0;
+  --color-surface-container-highest: #E6E0E9;
+  --color-error:    #B3261E;
+  --color-on-error: #FFFFFF;
+  --color-outline:  #79747E;
+  /* 8-digit hex carries the alpha, so no functional color notation is needed. */
+  --color-primary-subtle:   #6750A41F;
+  --color-card-tint:        #6750A424;
+  --color-secondary-subtle: #625B711A;
+  --color-scrim:            #0000005A;
+
+  /* Outcome colours. The one set the host theme does not supply and must not
+     tint: green has to stay green whatever palette the user picked, or the
+     calendar stops being readable at a glance. Muted on purpose - they are
+     drawn as a hairline outline around an otherwise plain chip, so a month of
+     ordinary days reads as a quiet page with a hint of colour, not as a chart.
+     Mid-tones, so they keep their meaning on a light and a dark surface alike. */
+  --color-ok:    #4F9B74;
+  --color-late:  #C4675E;
+  --color-split: #8B72C0;
+  --color-early: #BF8A45;
+
+  --font-ui:        'Rubik', system-ui, sans-serif;
+  --font-main:      'FrankRuhlCLM', 'David', serif;
+  --font-size-base:    15px;
+  --font-size-reading: 18px;
+  --line-height:       1.5;
+
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-pill: 999px;
+}
+
+/* Layout: the page never scrolls; .app-content does. Without an explicit
+   overflow somewhere the WebView clips the plugin with no scrollbar at all. */
+html, body { height: 100%; margin: 0; }
+body {
+  overflow: hidden;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height);
+}
+.app-shell { display: flex; flex-direction: column; height: 100%; }
+
+/* Sizes here are calc()'d off the fixed UI base so the bar keeps its height
+   whatever reading font the user picked, and still passes the no-fixed-px rule. */
+.topbar {
+  display: flex; align-items: center; gap: 10px;
+  height: 56px; padding: 0 16px;
+  background: var(--color-surface-container-high);
+  flex-shrink: 0;
+}
+.topbar .topbar-title {
+  margin: 0; font-size: calc(var(--font-size-base) + 1px);
+  font-weight: 600; color: var(--color-on-surface); white-space: nowrap;
+}
+.topbar .topbar-subtitle {
+  font-size: calc(var(--font-size-base) - 3px);
+  color: var(--color-on-surface-variant); white-space: nowrap;
+}
+.topbar .topbar-spacer { flex: 1; }
+
+.app-content { flex: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; padding: 16px; }
+.view.is-hidden { display: none; }
+.is-hidden { display: none !important; }
+
+@media (max-width: 600px) { .topbar { height: 44px; } }
+
+/* ------------------------------------------------------------- controls */
+.tabs { display: flex; gap: 2px; background: var(--color-secondary-subtle); border-radius: var(--radius-pill); padding: 2px; }
+.tab {
+  border: 0; background: transparent; color: var(--color-on-surface-variant);
+  padding: 5px 14px; border-radius: var(--radius-pill); cursor: pointer;
+  font-family: var(--font-ui); font-size: 0.86em;
+}
+.tab.is-active { background: var(--color-primary); color: var(--color-on-primary); }
+
+.btn {
+  border: 1px solid var(--color-outline); background: transparent;
+  color: var(--color-on-surface); padding: 7px 16px; border-radius: var(--radius-pill);
+  cursor: pointer; font-family: var(--font-ui); font-size: 0.9em;
+  transition: background 0.15s ease;
+}
+.btn:hover { background: var(--color-primary-subtle); }
+.btn.is-primary { background: var(--color-primary); color: var(--color-on-primary); border-color: transparent; }
+.btn.is-primary:hover { opacity: 0.9; }
+.btn.is-danger { color: var(--color-error); border-color: var(--color-error); }
+.btn.is-small { padding: 3px 10px; font-size: 0.82em; }
+/* A button that cancels rather than does. Quiet enough that the eye lands on
+   the save beside it, still a button so it is obviously clickable. */
+.btn.is-ghost { border-color: transparent; color: var(--color-on-surface-variant); }
+
+.icon-btn {
+  background: transparent; color: var(--color-on-surface-variant);
+  border: 1px solid var(--color-outline); border-radius: var(--radius-pill);
+  width: 28px; height: 28px; cursor: pointer; flex-shrink: 0;
+}
+.icon-btn:hover { background: var(--color-primary-subtle); }
+
+.link-btn {
+  background: transparent; border: 0; color: var(--color-primary);
+  cursor: pointer; font-family: var(--font-ui); font-size: 0.88em; padding: 4px 8px;
+}
+.nav-btn {
+  background: transparent; border: 1px solid var(--color-outline);
+  color: var(--color-on-surface); border-radius: var(--radius-pill);
+  width: 30px; height: 30px; cursor: pointer; font-size: 1.1em; line-height: 1;
+}
+.nav-btn:hover { background: var(--color-primary-subtle); }
+
+.seg { display: flex; border: 1px solid var(--color-outline); border-radius: var(--radius-pill); overflow: hidden; }
+.seg-btn {
+  border: 0; background: transparent; color: var(--color-on-surface-variant);
+  padding: 5px 14px; cursor: pointer; font-family: var(--font-ui); font-size: 0.85em;
+}
+.seg-btn.is-active { background: var(--color-primary); color: var(--color-on-primary); }
+/* The seder filter: the same control, but any number of buttons can be on at
+   once, so the segments are separated rather than reading as one choice. */
+.seg.is-multi .seg-btn { padding: 5px 10px; min-width: 2.4em; }
+.seg.is-multi .seg-btn + .seg-btn { border-inline-start: 1px solid var(--color-outline); }
+
+input[type="text"], input[type="time"], input[type="number"], select, textarea {
+  font-family: var(--font-ui); font-size: 0.92em;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+}
+textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+
+/* Every tick box in the plugin is drawn as a switch: a pill in the plugin's
+   colour with a knob that slides from the start side to the end side when it
+   is on. The real checkbox is kept underneath, so clicking, the keyboard and
+   the labels work exactly as before. */
+input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none;
+  position: relative; flex: none; box-sizing: border-box;
+  width: 34px; height: 20px; margin: 0; vertical-align: middle;
+  border-radius: var(--radius-pill); background: var(--color-outline);
+  cursor: pointer; transition: background 0.15s ease;
+}
+input[type="checkbox"]::before {
+  content: ""; position: absolute; top: 2px; inset-inline-start: 2px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--color-surface); box-shadow: 0 1px 2px var(--color-scrim);
+  transition: inset-inline-start 0.15s ease;
+}
+input[type="checkbox"]:checked { background: var(--color-primary); }
+input[type="checkbox"]:checked::before { background: var(--color-on-primary); }
+input[type="checkbox"]:checked::before { inset-inline-start: 16px; }
+input[type="checkbox"]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+input[type="checkbox"]:disabled { opacity: 0.4; cursor: default; }
+/* A tick beside its words is laid out as text, not as a flex row. Flex centres
+   the circle on the line box, and where the letters sit inside that box is up
+   to the font - Otzaria's font put them visibly above the circle's middle.
+   `vertical-align: middle` centres the circle on the letters themselves
+   (baseline plus half the x-height), whatever font the user has chosen. */
+.check-grid label.check, label.check, .date-none { display: inline-block; white-space: nowrap; }
+.check-grid label.check > input, label.check > input, .date-none > input { vertical-align: middle; margin: 0; margin-inline-end: 6px; }
+/* Some boxes are a tick rather than a switch: the grades, the study days and
+   the period form. There a full circle that fills with the plugin's colour and
+   a tick in the theme's contrast colour reads better than a row of switches. */
+input[type="checkbox"].tick { width: 20px; height: 20px; border-radius: 50%;
+  background: transparent; border: 2px solid var(--color-on-surface-variant); }
+input[type="checkbox"].tick:checked { border-color: var(--color-primary); background: var(--color-primary); }
+/* The tick is a mask painted in the theme's on-primary colour, so it stays
+   readable whatever colour Otzaria's theme gives the circle. */
+input[type="checkbox"].tick::before {
+  inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none;
+  background: transparent; transition: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 14px no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
+input[type="checkbox"].tick:checked::before { inset: 0; background: var(--color-on-primary); }
+label { font-size: 0.9em; color: var(--color-on-surface-variant); }
+
+/* ------------------------------------------------------------ punch bar */
+/* A grid, not a flex row, and that is the whole point: flex items size
+   themselves from their own content, so "סדר א׳ · 09:00–13:00" and a card whose
+   meta line happens to be longer came out different widths side by side. Equal
+   grid tracks make the two cards identical whatever they contain.
+
+   The track maximum is `1fr`, not a length. auto-fit counts how many tracks
+   fit using the *maximum* when that maximum is a definite length, so
+   `minmax(210px, 300px)` asked for 300px per column and wrapped three cards at
+   two even where three 220px cards would have fitted. With `1fr` the count
+   comes from the 250px minimum and the tracks then share whatever room there
+   is. What stops them stretching into half-empty slabs is the width cap below,
+   which is the better place for it anyway.
+
+   250px is measured, not chosen: a card wants 136px for "סדר א׳ · 09:00-13:00",
+   74px for its button, and 34px of padding and gap. Squeezing below that fits
+   another card on the row by ellipsising the name off it, which is not what
+   "one row where it fits" was asking for.
+
+   The width cap is the room the cards actually want, not a fixed 210mm: that
+   figure came from the printed calendar below, and once a third seder was
+   possible it wrapped the row at two and left the third sitting alone under a
+   gap. `--punch-count` is set by renderPunchBar, so the cap is exactly what
+   this many cards need - one row wherever the window allows one, and an honest
+   wrap where it does not. */
+.punch-bar {
+  --punch-count: 2;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  justify-content: center;
+  gap: 12px;
+  max-width: calc(var(--punch-count) * 300px + (var(--punch-count) - 1) * 12px);
+  margin: 0 auto 16px;
+}
+/* The 300px ceiling sits on the card rather than on the grid track: the track
+   has to stay flexible for auto-fit to count columns off the minimum, but a
+   card left to fill a wide track turns into a slab with its two words adrift
+   in it. Capped and centred in whatever track it lands in. */
+.punch-card {
+  background: var(--color-surface-container-highest);
+  border-radius: var(--radius-md); padding: 10px 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  box-sizing: border-box; min-width: 0;
+  width: 100%; max-width: 300px; margin-inline: auto;
+}
+/* The seder whose hours contain the current time. One glance says which button
+   is the one to press; the other is still there for corrections. */
+.punch-card.is-now { outline: 2px solid var(--color-primary); }
+.punch-info { min-width: 0; }
+/* The name must not wrap: a two-line name in one card and a one-line name in
+   the other makes the pair look mismatched even when the boxes are identical. */
+.punch-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.punch-meta {
+  font-size: 0.82em; color: var(--color-on-surface-variant);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.punch-btn {
+  border: 0; border-radius: var(--radius-pill); cursor: pointer;
+  padding: 8px 16px; font-family: var(--font-ui); font-size: 0.9em; font-weight: 600;
+  background: var(--color-primary); color: var(--color-on-primary);
+  flex-shrink: 0; min-width: 5.5em;
+}
+.punch-btn.is-out { background: var(--color-error); color: var(--color-on-error); }
+.punch-btn[disabled] { background: var(--color-secondary-subtle); color: var(--color-on-surface-variant); cursor: default; }
+
+/* --------------------------------------------------------- month header */
+/* Centred as one group, not spread to the edges. space-between pinned the month
+   arrows to one side of a 210mm block and the view toggle to the other, leaving
+   a wide empty gap between two controls that are used together - and neither
+   lined up with the centred punch cards above or the centred calendar below.
+   Centring puts the whole page on one axis. */
+.month-head {
+  display: flex; align-items: center; justify-content: center;
+  gap: 20px; flex-wrap: wrap; margin-bottom: 12px;
+  max-width: 210mm; margin-inline: auto;
+}
+.month-nav { display: flex; align-items: center; gap: 8px; }
+
+/* Downloading happens once in a while; navigating the month happens constantly.
+   So the download buttons leave the header entirely and wait in the bottom-left
+   corner, stacked, out of the reading path but always reachable. Stretch makes
+   them equal width, so the stack is a tidy block rather than a ragged one. */
+.corner-actions {
+  position: fixed; inset-block-end: 16px; left: 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  z-index: 5;
+}
+.corner-actions .btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%;
+  background: var(--color-primary); color: var(--color-on-primary);
+  border-color: transparent;
+  box-shadow: 0 1px 4px var(--color-scrim);
+  white-space: nowrap;
+}
+.corner-actions .btn:hover { background: var(--color-primary); opacity: 0.9; }
+.corner-actions .btn-icon { width: 20px; height: 20px; flex: none; }
+/* The name of an icon-only button, shown on hover. Drawn here rather than left
+   to the browser's own tooltip, which Otzaria's window does not show. It opens
+   to the right, away from the corner. */
+.corner-actions .btn { position: relative; }
+.corner-actions .btn::after {
+  content: attr(aria-label); position: absolute; top: 50%; left: calc(100% + 8px);
+  transform: translateY(-50%); white-space: nowrap; pointer-events: none;
+  background: var(--color-on-surface); color: var(--color-surface);
+  font-size: 0.8em; font-weight: 400; padding: 4px 10px; border-radius: var(--radius-sm);
+  opacity: 0; transition: opacity 0.12s ease; z-index: 1;
+}
+.corner-actions .btn:hover::after, .corner-actions .btn:focus-visible::after { opacity: 1; }
+/* Room for the corner stack, so the end of a long month is not sitting
+   underneath it once the user has scrolled all the way down. */
+#view-month, #view-report { padding-bottom: 72px; }
+.month-label { font-weight: 600; min-width: 9em; text-align: center; }
+.row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* -------------------------------------------------------- calendar grid */
+/* 210mm is the A4 page width. Left to fill a wide monitor the seven columns
+   stretch to ~250px each and the eye has to travel the whole screen to read a
+   single week; capped, a cell is about the size of the content it holds - and
+   what is on screen matches what prints. */
+.cal {
+  /* minmax(0, 1fr), not 1fr: a plain `1fr` track refuses to shrink below its
+     content, so in a narrow tool tab the seven columns added up to more than
+     the pane and the last days of the week were cut off - .app-content hides
+     its horizontal overflow, so there was no scrollbar to reach them with. */
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px;
+  max-width: 210mm; margin-inline: auto;
+}
+.cal-dow {
+  text-align: center; font-size: 0.8em; color: var(--color-on-surface-variant);
+  padding-bottom: 4px;
+}
+.cal-cell {
+  background: var(--color-surface-container-highest);
+  border-radius: var(--radius-sm); padding: 6px; min-height: 76px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.cal-cell.is-empty { background: transparent; }
+.cal-cell.is-today { outline: 2px solid var(--color-primary); }
+/* Only a day with no seder *and* nothing written on it. A record outranks the
+   calendar, so a day carrying hours keeps its full strength however the
+   timetable was changed afterwards - see isBlankOffDay() in app.js. */
+.cal-cell.is-off { opacity: 0.55; }
+/* Wraps and truncates for the same reason the grid shrinks: in a narrow tool
+   tab a cell is about 60px wide, and the Hebrew date and the civil one
+   would otherwise sit side by side over the edge of the cell. */
+.cal-date { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.cal-date-main, .cal-date-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-date-main { font-weight: 600; font-size: 0.95em; }
+.cal-date-sub { font-size: 0.72em; color: var(--color-on-surface-variant); }
+
+/* The inside of a chip stays neutral in every state. Colour lives in the
+   outline alone: a filled block per day turns the month into a heat map, and
+   the thing being read here is the hours, not the paint. */
+.chip {
+  /* The padding and gap are as tight as they are because a full range -
+     "09:00-13:00" - has to fit a calendar cell at the width the grid gives it
+     on an ordinary window. Two pixels more and it ellipsises for nothing. */
+  display: flex; align-items: center; justify-content: space-between; gap: 3px;
+  border-radius: var(--radius-sm); padding: 2px 4px; font-size: 0.76em;
+  cursor: pointer; border: 1px solid var(--color-outline); text-align: start;
+  font-family: var(--font-ui); width: 100%; box-sizing: border-box;
+  background: var(--color-surface); color: var(--color-on-surface-variant);
+}
+/* The name gives way before the hours do - it is one or two letters and the
+   column header already says which seder - but both truncate rather than
+   pushing the chip past its cell. */
+.chip-name { font-weight: 600; }
+.chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The hours are the fact worth reading; the outline carries the judgement. */
+/* Truncates rather than holding its column open: the name and the outline
+   still say what the day was, and the panel has the exact hours. */
+.chip-hours { font-variant-numeric: tabular-nums; font-size: 0.95em;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip.s-recorded, .chip.s-active { color: var(--color-on-surface); }
+
+/* The break in the range of a seder that was left in the middle and rejoined:
+   "09:00⋯13:00". A drawn rule rather than a dotted character, so no font
+   fallback can turn it into an empty box, sized and raised to sit where the
+   dash it replaces would have sat. It inherits the text colour, so it follows
+   the chip through every state and both themes without a rule of its own. */
+.rng-cut { display: inline-block; width: 0.85em; margin: 0 0.06em;
+  border-top: 0.13em dotted currentColor; vertical-align: 0.3em; }
+
+/* One outline colour per outcome. A seder can fail in more than one way at
+   once, so the classes are mutually exclusive and applied in order of
+   seriousness: arriving late outranks stepping out, which outranks leaving
+   early. A hairline, not a band - legible without shouting. */
+/* Still being sat: the seder has not earned the green of a finished one, and
+   painting it as trouble would be just as wrong. The primary colour is the one
+   the punch card already uses for "this is the seder running now". */
+.chip.o-open  { border-color: var(--color-primary); border-style: dashed; }
+.chip.o-full  { border-color: var(--color-ok); }
+.chip.o-late  { border-color: var(--color-late); }
+.chip.o-split { border-color: var(--color-split); }
+.chip.o-early { border-color: var(--color-early); }
+.chip.o-void  { border-color: var(--color-early); border-style: dashed; }
+/* Hover thickens the same line rather than filling the chip, so the pointer
+   never repaints the day it is only passing over. */
+.chip:hover { box-shadow: inset 0 0 0 1px currentColor; }
+
+/* A chip that carries a note. The mark is a dot riding the top corner, drawn
+   as a pseudo-element so it takes no room from the hours - a full "09:00-13:00"
+   only just fits the chip as it is - and sits on the border rather than over
+   the text. It is a signpost: the note itself is raised above the chip on
+   hover, see .chip-tip. */
+.chip { position: relative; }
+.chip[data-note]::after {
+  content: ''; position: absolute; top: -3px; inset-inline-end: -3px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 1.5px var(--color-surface);
+}
+
+/* The note, above the chip. One element for the page, moved into place by
+   wireChipNotes() in app.js with viewport coordinates: a calendar cell clips
+   what overflows it, so nothing drawn inside the cell could show more than a
+   word. Inverse colours, the way the host draws its own tooltips, so it reads
+   as a passing remark and not as another card. --tip-arrow is set by the
+   script to keep the arrow on the chip when the box has slid sideways to stay
+   on screen; .is-below is the fallback for a chip with no room above it. */
+.chip-tip {
+  position: fixed; z-index: 8; max-width: 260px;
+  padding: 6px 10px; border-radius: var(--radius-sm);
+  background: var(--color-on-surface); color: var(--color-surface);
+  font-size: 0.82em; line-height: 1.35; text-align: start;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  box-shadow: 0 2px 8px var(--color-scrim); pointer-events: none;
+}
+.chip-tip[hidden] { display: none; }
+.chip-tip::after {
+  content: ''; position: absolute; top: 100%; left: var(--tip-arrow, 50%);
+  transform: translateX(-50%);
+  border: 6px solid transparent; border-top-color: var(--color-on-surface);
+}
+.chip-tip.is-below::after {
+  top: auto; bottom: 100%;
+  border-top-color: transparent; border-bottom-color: var(--color-on-surface);
+}
+
+/* An absence is a stated fact, so its outline is solid - unlike the dashed one
+   of "no record yet", which is an absence of information rather than of a
+   person. Both keep a plain interior, like every other chip. */
+.chip.s-absent  { border-color: var(--color-late); color: var(--color-late); }
+.chip.s-missing { border-style: dashed; color: var(--color-on-surface-variant); }
+.chip.s-future  { opacity: 0.45; }
+.chip.s-noSeder { opacity: 0.4; }
+/* Before the plugin started keeping score: neither missing nor counted. */
+.chip.s-untracked { opacity: 0.35; border-style: dotted; }
+
+/* --------------------------------------------------------------- tables */
+.tbl { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+.tbl th, .tbl td { padding: 7px 10px; text-align: start; border-bottom: 1px solid var(--color-outline); }
+.tbl th { font-size: 0.85em; color: var(--color-on-surface-variant); font-weight: 600; }
+.tbl tr.is-today td { background: var(--color-primary-subtle); }
+.tbl td.num { text-align: end; font-variant-numeric: tabular-nums; }
+.tbl-wrap { overflow-x: auto; }
+
+/* The month table is a reading/printing layout, not a dashboard: stretched
+   across a wide monitor the eye loses the row. 148mm is the A5 page width, so
+   what is on screen matches what comes out of the printer. */
+.tbl-a5 { max-width: 148mm; margin-inline: auto; }
+.tbl-a5 .tbl { font-size: 0.86em; }
+.tbl-a5 .tbl th, .tbl-a5 .tbl td { padding: 5px 8px; }
+
+/* The notes column, at the end of the row and after every seder - including
+   the ones written on the first of them. In the table there is room to read a
+   note, so it is written out instead of waiting under the pointer the way the
+   calendar's chips do; the dot and the hover box belong to the calendar now.
+
+   It is the only cell allowed to run onto more lines, and the columns beside
+   it give up a little of their padding to make room rather than being squeezed
+   out of the A5 width. */
+.tbl.has-notes th, .tbl.has-notes td { padding-inline: 6px; }
+.tbl-a5 .tbl.has-notes th, .tbl-a5 .tbl.has-notes td { padding-inline: 5px; }
+/* Nothing in the month table wraps: when the date did, a row with a note came
+   out twice as tall as its neighbours, and so did every "שבת קודש". A long
+   note makes the table wider, never a row taller - the A5 width is where the
+   table starts, not a wall it has to fold its text against. */
+.tbl-a5 { width: fit-content; min-width: min(148mm, 100%); max-width: 100%; }
+.tbl-a5 .tbl th, .tbl-a5 .tbl td { white-space: nowrap; }
+/* Every seder column has the same fixed width: a chip holding the hours and
+   a lateness after them, and no more. A column of nothing but "עתידי" keeps
+   that width rather than shrinking to the word, and a longer chip still
+   widens its own column. The table never starts narrower than A5, and the
+   width it has to spare used to go to whichever column held the longest
+   text: the notes in a month that had any, and in a month with none yet a
+   chip with hours and lateness, which then stood at its two edges with a
+   hole between them. Now the spare goes to the notes when there are any,
+   and otherwise to the date and the day - never into a chip. Inside the
+   chip the lateness sits right after the hours. */
+.tbl-a5 .tbl th.seder-col { width: 11em; }
+/* A narrow screen has no width to spare, and a fixed column would only push
+   the table off the side: there the columns size to their chips. */
+@media (max-width: 560px) { .tbl-a5 .tbl th.seder-col { width: auto; } }
+.tbl-a5 .tbl .chip { justify-content: flex-start; }
+/* The seder columns: the header, the "—" and a day-off label stand in the
+   middle of the column, over the chip, and the columns keep a clear gap
+   between them. Written after the squeeze rules above so it wins over them. */
+.tbl-a5 .tbl th.seder-col, .tbl-a5 .tbl td.seder-col {
+  text-align: center; padding-inline: 14px;
+}
+.tbl .note-col {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+/* Standing clear of the seder beside it. The note is a sentence and the cell
+   before it ends in a chip with its own outline, so at the shared padding the
+   two run into one another and the eye reads them as one field. Written out
+   against both squeeze rules above, which are otherwise the more specific. */
+.tbl.has-notes th.note-col, .tbl.has-notes td.note-col,
+.tbl-a5 .tbl.has-notes th.note-col, .tbl-a5 .tbl.has-notes td.note-col {
+  padding-inline-start: 28px;
+}
+/* One note to a line: two sedarim on the same day are two remarks, not one
+   sentence that happens to have run on. */
+.tbl .note-line { display: block; }
+.tbl .note-line + .note-line { margin-top: 2px; }
+.tbl .note-line b { font-weight: 600; color: var(--color-on-surface-variant); }
+
+/* ---------------------------------------------------------------- cards */
+.card {
+  /* The host's own colour, as on the settings and summary pages; the flat grey
+     left the day window the one place the theme did not reach. */
+  background: var(--color-card-tint);
+  border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 12px;
+}
+/* Headings stand in the middle of their card, not against its edge. */
+.card-title { margin: 0 0 10px; font-size: 1.02em; font-weight: 600; text-align: center; }
+.card-sub { font-size: 0.85em; color: var(--color-on-surface-variant); margin: -6px 0 10px; }
+.cards-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+
+/* Every auto-fit track below is wrapped in min(<width>, 100%): auto-fit keeps
+   the track at its stated minimum even when the container is narrower, so in a
+   narrow tool tab the settings cards stood 340px wide inside a 328px column and
+   their left edge was cut off - .app-content hides horizontal overflow, so
+   there was nothing to scroll to reach it. */
+
+/* Settings are a set of small forms, and the thing that makes a page of small
+   forms look composed rather than scattered is that they line up in both
+   directions. Flowing columns pack them tightly but let each column end at its
+   own height, so the bottom of the page came out ragged.
+
+   A grid fixes both axes: cards in the same row share a top and a height, and
+   the columns share a width. The card order in renderSettings() is what decides
+   which cards land in a row together, so a row is never a tall table beside a
+   two-line form. */
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 12px;
+  align-items: stretch;
+  max-width: 300mm;
+  margin-inline: auto;
+}
+.settings-grid .card {
+  box-sizing: border-box;
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  /* A wash of the host's own colour instead of the flat grey these were.
+     The month screen never reads as grey because its colour is in the chips
+     and in the outline round today; a page of settings has no such thing in
+     it, so the card itself carries the hint. Kept weak on purpose - the white
+     fields on top of it are what the eye should land on. */
+  background: var(--color-card-tint);
+}
+/* Two cards that answer one question - the timetable, and the days it is
+   excepted for - held on one row. The table hugs its content, so left to a
+   full-width row of its own it sat on one side with the rest of the page blank
+   beside it. Flex rather than grid tracks: below about 980px the pair simply
+   wraps and the two cards stack, with no width to name anywhere. */
+.settings-grid > .settings-pair {
+  grid-column: 1 / -1;
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch;
+}
+/* min-width:0 because a flex item refuses to shrink below its content by
+   default, and the timetable's own scroller then had nowhere to scroll: in a
+   narrow tool tab the card grew past the page instead. */
+.settings-grid > .settings-pair > .card { flex: 1 1 320px; min-width: 0; }
+.settings-grid > .settings-pair > .card:first-child { flex: 2 1 640px; }
+/* A line that runs the whole width of a wide card is hard to track back to the
+   start of the next one. */
+.settings-grid .settings-pair .hint,
+.settings-grid .settings-pair .card-sub { max-width: 80ch; }
+/* Centred on the card, which is centred on the table it adds a row to. */
+.row-center { text-align: center; }
+/* A button inside a column flex container stretches to the card's full width
+   unless told otherwise, which turns a pill into a banner. */
+.settings-grid .card > .btn { align-self: flex-start; }
+/* A card's closing action drops to its bottom edge, so the buttons across a row
+   of cards sit on one line rather than at three different heights. */
+.settings-grid .card > .btn:last-child { margin-top: auto; }
+/* Keep the grade table usable once a column is only ~340px wide. */
+.settings-grid .tbl th, .settings-grid .tbl td { padding: 5px 6px; }
+/* The grades table's third column is a lone checkbox and the delete columns of
+   the day and holiday tables are lone buttons, so those centre. The timetable's
+   third column is a number field with a unit beside it and belongs at the start
+   of its column like every other field on that row. */
+.settings-grid .tbl:not(.hours-tbl) th:nth-child(3),
+.settings-grid .tbl:not(.hours-tbl) td:nth-child(3) { text-align: center; }
+.settings-grid input[type="text"],
+.settings-grid input[type="number"],
+.settings-grid input[type="time"] { padding: 5px 7px; }
+/* Values belong next to their labels here. The spread-to-the-edges form the
+   summary cards use turns into a label marooned from a lone digit. */
+.settings-grid .kv { grid-template-columns: max-content max-content; justify-content: start; }
+.settings-grid .kv dd { text-align: start; }
+
+/* A label column and a control column: every control in a card starts at the
+   same x, whatever the length of the label beside it. */
+.form-grid {
+  display: grid; grid-template-columns: max-content 1fr;
+  gap: 8px 10px; align-items: center; margin-bottom: 10px;
+}
+.form-grid > input, .form-grid > select { width: 100%; box-sizing: border-box; }
+/* A pair of time fields inside a form row. The classes came from the timetable
+   grid, whose rules were later narrowed to that grid - which left the word
+   "עד" here with no spacing at all, pressed against the box on either side. */
+.form-grid .hg-num { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.form-grid .hg-num input { flex: 1 1 0; min-width: 0; box-sizing: border-box; }
+.form-grid .hg-sep { color: var(--color-on-surface-variant); font-size: 0.9em; flex: 0 0 auto; }
+
+.sub-label {
+  font-size: 0.9em; color: var(--color-on-surface-variant); margin: 10px 0 6px;
+  font-weight: 600; text-align: center;
+}
+
+/* Which months a rule change reaches. Quiet when you are on the current month,
+   and unmissable when you are editing the rules of a month already gone by. */
+.scope-note {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: 0.86em; line-height: 1.5;
+  color: var(--color-on-surface-variant);
+  background: var(--color-secondary-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 14px; margin: 0 auto 14px;
+  max-width: 300mm; box-sizing: border-box;
+}
+.scope-note .scope-icon { font-size: 1.15em; line-height: 1.2; flex-shrink: 0; }
+.scope-note .link-btn { flex-shrink: 0; margin-inline-start: auto; white-space: nowrap; }
+.scope-note.is-past {
+  color: var(--color-on-surface);
+  background: var(--color-primary-subtle);
+  border-inline-start: 3px solid var(--color-primary);
+}
+
+
+/* Three dropdowns that behave as one field. */
+/* One line: "ללא תאריך" belongs to the date beside it, so it stays on the
+   same row rather than dropping under the dropdowns; they give up width. */
+.date-heb { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; }
+.date-heb select { padding: 5px 4px; min-width: 0; flex: 1 1 auto; }
+.date-heb.is-empty select { opacity: 0.5; }
+.date-none { flex: 0 0 auto; }
+.date-none span { font-size: 0.85em; }
+
+/* Checkboxes on a shared grid, so the boxes form a column and the words start
+   at one x - instead of the ragged inline flow they had, where every row broke
+   in a different place. */
+.check-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(102px, 100%), 1fr));
+  gap: 6px 10px; align-items: center;
+}
+.check-grid label { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; }
+/* Wrap rather than clip: a truncated "מספר איחו…" is a setting the user cannot
+   read, and these labels are the only thing saying what the box does. */
+.check-grid label > span { min-width: 0; line-height: 1.3; }
+.check-grid label > input { margin: 0; flex-shrink: 0; }
+/* The study days are a short list of short words, so in the full-width card the
+   grid pulled seven of them apart across the page. Kept as a plain row. */
+.check-grid.is-inline { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; }
+/* Long labels need a wider track than the one-word weekday names do. */
+.check-grid.is-wide { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+
+/* The timetable, one row per seder.
+   Stacked in a grid it took three rows each and the card ran the height of the
+   page for four sedarim; as a table the columns name each field once and every
+   seder is a line. The card is full width because that is what the fifth column
+   - a tick box per study day - needs. */
+/* Not stretched. `.tbl` fills its container, which is right for a month of
+   days and wrong here: five columns spread across a full-width card left a
+   hand's width of nothing between the day boxes and the button beside them,
+   and every heading floated away from the field it names. Centred in the
+   card, so the space it does not need is shared on both sides. */
+.hours-tbl { width: auto; margin: 0 auto 8px; }
+.hours-tbl th { white-space: nowrap; }
+.hours-tbl td { vertical-align: middle; }
+.hours-tbl input[type="text"] {
+  width: 8em; min-width: 0; box-sizing: border-box;
+  font: inherit; font-weight: 600;
+}
+/* Laid out inline, never with `display: flex` on the cell itself.
+   A `td` set to flex stops being a table cell - the table wraps it in an
+   anonymous one - so it no longer shares the row's height or sits on the row's
+   baseline: the day boxes came out 28px tall beside 43px neighbours and the
+   line under the row stepped up beneath them. The contents here are inline
+   anyway, so nothing needed a flex container. */
+.hours-tbl .hg-hours { white-space: nowrap; }
+.hours-tbl .hg-hours input[type="time"] { width: 7.5em; box-sizing: border-box; }
+.hours-tbl .hg-sep { color: var(--color-on-surface-variant); font-size: 0.9em; margin: 0 4px; }
+.hours-tbl .hg-num { white-space: nowrap; }
+.short-exit { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.short-exit input { width: 4em; box-sizing: border-box; }
+.hours-tbl .hg-num input { width: 4em; min-width: 0; box-sizing: border-box; }
+.hours-tbl .day-box {
+  display: inline-flex; align-items: center; gap: 3px; margin: 0 3px 0 0;
+  font-size: 0.85em; white-space: nowrap;
+}
+.hours-tbl .day-box input { margin: 0; }
+.hours-tbl .icon-btn.is-small { width: 20px; height: 20px; font-size: 0.7em; padding: 0; line-height: 1; }
+.hours-tbl input.is-pending { border-color: var(--color-error); }
+.hours-tbl .is-pending-note { color: var(--color-error); margin: 4px 0 0; white-space: normal; }
+
+
+/* A select worn inside a heading: the card title and the month header both
+   carry one, and neither should look like a form has been dropped into it. */
+.title-select {
+  font: inherit; color: inherit; background: transparent;
+  border: 1px solid var(--color-outline); border-radius: var(--radius-pill);
+  padding: 1px 8px; max-width: 12em;
+}
+
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; }
+.kv dt { color: var(--color-on-surface-variant); }
+.kv dd { margin: 0; font-variant-numeric: tabular-nums; text-align: end; }
+
+.muted { color: var(--color-on-surface-variant); }
+
+/* A time range is a left-to-right run inside right-to-left text. Without an
+   isolate the neutral dash lets bidi reorder it, and "09:00-13:00" renders as
+   "13:00-09:00" - which reads as a seder that ends before it starts. */
+.ltr { direction: ltr; unicode-bidi: isolate; }
+.empty { padding: 24px; text-align: center; color: var(--color-on-surface-variant); }
+.field-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.field-row > label { min-width: 8em; }
+.warn { color: var(--color-error); font-size: 0.86em; margin-top: 6px; }
+.hint { font-size: 0.82em; color: var(--color-on-surface-variant); margin-top: 6px; }
+.form-grid .grid-note { grid-column: 2; margin: -4px 0 0; text-align: center; }
+
+/* ------------------------------------------------------------- overlay */
+.scrim {
+  position: fixed; inset: 0; background: var(--color-scrim);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  z-index: 10;
+}
+.panel {
+  background: var(--color-surface); border-radius: var(--radius-lg);
+  width: min(560px, 100%); max-height: 88%;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.panel-head {
+  display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+  background: var(--color-card-tint); flex-shrink: 0;
+}
+.panel-title { margin: 0; font-size: 1em; font-weight: 600; flex: 1; }
+.panel-body { padding: 16px; overflow-y: auto; }
+
+/* The "from when does this change apply" question. Above the day panel, since
+   it can only ever be opened from the settings screen behind it, and narrower:
+   it holds two choices and a date, not a day's worth of events. */
+#ask-scrim { z-index: 20; }
+.panel.is-narrow { width: min(440px, 100%); }
+.panel-foot {
+  display: flex; gap: 8px; padding: 12px 16px; flex-shrink: 0;
+  background: var(--color-card-tint);
+}
+.ask-what {
+  margin: 0 0 14px; font-size: 0.9em; line-height: 1.5;
+  color: var(--color-on-surface-variant);
+}
+/* The option not chosen stays fully readable rather than greying out: it is
+   the other half of the question, not a control that has been switched off. */
+.ask-opt {
+  border: 1px solid var(--color-outline); border-radius: var(--radius-md);
+  padding: 10px 12px; margin-bottom: 10px;
+}
+.ask-opt.is-on { border-color: var(--color-primary); background: var(--color-primary-subtle); }
+.ask-head { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+/* The consequence of each answer, on its own line under it - never in a second
+   dialog after the fact, which is where it used to be found out. */
+.ask-sub, .ask-count {
+  display: block; margin-top: 5px; margin-inline-start: 24px;
+  font-size: 0.84em; line-height: 1.45; color: var(--color-on-surface-variant);
+}
+.ask-count:empty { display: none; }
+/* What a batch of held edits will do, one line per thing. Inside the dialog's
+   own paragraph, so it reads as the sentence continuing rather than as a form. */
+.ask-list { margin: 6px 0 0; padding-inline-start: 18px; }
+.ask-list li { margin-bottom: 3px; }
+.ask-count.is-warn { color: var(--color-error); }
+.ask-date { margin-top: 8px; margin-inline-start: 24px; }
+
+/* Wraps, because the row is not a fixed set of things: an automatically
+   closed exit adds a caption beside the two time fields, and on a narrow
+   panel that pushed the delete button off the edge of the card. */
+.ev-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.ev-kind { min-width: 4.5em; font-size: 0.88em; }
+.ev-kind.is-out { color: var(--color-error); }
+/* Allowed to wrap onto two short lines rather than holding the row open at
+   its full width: on a narrow panel that is what keeps the delete button
+   beside the times it belongs to instead of alone on a line below. */
+.ev-auto { font-size: 0.78em; color: var(--color-on-surface-variant); flex: 1 1 0; min-width: 0; }
+
+/* --------------------------------------------------------------- print */
+@media print {
+  .topbar, .punch-bar, .month-head, .tabs, .scrim,
+  .corner-actions, .chip-tip { display: none !important; }
+  html, body { height: auto; overflow: visible; }
+  .app-content { overflow: visible; padding: 0; }
+  .card { break-inside: avoid; border: 1px solid var(--color-outline); }
+  .print-only { display: block !important; }
+  /* No page margin, so the browser has nowhere to print its own header and
+     footer (the file path, the date, the tab title); the sheet's margin is
+     the padding below instead. */
+  @page { margin: 0; }
+  .app-content { padding: 12mm 14mm; }
+  /* A whole month on one A4 sheet, with room to breathe between the rows. */
+  .tbl-a5 .tbl { font-size: 10pt; }
+  .tbl-a5 .tbl th, .tbl-a5 .tbl td { padding-block: 3px; }
+  .tbl-a5 .tbl .chip { padding-block: 1px; }
+  .tbl-a5 .tbl tr { break-inside: avoid; }
+  /* Paper cannot scroll: a note wider than the sheet folds rather than being
+     cut off at the margin. */
+  .tbl-a5 .tbl td.note-col { white-space: normal; }
+}
+.print-only { display: none; }
+.print-title { margin: 0 0 10px; font-size: 1.1em; text-align: center; }
+/* The name at the head of a printed sheet: on the side, above the title. */
+.print-name { text-align: start; font-size: 1em; font-weight: 600; margin: 0 0 4px; }
+@media print { .field-row { display: none !important; } }
+
+/* ------------------------------------------- narrow tool tabs, small wins */
+/* The tool tab can be 360px wide. The date in the header is already on the
+   month header and the title is the tab's own name; below 560px they give
+   way so the third tab and the help button stay reachable. */
+@media (max-width: 560px) {
+  .topbar { gap: 6px; padding: 0 10px; }
+  .topbar .topbar-subtitle { display: none; }
+  .topbar .topbar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tabs { flex-shrink: 0; }
+  .tab { padding: 5px 9px; }
+}
+@media (max-width: 420px) {
+  .topbar .topbar-title { display: none; }
+  /* A 40px chip cannot hold "09:00-13:00"; the outline still says how the
+     day went, and the panel has the hours. */
+  .chip-hours { display: none; }
+}
+/* Fixed in the corner, the download buttons covered the last rows of the
+   calendar and of the summary on anything narrower than a window. */
+@media (max-width: 700px) {
+  .corner-actions { position: static; flex-direction: row; justify-content: center; margin: 12px auto 0; }
+}
+/* The timetable as a stack of small forms rather than a table: at side-panel
+   width the day boxes sat off the edge behind a scrollbar nobody saw. */
+@media (max-width: 600px) {
+  .hours-tbl thead { display: none; }
+  .hours-tbl, .hours-tbl tbody { display: block; width: 100%; }
+  .hours-tbl tr {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+    padding: 8px 0; border-bottom: 1px solid var(--color-outline);
+  }
+  .hours-tbl td { display: block; border: 0; padding: 0; }
+  .hours-tbl td.hg-days { flex-basis: 100%; }
+}
+/* Never narrower than a word or two: the notes column was squeezed to one
+   letter a line beside chips that refuse to shrink. */
+.tbl .note-col { min-width: 9em; }
+
+.welcome { max-width: 210mm; margin: 0 auto 16px; }
+.welcome-card p { margin: 6px 0; }
+
+.legend-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.legend-chip { width: 9em; flex-shrink: 0; cursor: default; }
+.date-row { margin: 4px 0 10px; }
+.name-panel { max-width: 360px; }
+.name-panel input { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; }
+.name-actions { margin-top: 12px; }
+
+/* Keyboard users see where they are, in the theme's own colour. */
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* The day a period is shaping. Small on purpose: it has to be noticeable in a
+   96px calendar cell without taking room the seder chips need, and it is a
+   signpost to the tooltip rather than a label in its own right. */
+.period-mark {
+  font-size: 0.62em;
+  line-height: 1;
+  color: var(--color-primary);
+  margin-inline-start: 3px;
+  cursor: help;
+}
+
+/* Periods that have finished. Folded away, because the screen should show what
+   is in force - but kept, because they are what holds their own days correct. */
+.past-periods { margin-top: 10px; }
+.past-periods > summary {
+  cursor: pointer;
+  font-size: 0.85em;
+  color: var(--color-on-surface-variant);
+  padding: 4px 0;
+}
+
+/* The foot of a card holding edits that have been typed and not confirmed.
+   Only there while something is waiting: a bar that is always present is the
+   screen talking about itself, which is what came off this page already. */
+.pending-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-top: 10px; padding: 8px 12px;
+  border-radius: var(--radius-md);
+  /* Plain surface on a tinted card, so the line lifts off it rather than
+     blending into it - the same trick the fields above it use. */
+  background: var(--color-surface);
+  border-inline-start: 3px solid var(--color-primary);
+  font-size: 0.88em;
+}
+/* Pushes the two buttons to the far end, so שמירה sits in the same place
+   whatever the sentence beside it says. */
+.pending-bar .pending-txt { flex: 1 1 auto; font-weight: 600; }
+

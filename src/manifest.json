@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "com.otzaria.seder-tracker",
+  "name": "שמירת סדרים",
+  "version": "2.4.7",
+  "description": "רישום ומעקב אישי אחר שמירת סדרי הלימוד בכולל: הגעה, יציאה, איחורים וסיכום חודשי.",
+  "author": "יעקבישראל",
+  "entrypoint": "index.html",
+  "icon": "icon/icon.png",
+  "minAppVersion": "0.9.97",
+  "sdkVersion": "1.x",
+  "stability": "beta",
+  "permissions": [
+    "app.info.read",
+    "plugin.storage.read",
+    "plugin.storage.write",
+    "ui.feedback",
+    "events.subscribe:theme.changed",
+    "events.subscribe:navigation.changed",
+    "events.subscribe:reader.current_ref_changed",
+    "events.subscribe:plugin.permissions_changed",
+    "app.run_on_startup",
+    "app.startup_contributions",
+    "fs.user_files.read"
+  ],
+  "network": {
+    "enabled": false,
+    "allowlist": []
+  },
+  "contributes": {
+    "toolTab": {
+      "title": "שמירת סדרים",
+      "order": 200,
+      "defaultPinned": true,
+      "iconName": "clock_24_regular"
+    },
+    "background": {
+      "entrypoint": "background.html"
+    },
+    "startup": {
+      "activationEvents": [
+        "app.startup",
+        { "topic": "navigation.changed",
+          "when": { "storage": { "key": "reminder:enabled", "notEquals": false } } },
+        { "topic": "reader.current_ref_changed",
+          "when": { "storage": { "key": "reminder:enabled", "notEquals": false } } }
+      ]
+    }
+  }
+}
