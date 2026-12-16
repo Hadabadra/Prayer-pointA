@@ -1,7 +1,7 @@
 /* היסטוריית פניות — משותף לכל תוספי חד בדרא (מקור: Hadabadra/Mikvaot shared/report, madaei-hatanach#687).
    כולל את הקובץ אחרי ה-SDK. הוא עוטף את Otzaria.call: כל feedback.report שהצליח נרשם במכשיר
    (התוכן המלא, מתי, והמסלול). HB_REPORTS.open() פותח חלון עם הרשימה: לחיצה על פנייה מציגה אותה במלואה,
-   את מצבה ("הועבר לאוצריא — נשלח כשיש רשת, או נאסף ע״י תוכנת הגמ״ח") וקישור לחיפוש ה-Issue שנפתח בגיט.
+   את מצבה (ממתין באוצריא / נפתח בגיט כ-#N / טופל) וקישור ישיר ל-Issue (מספרו נמצא אוטומטית בחיפוש לפי הכותרת).
    הגדרה: window.HB_REPORTS_REPO = 'Hadabadra/<repo>' לפני הטעינה (ברירת מחדל: לפי הקישור במניפסט אם ידוע). */
 (function () {
   'use strict';
@@ -16,6 +16,12 @@
   try { if (window.Otzaria && Otzaria.call) Otzaria.call('storage.get', { key: KEY }).then(function (r) {
     var v = r && (r.data !== undefined ? r.data : r); if (Array.isArray(v) && v.length > read().length) localStorage.setItem(KEY, JSON.stringify(v)); }).catch(function () {}); } catch (e) {}
 
+  // השורה הראשונה היא לרוב רק "<שם התוסף> <גרסה>" — הכותרת היא השורה הראשונה שיש בה תוכן
+  function titleOf(d) {
+    var lines = String(d || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    for (var i = 0; i < lines.length; i++) if (!/^[^\d]{1,40}\s\d+(\.\d+){1,3}$/.test(lines[i])) return lines[i].slice(0, 140);
+    return (lines[0] || '').slice(0, 140);
+  }
   function log(rec) { var l = read(); l.push(Object.assign({ at: new Date().toISOString() }, rec)); write(l); }
   // עוטפים את Otzaria.call פעם אחת
   function wrap() {
@@ -27,7 +33,7 @@
         var ok = r && r.success !== false && !r.error, data = r && (r.data !== undefined ? r.data : r);
         if (!ok || data === 'cancelled') return;
         var d = String((args && args.details) || '');
-        log({ kind: (args && args.reportType) || 'feedback', title: d.split('\n')[0].slice(0, 140), details: d.slice(0, 4000), via: 'otzaria' });
+        log({ kind: (args && args.reportType) || 'feedback', title: titleOf(d), details: d.slice(0, 4000), via: 'otzaria', st: data === 'queued' ? 'queued' : 'sent' });
       }).catch(function () {});
       return p;
     };
@@ -38,12 +44,16 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function repo() { return window.HB_REPORTS_REPO || 'Hadabadra'; }
   function issueUrl(r) {
+    if (r.issue && repo().indexOf('/') > 0) return 'https://github.com/' + repo() + '/issues/' + r.issue;
     var q = 'is:issue "' + String(r.title || '').replace(/^\[[^\]]*\]\s*/, '').replace(/"/g, '').slice(0, 70) + '"';
     return repo().indexOf('/') > 0 ? 'https://github.com/' + repo() + '/issues?q=' + encodeURIComponent(q) : 'https://github.com/search?type=issues&q=' + encodeURIComponent('org:Hadabadra ' + q);
   }
   function status(r) {
-    if (r.via === 'github') return { cls: 'git', label: 'נפתח בגיט' };
-    return { cls: 'otz', label: 'הועבר לאוצריא — נשלח כשאוצריא מחוברת לרשת (או נאסף ע״י תוכנת הגמ״ח), ומשם עובר לגיט' };
+    if (r.issue && r.issueState === 'closed') return { cls: 'done', label: 'טופל — הפנייה #' + r.issue + ' נסגרה בגיט', short: 'טופל ✓ #' + r.issue };
+    if (r.issue) return { cls: 'git', label: 'נפתחה בגיט כפנייה #' + r.issue + ' וממתינה לטיפול', short: '#' + r.issue };
+    if (r.via === 'github') return { cls: 'git', label: 'נפתח בגיט', short: 'בגיט' };
+    if (r.st === 'queued') return { cls: 'otz', label: 'ממתין באוצריא — יישלח כשאוצריא תתחבר לרשת (או ייאסף ע״י תוכנת הגמ״ח)', short: 'ממתין לשליחה' };
+    return { cls: 'otz', label: 'הועבר לאוצריא — נשלח כשאוצריא מחוברת לרשת (או נאסף ע״י תוכנת הגמ״ח), ומשם עובר לגיט', short: 'נשלח' };
   }
   function openUrl(u) { try { if (window.Otzaria && Otzaria.call) { Otzaria.call('app.openUrl', { url: u }).catch(function () { window.open(u, '_blank'); }); return; } } catch (e) {} window.open(u, '_blank'); }
   var CSS = '.hbrh-ov{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--color-on-surface,#000) 35%,transparent)}' +
@@ -68,12 +78,38 @@
       '<p class="hbrh-note">לתשובה — הגיבו בגיט, או שלחו פנייה חדשה מתוקנת מהתוסף. מייל חוזר אינו מגיע לגיט.</p>');
     ov.querySelector('[data-gh]').onclick = function () { openUrl(u); };
   }
+  // מספר הפנייה ומצבה בגיט: חיפוש לפי הכותרת, עד 8 חיפושים בכל פתיחה, ולא שוב לפני שעה
+  function snippet(t) { var s = String(t || '').replace(/["\\]/g, ' ').replace(/\s+/g, ' ').trim(); return s.length > 45 ? s.slice(0, 46).replace(/\s+\S*$/, '') : s; }
+  function getJson(u) {
+    return fetch(u, { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+      .catch(function (e) { if (typeof window.getJ === 'function') return window.getJ(u); throw e; });
+  }
+  function resolve(rows) {
+    if (repo().indexOf('/') < 0 || navigator.onLine === false) return;
+    var all = read(), now = Date.now(), jobs = [];
+    all.forEach(function (r, idx) {
+      if (jobs.length >= 8 || r.issueState === 'closed' || (r.chk && now - r.chk < 3600000) || now - Date.parse(r.at) < 60000) return;
+      var q = snippet(r.title); if (q.length < 6) return; jobs.push({ r: r, idx: idx, q: q });
+    });
+    if (!jobs.length) return;
+    jobs.reduce(function (p, j) {
+      return p.then(function () {
+        var q = 'repo:' + repo() + ' is:issue in:title "' + j.q + '"';
+        return getJson('https://api.github.com/search/issues?per_page=1&q=' + encodeURIComponent(q)).then(function (res) {
+          var it = res && res.items && res.items[0]; j.r.chk = Date.now();
+          if (it && Date.parse(it.created_at) >= Date.parse(j.r.at) - 86400000) { j.r.issue = it.number; j.r.issueState = it.state; }
+          var el = rows && rows.querySelector('[data-at="' + j.r.at + '"] .hbrh-st'); if (el) el.textContent = status(j.r).short;
+        }).catch(function () {});
+      });
+    }, Promise.resolve()).then(function () { write(all); });
+  }
   function open() {
     var l = read().slice().reverse();
     var ov = modal('הפניות ששלחתם מהתוסף', l.length ? l.map(function (r, i) {
-      return '<div class="hbrh-it" data-i="' + i + '">📤 ' + esc(new Date(r.at).toLocaleDateString('he-IL')) + ' — ' + esc(r.title || '(בלי כותרת)') + '</div>';
+      return '<div class="hbrh-it" data-i="' + i + '" data-at="' + esc(r.at) + '">📤 ' + esc(new Date(r.at).toLocaleDateString('he-IL')) + ' — ' + esc(r.title || '(בלי כותרת)') + ' <span class="hbrh-st">' + esc(status(r).short) + '</span></div>';
     }).join('') : '<p>עדיין לא נשלחו פניות מהמכשיר הזה.</p>');
-    ov.querySelectorAll('[data-i]').forEach(function (el) { el.onclick = function () { openItem(l[+el.dataset.i]); }; });
+    ov.querySelectorAll('[data-i]').forEach(function (el) { el.onclick = function () { openItem(read().slice().reverse()[+el.dataset.i] || l[+el.dataset.i]); }; });
+    resolve(ov);
   }
   window.HB_REPORTS = { log: log, open: open, list: read };
 })();

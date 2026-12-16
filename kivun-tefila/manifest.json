@@ -1,7 +1,7 @@
 {
   "id": "com.shiachrina.kivuntefila",
   "name": "כיוון תפילה",
-  "version": "5.4.1",
+  "version": "5.5.0",
   "description": "הכיוון לירושלים מכל מקום: חוגה, מצפן, מפות רחובות, כדור הארץ, מצב טיסה והלכות הכותל. עובד בלי אינטרנט — צריך רשת רק להורדת התוסף.",
   "author": "Hadabadra, חיים אליעזר שלמה",
   "schemaVersion": 1,
@@ -44,7 +44,8 @@
       "https://overpass.kumi.systems/api/interpreter",
       "https://achat-relay.e0548433917.workers.dev",
       "https://raw.githubusercontent.com/Hadabadra/Prayer-pointA/",
-      "https://raw.githubusercontent.com/e0548433917-gif/otzaria/%D7%9B%D7%99%D7%95%D7%95%D7%9F-%D7%AA%D7%A4%D7%99%D7%9C%D7%94/kivun-tefila-data"
+      "https://raw.githubusercontent.com/e0548433917-gif/otzaria/%D7%9B%D7%99%D7%95%D7%95%D7%9F-%D7%AA%D7%A4%D7%99%D7%9C%D7%94/kivun-tefila-data",
+      "https://api.github.com/search/issues"
     ]
   },
   "contributes": {
