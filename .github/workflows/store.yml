@@ -51,3 +51,7 @@ jobs:
           cd src && zip -qr -X "../brachat-hamazon-$V.otzplugin" . && cd ..
           python3 tools/standalone.py src "brachat-hamazon-standalone-$V.html"
           gh release view "brachat-v$V" >/dev/null 2>&1 || gh release create "brachat-v$V" "brachat-hamazon-$V.otzplugin" "brachat-hamazon-standalone-$V.html" --target "ברכת-המזון" --latest=false -t "ברכת המזון $V" -n "ראו docs/CHANGELOG.md בענף ברכת-המזון."
+          # 3.9.0 (#103): קישור קבוע לקובץ העצמאי העדכני — Release ‏brachat-latest עם נכס בשם קבוע
+          cp "brachat-hamazon-standalone-$V.html" brachat-hamazon-standalone.html
+          gh release view brachat-latest >/dev/null 2>&1 || gh release create brachat-latest --target "ברכת-המזון" --latest=false -t "ברכת המזון — הקובץ העצמאי העדכני" -n "קישור קבוע: הנכס brachat-hamazon-standalone.html מתעדכן בכל שחרור."
+          gh release upload brachat-latest brachat-hamazon-standalone.html --clobber
