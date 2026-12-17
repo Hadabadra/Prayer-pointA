@@ -3,7 +3,7 @@
    שייכתב בעתיד יקבל את השורה. קבצי JSON (גיבויים) ובינאריים — לא נוגעים. */
 (function () {
   var C = window.HB_CREDIT_CFG || {};
-  var L1 = "© כל הזכויות שמורות — " + C.name + ", תוסף לאוצריא מאת " + (C.author || "Hadabadra (חד בדרא)") + ".";
+  var L1 = C.rights || ("© כל הזכויות שמורות — " + C.name + ", תוסף לאוצריא.");
   var L2 = "להורדת התוסף: חנות התוספים " + C.store + " · GitHub " + C.github;
   window.HB_CREDIT = { line1: L1, line2: L2, text: "\n\n————————————\n" + L1 + "\n" + L2 + "\n",
     html: '<hr><p style="font-size:0.85em;text-align:center">' + L1 + '<br>להורדת התוסף: <a href="' + C.store + '">חנות התוספים של אוצריא</a> · <a href="' + C.github + '">GitHub</a><br>' + C.store + ' · ' + C.github + '</p>' };
