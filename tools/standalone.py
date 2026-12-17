@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/standalone.py — שמירת סדרים כקובץ HTML אחד שנפתח בכל דפדפן, בלי אוצריא.
+"""tools/standalone.py — כולל (על בסיס שמירת סדרים) כקובץ HTML אחד שנפתח בכל דפדפן, בלי אוצריא.
   python3 tools/standalone.py src out.html
 הנתונים נשמרים ב-localStorage של הדפדפן. קריאות לאוצריא מקבלות תחליף מקומי (SHIM)."""
 import re, sys, base64
@@ -9,7 +9,7 @@ html = (src / 'index.html').read_text(encoding='utf-8')
 SHIM = r"""
 window.SD_STANDALONE = true;
 (function () {
-  var H = {}, P = 'sedarim:';
+  var H = {}, P = 'kollel:';
   function ok(d) { return Promise.resolve({ success: true, data: d }); }
   function toast(m, kind) {
     var t = document.createElement('div'); t.className = 'sd-toast' + (kind ? ' is-' + kind : ''); t.textContent = m;
@@ -49,10 +49,10 @@ html = html.replace('</head>', '<style>' + CSS_EXTRA + '</style>\n</head>', 1)
 def js(m):
     return '<script>' + (src / m.group(1)).read_text(encoding='utf-8').replace('</script', '<\\/script') + '</script>'
 html = re.sub(r'<script src="([^"]+)"></script>', js, html)
-html = html.replace('<body>', '<body>\n<script>' + SHIM + '</script>', 1)
-banner = ('<div class="sd-sa-banner">שמירת סדרים — קובץ עצמאי (הנתונים נשמרים בדפדפן הזה). '
-          '<a href="https://github.com/Hadabadra/Prayer-pointA/releases/download/seder-latest/shmirat-sedarim-standalone.html" target="_blank" rel="noopener">הגרסה העדכנית</a> · '
-          '© כל הזכויות שמורות — יעקבישראל; הרחבות: חד בדרא</div>')
-html = html.replace('</body>', banner + '\n</body>', 1)
+i = html.find('<body>') + len('<body>'); html = html[:i] + '\n<script>' + SHIM + '</script>' + html[i:]
+banner = ('<div class="sd-sa-banner">כולל — קובץ עצמאי (הנתונים נשמרים בדפדפן הזה). '
+          '<a href="https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/kollel-standalone.html" target="_blank" rel="noopener">הגרסה העדכנית</a> · '
+          '© כל הזכויות שמורות — יעקבישראל</div>')
+i = html.rfind('</body>'); html = html[:i] + banner + '\n' + html[i:]
 out.write_text(html, encoding='utf-8')
 print(out, round(out.stat().st_size / 1e3), 'KB')

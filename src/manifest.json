@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "id": "com.otzaria.seder-tracker",
-  "name": "שמירת סדרים",
-  "version": "3.0.0",
-  "description": "רישום ומעקב שמירת סדרים: הגעה, יציאה וסיכום — וגם טווח תאריכים, סימונים, מבחנים, טיימר לימוד, גרפים ויעד שעות.",
-  "author": "יעקבישראל, חד בדרא",
+  "id": "com.otzaria.kollel-tracker",
+  "name": "כולל",
+  "version": "0.0.2",
+  "description": "בואו חשבון: מעקב סדר היום, שמירת סדרים, טיימר לימוד, סדרים גמישים, כוללים ודף חירום. על בסיס ״שמירת סדרים״ של יעקבישראל.",
+  "author": "יעקבישראל",
   "entrypoint": "index.html",
   "icon": "icon/icon.png",
-  "minAppVersion": "0.9.97",
+  "minAppVersion": "0.9.98.3",
   "sdkVersion": "1.x",
   "stability": "stable",
   "permissions": [
@@ -27,7 +27,12 @@
     "reader.open",
     "notifications.send",
     "fs.user_files.write",
-    "app.open_url"
+    "app.open_url",
+    "reader.toolbar",
+    "notifications.system",
+    "plugin.open_other",
+    "navigation.write",
+    "feedback.send_email"
   ],
   "network": {
     "enabled": false,
@@ -35,10 +40,10 @@
   },
   "contributes": {
     "toolTab": {
-      "title": "שמירת סדרים",
+      "title": "כולל",
       "order": 200,
       "defaultPinned": true,
-      "iconName": "clock_24_regular"
+      "iconName": "book_clock_24_regular"
     },
     "background": {
       "entrypoint": "background.html"
@@ -61,6 +66,63 @@
             "storage": {
               "key": "reminder:enabled",
               "notEquals": false
+            }
+          }
+        }
+      ],
+      "toolbarItems": [
+        {
+          "id": "kl-timer",
+          "title": "כולל — טיימר לימוד (התחלה / השהיה)",
+          "icon": "timer_24_regular",
+          "contexts": [
+            "reader-text",
+            "reader-pdf"
+          ],
+          "type": "split",
+          "children": [
+            {
+              "id": "kl-start",
+              "title": "התחלת טיימר",
+              "icon": "play_24_regular"
+            },
+            {
+              "id": "kl-pause",
+              "title": "השהיה",
+              "icon": "pause_24_regular"
+            },
+            {
+              "id": "kl-resume",
+              "title": "המשך",
+              "icon": "play_circle_24_regular"
+            },
+            {
+              "id": "kl-stop",
+              "title": "עצירה ושמירה",
+              "icon": "stop_24_regular"
+            },
+            {
+              "id": "kl-in",
+              "title": "נכנסתי לסדר עכשיו",
+              "icon": "door_arrow_right_24_regular"
+            },
+            {
+              "id": "kl-in-at",
+              "title": "נכנסתי לסדר בשעה אחרת…",
+              "icon": "clock_24_regular"
+            },
+            {
+              "id": "kl-open",
+              "title": "פתיחת ״כולל״ — בואו חשבון",
+              "icon": "open_24_regular"
+            }
+          ],
+          "when": {
+            "not": {
+              "storage": {
+                "key": "k:hidebar",
+                "equals": true
+              }
             }
           }
         }

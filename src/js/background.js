@@ -106,11 +106,13 @@
   Otzaria.on('plugin.boot', async function () {
     // 3.0.0 (הרחבות): הגעה אוטומטית בפתיחת אוצריא בזמן סדר (אם הופעל), והתראות יעד/מבחן/ירידה
     if (window.SDX) { try { await SDX.autoArrival(); } catch (e) {} SDX.alerts(true).catch(function () {}); }
+    if (window.KL) { KL.bgBoot().catch(function () {}); }
     await Reminder.wake(true, false);
     plan();
   });
   Otzaria.on('navigation.changed', function () { Reminder.wake(false, true); });
   Otzaria.on('reader.current_ref_changed', function () { Reminder.wake(false, true); });
+  Otzaria.on('reader.toolbar_item_clicked', function (d) { if (window.KL) KL.toolbar(d).catch(function () {}); });
   Otzaria.on('ui.messageClicked', function (data) {
     Reminder.handleTap(data).catch(function (e) {
       if (typeof console !== 'undefined' && console.error) console.error('reminder tap', e);

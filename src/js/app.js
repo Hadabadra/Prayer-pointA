@@ -75,7 +75,9 @@
    * is honoured. A count of days that were recorded and counted as nothing is
    * exactly the kind of fact that must not wait to be discovered.
    */
+  var catSeder = null;
   function catOn(name) {
+    if (window.KL && KL.catOn) { var o = KL.catOn(name, catSeder); if (o !== undefined) return o; }
     var v = S().categories[name];
     return v === undefined ? true : !!v;
   }
@@ -2012,7 +2014,9 @@
     var html = '<div class="cards-row">';
     var rIds = s.entries.ids;
     for (var si = 0; si < rIds.length; si++) {
+      catSeder = rIds[si];
       html += summaryCard(S().sedarim[rIds[si]].label, s.bySeder[rIds[si]], s.segments[rIds[si]]);
+      catSeder = null;
     }
     // Bands are defined per seder and are not comparable across them, so the
     // combined card carries no grade breakdown - Calc.addSummaries says so too.
@@ -2581,6 +2585,7 @@
 
   // ============================================================== exports
   function monthFileLabel() {
+    if (window.KL && KL.fileLabel) { var fl = KL.fileLabel(); if (fl) return fl.replace(/[\\/:*?"<>|]/g, '-'); }
     return Hebcal.monthLabel(kind(), state.ptr.year, state.ptr.month).replace(/[\\/:*?"<>|]/g, '-');
   }
 
@@ -3756,6 +3761,7 @@
     await refresh();
     startTick();
     if (window.SDX && SDX.boot) { try { await SDX.boot(payload); } catch (e) { if (window.console) console.error(e); } }
+    if (window.KL && KL.boot) { try { await KL.boot(payload); } catch (e) { if (window.console) console.error(e); } }
   }
 
   // 3.0.0 (הרחבה): ממשק קטן ל-js/extras.js — בלי לשכפל את הלוגיקה של הקובץ הזה

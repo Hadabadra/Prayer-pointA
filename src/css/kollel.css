@@ -1,0 +1,172 @@
+/* כולל 0.0.2 — js/kollel.js. צבעים מפורשים רק ב-:root (כמו style.css); בשאר — משתני העיצוב. */
+:root {
+  --color-kl-ink: #3E2F17;
+  --color-kl-gold: #7A5C2E;
+  --color-kl-gold-soft: #B89A62;
+  --color-kl-paper: #FBF5E6;
+  --color-kl-paper-2: #F4ECD9;
+  --color-kl-green: #3E7C59;
+  --color-kl-empty: #8F8F8F26;
+  --color-kl-warn: #BF5146;
+  --color-kl-white: #FFFFFF;
+}
+
+/* מראה מעט שונה מהמקור: מסגרת זהב דקה בכותרת ובכרטיסים, כותרות בכתב ספר */
+.topbar { border-bottom: 2px solid var(--color-kl-gold-soft); }
+.topbar-title { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-main); letter-spacing: .02em; }
+.topbar-title .kl-logo { flex: none; }
+.card { border-inline-start: 3px solid var(--color-kl-gold-soft); }
+.card-title { font-family: var(--font-main); }
+.sdx-h { font-family: var(--font-main); color: var(--color-kl-gold); }
+#view-tabs .tab[data-view="k-hesbon"] { font-weight: 700; }
+.kl-hide-tab { display: none; }
+
+/* איחורים כבויים כברירת מחדל: הקו האדום בלוח נראה כמו סדר רגיל */
+body.kl-nolate .chip.o-late { border-color: var(--color-ok); }
+body.kl-nolate .chip.s-absent { border-color: var(--color-outline); color: var(--color-on-surface-variant); }
+
+/* ----------------------------------------------------- סרגל מהיר (טיימר) */
+.kl-tbar { position: relative; margin-inline: 6px; }
+.kl-qbtn {
+  border: 1px solid var(--color-outline); background: var(--color-surface); color: var(--color-on-surface);
+  border-radius: var(--radius-sm); padding: 3px 10px; font: inherit; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.kl-qbtn.is-run { border-color: var(--color-kl-green); color: var(--color-kl-green); }
+.kl-qbtn.is-pause { border-style: dashed; }
+.kl-qmenu {
+  position: absolute; top: 110%; inset-inline-end: 0; z-index: 20; min-width: 16em;
+  background: var(--color-surface); border: 1px solid var(--color-outline); border-radius: var(--radius-md);
+  box-shadow: 0 4px 14px var(--color-scrim); padding: 4px; display: flex; flex-direction: column;
+}
+.kl-qmenu.is-hidden { display: none; }
+.kl-qmenu button { text-align: start; background: none; border: 0; padding: 6px 10px; font: inherit; color: var(--color-on-surface); border-radius: var(--radius-sm); cursor: pointer; }
+.kl-qmenu button:hover { background: var(--color-primary-subtle); }
+.kl-qmenu hr { border: 0; border-top: 1px solid var(--color-outline); margin: 4px 0; width: 100%; }
+
+/* ------------------------------------------------------------- עמודים */
+.kl-page { max-width: 64em; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 1em; }
+.kl-quote {
+  background: var(--color-kl-paper); color: var(--color-kl-ink); border: 1px solid var(--color-kl-gold-soft);
+  border-radius: var(--radius-md); padding: .6em 1em; font-family: var(--font-main); text-align: center;
+}
+.kl-quote-t { display: block; font-size: 1.08em; }
+.kl-quote-r { display: block; font-size: .8em; color: var(--color-kl-gold); margin-top: 2px; }
+.kl-dayhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.kl-brushes { display: flex; flex-wrap: wrap; gap: 4px; position: sticky; top: 0; z-index: 3; background: var(--color-surface); padding: 4px 0; }
+.kl-brush {
+  display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--color-outline); background: var(--color-surface);
+  color: var(--color-on-surface); border-radius: var(--radius-sm); padding: 2px 8px; font: inherit; font-size: .85em; cursor: pointer;
+}
+.kl-brush.is-on { outline: 2px solid var(--color-primary); background: var(--color-primary-subtle); }
+.kl-brush i, .kl-legend i { width: .9em; height: .9em; border-radius: var(--radius-sm); display: inline-block; }
+.kl-erase { border: 1px dashed var(--color-outline); }
+
+.kl-grid {
+  display: grid; grid-template-columns: 3.6em repeat(var(--per), minmax(0, 1fr)); gap: 2px;
+  user-select: none; touch-action: none;
+}
+.kl-hr { font-size: .78em; color: var(--color-on-surface-variant); align-self: center; text-align: center; }
+.kl-slot {
+  height: 1.55em; border-radius: var(--radius-sm); background: var(--c, var(--color-kl-empty)); cursor: crosshair;
+  border: 1px solid var(--color-outline); border-color: transparent;
+}
+.kl-slot:hover { border-color: var(--color-on-surface); }
+.kl-slot.is-auto { background: repeating-linear-gradient(135deg, var(--c) 0 6px, transparent 6px 9px); border-color: var(--c); }
+.kl-slot.is-pad { visibility: hidden; }
+
+.kl-bar { display: flex; height: 1.1em; border-radius: var(--radius-sm); overflow: hidden; margin: 6px 0; background: var(--color-kl-empty); }
+.kl-bar span { min-width: 2px; }
+.kl-bar-empty { background: transparent; }
+.kl-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .9em; }
+.kl-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.kl-tips ul { margin: 0; padding-inline-start: 1.2em; }
+.kl-tips { border-inline-start-color: var(--color-kl-warn); }
+.kl-chart { width: 100%; height: auto; }
+.kl-ax { fill: var(--color-on-surface-variant); font-size: .7em; }
+.kl-ax-s { font-size: .65em; fill: var(--color-kl-green); }
+
+.kl-flex { padding: 6px 0; border-bottom: 1px solid var(--color-surface-container-highest); }
+.kl-flex:last-child { border-bottom: 0; }
+.kl-flex-st { margin-inline-start: 8px; font-variant-numeric: tabular-nums; }
+.kl-flex-st.is-ok { color: var(--color-kl-green); font-weight: 700; }
+.kl-hm { width: 5em; text-align: center; direction: ltr; }
+.kl-pill { border: 1px solid var(--color-outline); border-radius: var(--radius-sm); padding: 0 6px; }
+.kl-task, .kl-note { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.kl-task.is-done span, .kl-note.is-done span { text-decoration: line-through; color: var(--color-on-surface-variant); }
+.kl-note.is-due span { color: var(--color-kl-warn); font-weight: 700; }
+.kl-prog { height: .8em; background: var(--color-kl-empty); border-radius: var(--radius-sm); overflow: hidden; }
+.kl-prog span { display: block; height: 100%; background: var(--color-kl-green); }
+.kl-rel { display: flex; flex-wrap: wrap; gap: 6px; }
+.kl-chip { border: 1px solid var(--color-kl-gold-soft); background: var(--color-kl-paper); color: var(--color-kl-ink); border-radius: var(--radius-sm); padding: 3px 10px; font: inherit; cursor: pointer; }
+.kl-fxb { display: inline-block; font-size: .7em; border: 1px solid var(--color-kl-green); color: var(--color-kl-green); border-radius: var(--radius-sm); padding: 0 3px; margin: 2px 1px 0; }
+.kl-fxb.is-low { border-color: var(--color-kl-warn); color: var(--color-kl-warn); }
+.sdx-mark sub { font-size: .75em; }
+
+/* --------------------------------------------------------------- הגדרות */
+.kl-set { display: grid; grid-template-columns: 12em 1fr; gap: 12px; align-items: start; }
+.kl-setnav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; }
+.kl-setnav button { text-align: start; border: 0; background: none; padding: 6px 10px; border-radius: var(--radius-sm); font: inherit; color: var(--color-on-surface); cursor: pointer; }
+.kl-setnav button.is-on { background: var(--color-primary-subtle); color: var(--color-primary); font-weight: 700; }
+.kl-setbody { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.kl-fr { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+.kl-fr label { min-width: 14em; }
+.kl-fr input[type="text"], .kl-fr input[type="url"], .kl-fr input[type="email"] { flex: 1; min-width: 12em; }
+.kl-flexset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--color-surface-container-highest); }
+.kl-wide { flex: 1; min-width: 16em; }
+.kl-days label { margin-inline-end: 4px; }
+.kl-mat { border-collapse: collapse; }
+.kl-mat th, .kl-mat td { padding: 3px 8px; border-bottom: 1px solid var(--color-surface-container-highest); text-align: start; }
+.kl-mat td { text-align: center; }
+.kl-about { display: flex; gap: 12px; align-items: center; }
+.kl-about h3 { margin: 0; font-family: var(--font-main); }
+@media (max-width: 46em) { .kl-set { grid-template-columns: 1fr; } .kl-setnav { flex-direction: row; flex-wrap: wrap; position: static; } }
+
+.kl-foot { text-align: center; font-size: .75em; color: var(--color-on-surface-variant); padding: 10px 0 4px; border-top: 1px solid var(--color-surface-container-highest); margin-top: 8px; }
+
+/* ------------------------------------------------------------ מסך פתיחה */
+.kl-splash {
+  position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+  background: var(--color-scrim); animation: klfade .35s ease-out; cursor: pointer;
+}
+.kl-splash.is-out { opacity: 0; transition: opacity .45s; }
+.kl-splash-box { width: min(92vw, 34em); text-align: center; animation: klpop .5s ease-out; }
+.kl-scene { width: 100%; height: auto; filter: drop-shadow(0 6px 18px var(--color-scrim)); }
+.kl-splash-title { display: inline-flex; justify-content: center; align-items: center; gap: 10px; margin-top: .4em; padding: .1em .8em;
+  font-family: var(--font-main); font-size: 2.4em; color: var(--color-kl-ink); background: var(--color-kl-paper); border: 2px solid var(--color-kl-gold); border-radius: var(--radius-lg); }
+.kl-splash-sub { color: var(--color-kl-white); margin-top: .8em; font-size: 1.05em; text-shadow: 0 1px 3px var(--color-scrim); }
+.kl-splash-skip { color: var(--color-kl-white); opacity: .75; font-size: .8em; margin-top: .3em; }
+.kl-learner { transform-box: fill-box; transform-origin: 50% 100%; animation: klsway 1.3s ease-in-out infinite alternate; }
+.kl-hand-m { transform-origin: 0 0; animation: klspin 6s linear infinite; }
+.kl-hand-h { transform-origin: 0 0; animation: klspin 72s linear infinite; }
+.kl-sumbar { transform-box: fill-box; transform-origin: right center; animation: klgrow 1.4s ease-out both; }
+@keyframes klsway { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+@keyframes klspin { to { transform: rotate(360deg); } }
+@keyframes klgrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes klfade { from { opacity: 0; } }
+@keyframes klpop { from { transform: scale(.92); opacity: 0; } }
+.kl-bg { position: fixed; inset: 0; z-index: 0; opacity: .07; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+.kl-bg .kl-scene { width: 80%; filter: none; }
+.kl-bg ~ .app-shell { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .kl-learner, .kl-hand-m, .kl-hand-h, .kl-sumbar, .kl-splash-box { animation: none; } }
+
+/* ---------------------------------------------------- דף ״היכן אני לומד״ */
+.kl-print { display: none; }
+@media print {
+  body.kl-printing .app-shell, body.kl-printing .kl-bg, body.kl-printing .kl-splash { display: none !important; }
+  body.kl-printing .kl-print { display: block; }
+}
+.kl-sheet { max-width: 46em; margin: auto; border: 3px double var(--color-kl-gold); border-radius: var(--radius-lg); padding: 1.6em 2em; color: var(--color-kl-ink); background: var(--color-kl-white); font-family: var(--font-main); }
+.kl-sheet-head { display: flex; gap: 1em; align-items: center; border-bottom: 2px solid var(--color-kl-gold); padding-bottom: .6em; }
+.kl-sheet h1 { margin: 0; font-size: 2.2em; }
+.kl-sheet-name { font-size: 1.4em; }
+.kl-sheet-t { width: 100%; border-collapse: collapse; margin: 1em 0; font-size: 1.15em; }
+.kl-sheet-t th, .kl-sheet-t td { border: 1px solid var(--color-kl-gold-soft); padding: .35em .6em; text-align: start; }
+.kl-sheet-t th { background: var(--color-kl-paper-2); }
+.kl-sheet-emerg { border: 2px solid var(--color-kl-warn); border-radius: var(--radius-md); padding: .6em 1em; font-size: 1.4em; }
+.kl-sheet-emerg h2 { margin: .1em 0; color: var(--color-kl-warn); }
+.kl-sheet-foot { margin-top: 1.2em; font-size: .8em; color: var(--color-on-surface-variant); text-align: center; }
+
+/* הסרגל העליון מתארך בכולל: שורה שנייה במקום לשבור מילים */
+.topbar { flex-wrap: wrap; row-gap: 6px; }
+#view-tabs { flex-wrap: wrap; }
+#view-tabs .tab, .kl-qbtn, .sdx-chip { white-space: nowrap; }

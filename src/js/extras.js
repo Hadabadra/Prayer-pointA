@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
-   שמירת סדרים — הרחבות (3.0.0, באישור המפתח יעקבישראל; נבנה בעבור חד בדרא).
+   שמירת סדרים — הרחבות (בסיס: יעקבישראל; מורחב בתוסף ״כולל״).
 
    הכל בקובץ הזה, מעל הקוד המקורי ובלי לשנות את הלוגיקה שלו. app.js חושף ממשק
    קטן (window.SDA) ושואל את הקובץ הזה בכמה נקודות (טווח הימים, ציור החודש,
@@ -14,9 +14,9 @@
 'use strict';
 
 var SDX = (function () {
-  var VERSION = '3.0.0';
-  var STANDALONE_URL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/seder-latest/shmirat-sedarim-standalone.html';
-  var PLUGIN_URL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/seder-latest/shmirat-sedarim.otzplugin';
+  var VERSION = '0.0.2';
+  var STANDALONE_URL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/kollel-standalone.html';
+  var PLUGIN_URL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/kollel.otzplugin';
   var DOW = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
   var DOW_S = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
   var FEATURES = [
@@ -39,7 +39,7 @@ var SDX = (function () {
   function defaults() {
     return {
       v: 1,
-      features: { range: true, presets: true, marks: false, tests: false, timer: false, stats: true, goals: false, autoIn: false, askTime: true, decline: false },
+      features: { range: true, presets: true, marks: true, tests: true, timer: true, stats: true, goals: true, autoIn: false, askTime: true, decline: true },
       range: { on: false, from: '', to: '' },
       presets: [
         { id: 'p1', name: 'סדר א׳ לבד', sedarim: ['a'], days: null },
@@ -47,8 +47,9 @@ var SDX = (function () {
       ],
       activePreset: null,
       marks: [
-        { id: 'taanad', name: 'תענ״ד', icon: '✦', on: true },
-        { id: 'musar', name: 'סדר מוסר', icon: '✧', on: true }
+        { id: 'taanad', name: 'תענ״ד', icon: '✦', on: true, perSeder: true },
+        { id: 'musarAm', name: 'מוסר בוקר', icon: '✧', on: true },
+        { id: 'musarPm', name: 'מוסר ערב', icon: '✧', on: false }
       ],
       tests: [],
       goals: { week: [0, 0, 0, 0, 0, 0, 0], friShabCombined: false, overrides: {}, alertMissing: true, alertBehind: true },
@@ -254,7 +255,9 @@ var SDX = (function () {
     if (view) view.classList.toggle('is-hidden', !isX);
     if (isX) renderX(v.slice(2));
     if (v === 'settings') setTimeout(addSettingsEntry, 0);
+    if (window.KL && KL.onView) KL.onView(v);
   }
+  function reSettings() { if (window.KL && current === 'k-settings') return KL.onView('k-settings'); return reSettings(); }
   function renderX(name) {
     var view = $('sdx-view'); if (!view) return;
     if (name === 'timer') return renderTimer(view);
@@ -270,6 +273,7 @@ var SDX = (function () {
     var months = {};
     keys.forEach(function (k) { months[k.slice(0, 7)] = 1; });
     for (var ym in months) { await loadM('x:tm:', ym); await loadM('x:mk:', ym); }
+    if (window.KL && KL.loadDays) await KL.loadDays(keys);
   }
   function sederMinutes(key) {
     var ids = Model.sederIdsOn(key) || [], sum = 0, today = Hebcal.todayKey(), now = nowMin();
@@ -286,6 +290,7 @@ var SDX = (function () {
     var m = monthStore['x:tm:' + key.slice(0, 7)] || {};
     var list = m[key] || [], sum = 0;
     for (var i = 0; i < list.length; i++) sum += list[i].m || 0;
+    if (window.KL && KL.flexMinutes) sum += KL.flexMinutes(key);
     return sum;
   }
   function reported(key) {
@@ -311,9 +316,13 @@ var SDX = (function () {
         document.querySelectorAll('.cal-cell[data-day], tr[data-day]').forEach(function (el) {
           if (el.querySelector('.sdx-marks')) return;
           var k = el.dataset.day, rec = (monthStore['x:mk:' + k.slice(0, 7)] || {})[k] || {};
+          var ids = []; try { ids = Model.sederIdsOn(k) || []; } catch (x) {}
           var html = '<span class="sdx-marks">' + marks.map(function (m) {
-            var v = !!rec[m.id];
-            return '<button type="button" class="sdx-mark' + (v ? ' is-on' : '') + '" data-xmark="' + esc(m.id) + '" data-xday="' + esc(k) + '" title="' + esc(m.name) + (v ? ' ✓' : '') + '" aria-pressed="' + v + '">' + esc(m.icon || '•') + '<span class="sdx-mark-n">' + esc(m.name) + '</span></button>';
+            var list = m.perSeder ? ids.filter(function (id) { return !m.sedarim || !m.sedarim.length || m.sedarim.indexOf(id) >= 0; }).map(function (id) { return [m.id + '@' + id, m.name + ' — ' + sederLabel(id), (S().sedarim[id] && S().sedarim[id].label || id).replace(/^סדר\s*/, '')]; }) : [[m.id, m.name, '']];
+            return list.map(function (it) {
+              var v = !!rec[it[0]];
+              return '<button type="button" class="sdx-mark' + (v ? ' is-on' : '') + '" data-xmark="' + esc(it[0]) + '" data-xday="' + esc(k) + '" title="' + esc(it[1]) + (v ? ' ✓' : '') + '" aria-pressed="' + v + '">' + esc(m.icon || '•') + (it[2] ? '<sub>' + esc(it[2]) + '</sub>' : '') + '<span class="sdx-mark-n">' + esc(it[1]) + '</span></button>';
+            }).join('');
           }).join('') + '</span>';
           var host = el.tagName === 'TR' ? el.lastElementChild : el;
           if (host) host.insertAdjacentHTML('beforeend', html);
@@ -324,6 +333,7 @@ var SDX = (function () {
     var slot = $('sdx-strip');
     if (!slot) { slot = document.createElement('div'); slot.id = 'sdx-strip'; var pb = $('punch-bar'); if (pb) pb.parentNode.insertBefore(slot, pb.nextSibling); }
     slot.innerHTML = await stripHtml();
+    if (window.KL && KL.afterMonth) { try { await KL.afterMonth(keys); } catch (x) {} }
   }
   async function stripHtml() {
     var h = '', today = Hebcal.todayKey(), now = nowMin();
@@ -342,7 +352,7 @@ var SDX = (function () {
     }
     if (on('timer')) {
       var run = await sget('x:tmrun');
-      if (run && run.at) h += '<div class="sdx-info">⏱ טיימר לימוד פועל: ' + fmt((Date.now() - run.at) / 60000) + ' <button type="button" class="link-btn" data-xgo="timer">לטיימר</button></div>';
+      if (run && (run.at || run.acc)) h += '<div class="sdx-info">⏱ טיימר לימוד ' + (run.at ? 'פועל' : 'מושהה') + ': ' + fmt(el(run) / 60000) + ' <button type="button" class="link-btn" data-xgo="timer">לטיימר</button></div>';
     }
     if (on('tests')) {
       var t = nextTests(14)[0];
@@ -363,9 +373,10 @@ var SDX = (function () {
     var list = (monthStore['x:tm:' + today.slice(0, 7)] || {})[today] || [];
     var h = '<div class="sdx-page"><h2 class="sdx-h">⏱ טיימר לימוד</h2>' +
       '<p class="muted">ללימוד שלא בשעות הסדרים. כל מה שנמדד כאן נספר בגרפים וביעדים, יחד עם זמני הסדרים.</p>' +
-      '<div class="sdx-timer"><div class="sdx-clock" id="sdx-clock">' + (run && run.at ? fmtClock(Date.now() - run.at) : '0:00:00') + '</div>' +
-      '<div class="field-row sdx-center">' + (run && run.at
-        ? '<button type="button" class="btn is-primary" data-xtimer="stop">⏹ עצירה ושמירה</button><button type="button" class="btn" data-xtimer="cancel">ביטול</button>'
+      '<div class="sdx-timer"><div class="sdx-clock" id="sdx-clock">' + (run && (run.at || run.acc) ? fmtClock(el(run)) : '0:00:00') + '</div>' +
+      '<div class="field-row sdx-center">' + (run && (run.at || run.acc)
+        ? (run.at ? '<button type="button" class="btn" data-xtimer="pause">⏸ השהיה</button>' : '<button type="button" class="btn" data-xtimer="resume">▶ המשך</button>') +
+          '<button type="button" class="btn is-primary" data-xtimer="stop">⏹ עצירה ושמירה</button><button type="button" class="btn" data-xtimer="cancel">ביטול</button>'
         : '<button type="button" class="btn is-primary" data-xtimer="start">▶ התחלה</button>') + '</div>' +
       '<div class="field-row sdx-center"><input type="text" id="sdx-tnote" placeholder="מה למדתי (רשות)" maxlength="80"></div></div>' +
       '<div class="card"><h3 class="card-title">היום — ' + esc(heb(today)) + ' · סך הכל ' + fmt(timerMinutes(today)) + '</h3>';
@@ -376,8 +387,9 @@ var SDX = (function () {
     h += '<div class="field-row"><span>הוספה ידנית:</span><input type="time" id="sdx-ms"> <span>עד</span> <input type="time" id="sdx-me"> <button type="button" class="btn is-small" data-xtimer="manual">הוספה</button></div></div></div>';
     view.innerHTML = h;
     clearInterval(tmTick);
-    if (run && run.at) tmTick = setInterval(function () { var c = $('sdx-clock'); if (c && current === 'x-timer') c.textContent = fmtClock(Date.now() - run.at); else clearInterval(tmTick); }, 1000);
+    if (run && run.at) tmTick = setInterval(function () { var c = $('sdx-clock'); if (c && current === 'x-timer') c.textContent = fmtClock(el(run)); else clearInterval(tmTick); }, 1000);
   }
+  function el(run) { return (run.acc || 0) + (run.at ? Date.now() - run.at : 0); }
   function fmtClock(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
   async function addTimerEntry(day, s, e, n) {
     var a = Calc.toMinutes(s), b = Calc.toMinutes(e); if (a == null || b == null) return false;
@@ -388,6 +400,7 @@ var SDX = (function () {
   }
   async function timerAction(act) {
     var today = Hebcal.todayKey();
+    if (window.KL && KL.timerOp && act !== 'manual') { await KL.timerOp(act, ($('sdx-tnote') || {}).value || ''); return renderX('timer'); }
     if (act === 'start') { await sset('x:tmrun', { at: Date.now(), day: today }); }
     else if (act === 'stop' || act === 'cancel') {
       var run = await sget('x:tmrun');
@@ -602,7 +615,7 @@ var SDX = (function () {
     var occ = occurrences(t, Hebcal.todayKey(), t.kind === 'once' ? 400 : 120), ok = 0;
     for (var i = 0; i < occ.length; i++) {
       var r = await Otzaria.call('publishedData.upsert', { type: 'calendar.event', scope: 'global', key: 'seder:test:' + t.id + ':' + occ[i],
-        payload: { title: '📝 ' + t.title, startsAt: isoAt(occ[i], t.time), source: 'שמירת סדרים', importance: 'normal',
+        payload: { title: '📝 ' + t.title, startsAt: isoAt(occ[i], t.time), source: 'כולל', importance: 'normal',
           description: (t.material || []).map(function (m) { return '• ' + m.text; }).join('\n') } }).catch(function () { return null; });
       if (r && r.success !== false && !r.error) ok++;
     }
@@ -689,9 +702,9 @@ var SDX = (function () {
     } else {
       h += '<div class="card"><h3 class="card-title">קובץ עצמאי — בלי אוצריא</h3><p>אותו כלי כקובץ HTML אחד שנפתח בכל דפדפן. הנתונים נשמרים בדפדפן שבו פותחים אותו (נפרד מהנתונים שבאוצריא; אפשר להעביר בגיבוי ושחזור).</p>' +
         '<button type="button" class="btn is-primary" data-xurl="' + esc(STANDALONE_URL) + '">הורדת הקובץ העצמאי העדכני ↗</button></div>' +
-        '<div class="card"><h3 class="card-title">על ההרחבות</h3><p>גרסה ' + VERSION + '. התוסף ״שמירת סדרים״ נכתב בידי יעקבישראל; ההרחבות נוספו באישורו, לבקשת משתמשים (חד בדרא).</p>' +
+        '<div class="card"><h3 class="card-title">על ההרחבות</h3><p>גרסה ' + VERSION + '. התוסף ״שמירת סדרים״ נכתב בידי יעקבישראל; ההרחבות נכתבו בידי Claude.</p>' +
         '<p class="muted">הורדת הגרסה המורחבת העדכנית של התוסף: <button type="button" class="link-btn" data-xurl="' + esc(PLUGIN_URL) + '">קובץ ההתקנה ↗</button></p>' +
-        '<p class="muted">© כל הזכויות שמורות — שמירת סדרים מאת יעקבישראל; הרחבות: חד בדרא.</p></div>';
+        '<p class="muted">© כל הזכויות שמורות — יעקבישראל.</p></div>';
     }
     view.innerHTML = h + '</div>';
   }
@@ -725,6 +738,7 @@ var SDX = (function () {
       }
       if ((b = t.closest('[data-xgo]'))) {
         var go = b.dataset.xgo;
+        if (go === 'settings' && window.KL) return SDA.setView('k-settings');
         if (go === 'settings') { document.querySelectorAll('#view-tabs .tab').forEach(function (x) { x.classList.remove('is-active'); }); ['view-month', 'view-report', 'view-settings'].forEach(function (x) { $(x).classList.add('is-hidden'); }); onView('x-settings'); return; }
         return SDA.setView('x-' + go);
       }
@@ -752,8 +766,8 @@ var SDX = (function () {
       if ((b = t.closest('[data-xopen]'))) { var p = b.dataset.xopen.split(':'), t2 = testById(p[0]); if (t2) openMaterial(t2.material[+p[1]].text); return; }
       if ((b = t.closest('[data-xpage]'))) { setPage = b.dataset.xpage; return renderX('settings'); }
       if ((b = t.closest('[data-xurl]'))) return openUrl(b.dataset.xurl);
-      if (t.closest('[data-xpadd]')) { conf.presets.push({ id: uid(), name: 'תצוגה חדשה', sedarim: null, days: null }); await saveConf(); return renderX('settings'); }
-      if ((b = t.closest('[data-xpdel]'))) { var pd = conf.presets.splice(+b.dataset.xpdel, 1)[0]; if (pd && conf.activePreset === pd.id) conf.activePreset = null; await saveConf(); renderTopbar(); return renderX('settings'); }
+      if (t.closest('[data-xpadd]')) { conf.presets.push({ id: uid(), name: 'תצוגה חדשה', sedarim: null, days: null }); await saveConf(); return reSettings(); }
+      if ((b = t.closest('[data-xpdel]'))) { var pd = conf.presets.splice(+b.dataset.xpdel, 1)[0]; if (pd && conf.activePreset === pd.id) conf.activePreset = null; await saveConf(); renderTopbar(); return reSettings(); }
       if (t.closest('[data-xpsave]')) {
         var ids = Model.sederIds();
         conf.presets.forEach(function (p, i) {
@@ -765,13 +779,15 @@ var SDX = (function () {
         });
         await saveConf(); renderTopbar(); toast('נשמר', 'success'); return;
       }
-      if (t.closest('[data-xmadd]')) { conf.marks.push({ id: uid(), name: 'סימון', icon: '•', on: true }); await saveConf(); return renderX('settings'); }
-      if ((b = t.closest('[data-xmdel]'))) { conf.marks.splice(+b.dataset.xmdel, 1); await saveConf(); return renderX('settings'); }
+      if (t.closest('[data-xmadd]')) { conf.marks.push({ id: uid(), name: 'סימון', icon: '•', on: true }); await saveConf(); return reSettings(); }
+      if ((b = t.closest('[data-xmdel]'))) { conf.marks.splice(+b.dataset.xmdel, 1); await saveConf(); return reSettings(); }
       if (t.closest('[data-xmsave]')) {
         conf.marks.forEach(function (m, i) {
           m.on = !!(document.querySelector('[data-xmon="' + i + '"]') || {}).checked;
           m.icon = (document.querySelector('[data-xmi="' + i + '"]') || {}).value || '•';
           m.name = (document.querySelector('[data-xmn="' + i + '"]') || {}).value || m.name;
+          var ps = document.querySelector('[data-xmps="' + i + '"]');
+          if (ps) { m.perSeder = !!ps.value; m.sedarim = ps.value && ps.value !== 'all' ? [ps.value] : null; }
         });
         await saveConf(); toast('נשמר', 'success'); return;
       }
@@ -816,7 +832,7 @@ var SDX = (function () {
     if (msgs.length) {
       await sset('x:alerted', today);
       for (var i = 0; i < msgs.length; i++) {
-        try { await Otzaria.call('notifications.showInApp', { message: 'שמירת סדרים: ' + msgs[i], type: 'info' }); } catch (e) { toast(msgs[i]); }
+        try { await Otzaria.call('notifications.showInApp', { message: 'כולל: ' + msgs[i], type: 'info' }); } catch (e) { toast(msgs[i]); }
       }
     }
     return msgs;
@@ -833,7 +849,7 @@ var SDX = (function () {
       if (s == null || e == null || now < s || now > e) continue;
       if (await Model.recordArrival(today, ids[i], hhmm(now))) {
         wrote = true;
-        try { await Otzaria.call('notifications.showInApp', { message: 'שמירת סדרים: נרשמה הגעה אוטומטית ל' + (d.label || sederLabel(ids[i])) + ' ב־' + hhmm(now) + ' (אפשר לתקן בתוסף)', type: 'success' }); } catch (x) {}
+        try { await Otzaria.call('notifications.showInApp', { message: 'כולל: נרשמה הגעה אוטומטית ל' + (d.label || sederLabel(ids[i])) + ' ב־' + hhmm(now) + ' (אפשר לתקן בתוסף)', type: 'success' }); } catch (x) {}
       }
     }
     return wrote;
@@ -849,6 +865,51 @@ var SDX = (function () {
     alerts(false).catch(function () {});
   }
 
-  return { VERSION: VERSION, boot: boot, dayKeys: dayKeys, rangeLabel: rangeLabel, afterMonth: afterMonth, onView: onView,
+  // --- ממשק ל-js/kollel.js
+  function timerList(key) { return ((monthStore['x:tm:' + key.slice(0, 7)] || {})[key]) || []; }
+  function dayMinutes(key) { return sederMinutes(key) + timerMinutes(key); }
+  function marksOf(key) { return ((monthStore['x:mk:' + key.slice(0, 7)] || {})[key]) || {}; }
+  function currentKeys() { try { var k = dayKeys(SDA.kind(), SDA.state.ptr); if (k && k.length) return k; } catch (e) {} try { return Hebcal.monthDays(SDA.kind(), SDA.state.ptr.year, SDA.state.ptr.month); } catch (e) { return null; } }
+  function featuresHtml() {
+    return FEATURES.map(function (f) { return '<label class="sdx-feat"><input type="checkbox" data-xfeat="' + f[0] + '"' + (on(f[0]) ? ' checked' : '') + '><span><b>' + esc(f[1]) + '</b><br><span class="muted">' + esc(f[2]) + '</span></span></label>'; }).join('');
+  }
+  function presetsHtml() {
+    var ids = Model.sederIds(), h = '';
+    conf.presets.forEach(function (p, i) {
+      h += '<div class="sdx-preset"><input type="text" data-xpn="' + i + '" value="' + esc(p.name) + '" maxlength="24">' +
+        '<span class="muted">סדרים:</span>' + ids.map(function (id) { return '<label><input type="checkbox" data-xps="' + i + ':' + esc(id) + '"' + (!p.sedarim || p.sedarim.indexOf(id) >= 0 ? ' checked' : '') + '>' + esc(sederLabel(id)) + '</label>'; }).join('') +
+        '<span class="muted">ימים:</span>' + DOW_S.map(function (n, w) { return '<label><input type="checkbox" data-xpd="' + i + ':' + w + '"' + (!p.days || p.days.indexOf(w) >= 0 ? ' checked' : '') + '>' + n + '</label>'; }).join('') +
+        '<button type="button" class="btn is-small is-danger" data-xpdel="' + i + '">מחיקה</button></div>';
+    });
+    return h + '<div class="field-row"><button type="button" class="btn is-small" data-xpadd="1">+ כפתור</button><button type="button" class="btn is-primary is-small" data-xpsave="1">שמירה</button></div>';
+  }
+  function marksHtml() {
+    var ids = Model.sederIds();
+    return conf.marks.map(function (m, i) {
+      return '<div class="sdx-preset"><label><input type="checkbox" data-xmon="' + i + '"' + (m.on ? ' checked' : '') + '> פעיל</label><input type="text" data-xmi="' + i + '" value="' + esc(m.icon) + '" maxlength="2" class="sdx-icon"><input type="text" data-xmn="' + i + '" value="' + esc(m.name) + '" maxlength="20">' +
+        '<select data-xmps="' + i + '"><option value="">ליום כולו</option><option value="all"' + (m.perSeder && (!m.sedarim || !m.sedarim.length) ? ' selected' : '') + '>לכל סדר בנפרד</option>' +
+        ids.map(function (id) { return '<option value="' + esc(id) + '"' + (m.perSeder && m.sedarim && m.sedarim.length === 1 && m.sedarim[0] === id ? ' selected' : '') + '>רק ב' + esc(sederLabel(id)) + '</option>'; }).join('') + '</select>' +
+        '<button type="button" class="btn is-small is-danger" data-xmdel="' + i + '">מחיקה</button></div>';
+    }).join('') + '<div class="field-row"><button type="button" class="btn is-small" data-xmadd="1">+ סימון</button><button type="button" class="btn is-primary is-small" data-xmsave="1">שמירה</button></div>';
+  }
+  async function seedPresets() {
+    var ids = Model.sederIds(), list = ids.map(function (id) { return { id: 'ps-' + id, name: sederLabel(id) + ' לבד', sedarim: [id], days: null }; });
+    if (ids.length > 1) list.push({ id: 'ps-ab', name: ids.slice(0, 2).map(function (id) { return sederLabel(id).replace(/^סדר\s*/, ''); }).join('–'), sedarim: ids.slice(0, 2), days: null });
+    list.push({ id: 'ps-fri', name: 'יום שישי', sedarim: null, days: [5] });
+    var have = {}; conf.presets.forEach(function (p) { have[p.name] = 1; });
+    list.forEach(function (p) { if (!have[p.name]) conf.presets.push(p); });
+    await saveConf(); renderTopbar();
+  }
+  async function seedMarks() {
+    var have = {}; conf.marks.forEach(function (m) { have[m.id] = m; });
+    if (have.taanad) have.taanad.perSeder = true;
+    if (have.musar && !have.musarAm) { have.musar.id = 'musarAm'; have.musar.name = 'מוסר בוקר'; }
+    if (!have.musarPm) conf.marks.push({ id: 'musarPm', name: 'מוסר ערב', icon: '✧', on: false });
+    await saveConf();
+  }
+  async function setGoalHours(h) { conf.features.goals = true; conf.goals.week = [h, h, h, h, h, 0, 0]; await saveConf(); renderTopbar(); }
+
+  return { VERSION: VERSION, boot: boot, timerList: timerList, dayMinutes: dayMinutes, marksOf: marksOf, addTimerEntry: addTimerEntry, openMaterial: openMaterial, loadDays: loadDays,
+    featuresHtml: featuresHtml, presetsHtml: presetsHtml, marksHtml: marksHtml, seedPresets: seedPresets, seedMarks: seedMarks, setGoalHours: setGoalHours, currentKeys: currentKeys, dayKeys: dayKeys, rangeLabel: rangeLabel, afterMonth: afterMonth, onView: onView,
     autoArrival: autoArrival, alerts: alerts, loadConf: loadConf, STANDALONE_URL: STANDALONE_URL };
 })();

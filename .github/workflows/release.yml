@@ -1,14 +1,14 @@
-name: שמירת סדרים — Release (קובץ התקנה + קובץ עצמאי)
-# רץ בכל דחיפה לענף שמירת-סדרים שמשנה את src/. לא מפרסם לחנות (התוסף בחנות שייך למפתח המקורי).
+name: כולל — Release (קובץ התקנה + קובץ עצמאי)
+# רץ בכל דחיפה לענף כולל שמשנה את src/. לא מפרסם לחנות: לפני פרסום צריך את הסכמת יעקבישראל (הבסיס שלו).
 on:
   push:
-    branches: ['שמירת-סדרים']
+    branches: ['כולל']
     paths: ['src/**', 'tools/**', '.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: seder-release
+  group: kollel-release
   cancel-in-progress: false
 jobs:
   build:
@@ -26,10 +26,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=$(node -p "require('./src/manifest.json').version")
-          cd src && zip -qr -X "../shmirat-sedarim-$V.otzplugin" . && cd ..
-          python3 tools/standalone.py src "shmirat-sedarim-standalone-$V.html"
-          cp "shmirat-sedarim-$V.otzplugin" shmirat-sedarim.otzplugin
-          cp "shmirat-sedarim-standalone-$V.html" shmirat-sedarim-standalone.html
-          gh release view "seder-v$V" >/dev/null 2>&1 || gh release create "seder-v$V" "shmirat-sedarim-$V.otzplugin" "shmirat-sedarim-standalone-$V.html" --target "שמירת-סדרים" --latest=false -t "שמירת סדרים $V (גרסה מורחבת)" -n "ראו docs/CHANGELOG.md בענף שמירת-סדרים."
-          gh release view seder-latest >/dev/null 2>&1 || gh release create seder-latest --target "שמירת-סדרים" --latest=false -t "שמירת סדרים — הגרסה המורחבת העדכנית" -n "קישורים קבועים: shmirat-sedarim.otzplugin (התקנה באוצריא) ו-shmirat-sedarim-standalone.html (קובץ עצמאי, בלי אוצריא)."
-          gh release upload seder-latest shmirat-sedarim.otzplugin shmirat-sedarim-standalone.html --clobber
+          cd src && zip -qr -X "../kollel-$V.otzplugin" . && cd ..
+          python3 tools/standalone.py src "kollel-standalone-$V.html"
+          cp "kollel-$V.otzplugin" kollel.otzplugin
+          cp "kollel-standalone-$V.html" kollel-standalone.html
+          gh release view "kollel-v$V" >/dev/null 2>&1 || gh release create "kollel-v$V" "kollel-$V.otzplugin" "kollel-standalone-$V.html" --target "כולל" --latest=false -t "כולל $V" -n "ראו docs/CHANGELOG.md בענף כולל. הבסיס: ״שמירת סדרים״ מאת יעקבישראל."
+          gh release view kollel-latest >/dev/null 2>&1 || gh release create kollel-latest --target "כולל" --latest=false -t "כולל — הגרסה העדכנית" -n "קישורים קבועים: kollel.otzplugin (התקנה באוצריא) ו-kollel-standalone.html (קובץ עצמאי, בלי אוצריא)."
+          gh release upload kollel-latest kollel.otzplugin kollel-standalone.html --clobber
