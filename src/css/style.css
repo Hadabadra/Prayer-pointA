@@ -146,7 +146,7 @@ main#view{flex:1 1 auto;overflow:auto;background:var(--color-page-bg);position:r
 
 /* חלון */
 .scrim{position:fixed;inset:0;z-index:30;background:var(--color-scrim);display:flex;align-items:center;justify-content:center;padding:1em}
-.dlg{position:relative;background:var(--color-surface);border-radius:var(--radius-lg);padding:1.4em 1.5em;max-width:32em;width:100%;max-height:90vh;overflow:auto;
+.dlg{position:relative;background:var(--color-surface);border-radius:var(--radius-lg);padding:1.4em 1.5em;max-width:44em;width:100%;max-height:90vh;overflow:auto;
   box-shadow:0 1em 3em var(--color-shadow);animation:rise .25s ease both}
 .dx{position:absolute;top:.5em;inset-inline-end:.5em}
 .dlg h2{font-family:var(--font-main);font-weight:normal;font-size:1.45em;margin:0 0 .4em;color:var(--color-primary)}
@@ -334,3 +334,10 @@ main#view{background:radial-gradient(ellipse at top,color-mix(in srgb,var(--colo
 .navar{display:flex;align-items:center;justify-content:center;width:1.9em;height:1.9em;border-radius:50%;font-size:1.6em;line-height:1;background:var(--color-surface);color:var(--color-primary);box-shadow:0 .1em .5em var(--color-page-shadow);opacity:.75;transition:opacity .2s,transform .2s}
 .navz:hover .navar{opacity:1;transform:scale(1.08)}
 .hbrights{opacity:.85}
+
+/* 3.11.0 (#110): לשוניות בחלון האודות */
+.itabs{display:flex;gap:.3em;flex-wrap:wrap;margin:0 0 .9em;padding-inline-end:2.2em;border-bottom:1px solid var(--color-outline-variant)}
+.itabs button{border:0;background:transparent;color:var(--color-on-surface-variant);padding:.45em .9em;border-radius:var(--radius-md) var(--radius-md) 0 0;cursor:pointer;font:inherit}
+.itabs button.on{background:var(--color-primary-subtle);color:var(--color-primary);font-weight:600}
+.whatsnew{margin:.8em 0}
+.whatsnew summary{cursor:pointer;padding:.3em 0}
