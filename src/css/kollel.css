@@ -176,3 +176,18 @@ body.kl-nolate .chip.s-absent { border-color: var(--color-outline); color: var(-
 /* 0.0.4 (#114): מסגרות — חישוב חודשי וסיכום כולל */
 .kl-fcalc { margin: .8em 0 .3em; font-size: 1em; color: var(--color-kl-gold, var(--color-primary)); }
 .kl-ftotal { border-inline-start-width: 5px; }
+
+/* 0.0.5: קישור מלוח שמירת הסדרים לבואו חשבון, בורר תאריך והערת יום */
+.kl-hlink { border: 0; background: transparent; cursor: pointer; font-size: .85em; padding: 0 .2em; opacity: .55; }
+.kl-hlink:hover { opacity: 1; }
+.kl-hdate { margin-inline-start: .6em; font: inherit; padding: .15em .4em; border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-on-surface); }
+.kl-hnote textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5em; border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-on-surface); }
+
+/* 0.0.5: במסך רחב — הלשוניות בתפריט צד קבוע (כמו עמודי הגדרות באוצריא), והסרגל העליון נשאר שורה אחת נקייה */
+@media (min-width: 56em) {
+  #view-tabs { position: fixed; inset-inline-start: 0; top: calc(3.6em + 3px); bottom: 0; width: 11em; flex-direction: column; flex-wrap: nowrap; align-items: stretch;
+    overflow-y: auto; padding: .6em; gap: .2em; border-radius: 0; background: var(--color-surface-container-low); border-inline-end: 1px solid var(--color-outline-variant); z-index: 5; }
+  #view-tabs .tab { text-align: start; border-radius: var(--radius-md); padding: .45em .8em; }
+  .app-content { margin-inline-start: 11.5em; }
+  .topbar { flex-wrap: nowrap; min-height: 3.6em; height: 3.6em; }
+}

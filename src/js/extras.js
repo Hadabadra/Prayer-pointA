@@ -705,7 +705,7 @@ var SDX = (function () {
         '<button type="button" class="btn is-primary" data-xurl="' + esc(STANDALONE_URL) + '">הורדת הקובץ העצמאי העדכני ↗</button></div>' +
         '<div class="card"><h3 class="card-title">על ההרחבות</h3><p>גרסה ' + VERSION + '. התוסף ״שמירת סדרים״ נכתב בידי יעקבישראל; ההרחבות נכתבו בידי Claude.</p>' +
         '<p class="muted">הורדת הגרסה המורחבת העדכנית של התוסף: <button type="button" class="link-btn" data-xurl="' + esc(PLUGIN_URL) + '">קובץ ההתקנה ↗</button></p>' +
-        '<p class="muted">© כל הזכויות שמורות — יעקבישראל.</p></div>';
+        '<p class="muted">© כל הזכויות שמורות — ״אברך״: חד בדרא (Hadabadra), על בסיס ״שמירת סדרים״ מאת יעקבישראל.</p></div>';
     }
     view.innerHTML = h + '</div>';
   }
