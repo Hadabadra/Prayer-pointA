@@ -19,7 +19,7 @@
 'use strict';
 
 var KL = (function () {
-  var VERSION = '0.0.5';
+  var VERSION = '0.0.6';
   var REL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/';
   var PLUGIN_URL = REL + 'kollel.otzplugin';
   var STANDALONE_URL = REL + 'kollel-standalone.html';
@@ -658,23 +658,15 @@ var KL = (function () {
       // summary table
       '<g transform="translate(300,190)"><rect width="90" height="48" rx="5" fill="#FFFDF6" stroke="#7A5C2E" stroke-width="1.6"/>' +
       [0, 1, 2].map(function (i) { return '<rect x="8" y="' + (8 + i * 13) + '" width="' + [60, 44, 70][i] + '" height="8" rx="2" fill="' + ['#3E7C59', '#4F68A8', '#B9853A'][i] + '" class="kl-sumbar" style="animation-delay:' + (i * .3) + 's"/>'; }).join('') + '</g>' +
-      // shtender + book + swaying learner
-      '<g transform="translate(205,232)">' +
-      '<path d="M-38 0 L-22 -70 L22 -70 L38 0" fill="none" stroke="#6B4E26" stroke-width="6" stroke-linejoin="round"/>' +
-      '<path d="M-44 -70 L44 -70 L36 -96 L-36 -96 Z" fill="#8B6A3C" stroke="#5C4527" stroke-width="2"/>' +
-      '<g transform="translate(0,-100)"><path d="M-38 6 Q-19 -6 0 4 Q19 -6 38 6 L38 -26 Q19 -36 0 -26 Q-19 -36 -38 -26 Z" fill="#FFFDF6" stroke="#7A5C2E" stroke-width="1.6"/>' +
-      '<path d="M0 4 L0 -26" stroke="#B89A62"/><g transform="translate(-19,-12) scale(.35)">' + '<circle r="22" fill="#F6EEDC" stroke="#7A5C2E" stroke-width="3"/><path d="M-12 6 Q-6 2 0 6 Q6 2 12 6" stroke="#7A5C2E" stroke-width="3" fill="none"/>' + '</g>' +
-      '<text x="19" y="-8" text-anchor="middle" font-size="9" fill="#7A5C2E" font-family="serif">אוצריא</text></g>' +
-      '<g class="kl-learner"><circle cx="-72" cy="-150" r="15" fill="#E9CFA9"/><path d="M-88 -156 Q-72 -176 -56 -156 Z" fill="#1E1E1E"/><rect x="-90" y="-168" width="36" height="6" rx="3" fill="#1E1E1E"/>' +
-      '<path d="M-92 -132 Q-72 -142 -52 -132 L-48 -40 L-96 -40 Z" fill="#232323"/><path d="M-60 -120 L-34 -104" stroke="#232323" stroke-width="9" stroke-linecap="round"/><circle cx="-32" cy="-103" r="4" fill="#E9CFA9"/>' +
-      '<path d="M-72 -137 L-72 -134" stroke="#fff" stroke-width="3"/></g></g>' +
+      // 0.0.6: אברך עם כובע וחליפה ליד סטנדר, ועליו הספר הזהוב של אוצריא — אותו ציור כמו בסרגל ובאייקון
+      '<g class="kl-learner"><image x="105" y="52" width="200" height="200" href="' + AVRECH_LOGO + '"/></g>' +
       '</svg>';
   }
   function showSplash() {
     if (!conf.splash.on || document.getElementById('kl-splash')) return;
     var d = document.createElement('div'); d.id = 'kl-splash'; d.className = 'kl-splash';
     d.innerHTML = '<div class="kl-splash-box">' + sceneSvg() + '<div class="kl-splash-title">' + logoSvg(42) + '<span>אברך</span></div>' +
-      '<div class="kl-splash-sub">בואו חשבון · שמירת סדרים · טיימר · כוללים</div><div class="kl-splash-skip">לחיצה לדילוג</div></div>';
+      '<div class="kl-splash-sub">בואו חשבון · שמירת סדרים · טיימר · מסגרות</div><div class="kl-splash-skip">לחיצה לדילוג</div></div>';
     document.body.appendChild(d);
     var close = function () { d.classList.add('is-out'); setTimeout(function () { d.remove(); }, 450); };
     d.addEventListener('click', close);
@@ -826,7 +818,7 @@ var KL = (function () {
     }
     return h;
   }
-  var CHANGELOG_HTML = '<h4>0.0.5 — י״ח טבת תשפ״ז</h4><ul><li>מחבר: חד בדרא, על בסיס ״שמירת סדרים״.</li><li>בואו חשבון: בורר תאריך והערה לכל יום; ״📝״ מלוח שמירת הסדרים.</li><li>ציור חדש: אברך ליד סטנדר עם הספר הזהוב של אוצריא.</li><li>תפריט צד במסך רחב.</li><li>דיווח — דרך GitHub בלבד עד שהתוסף בחנות.</li></ul><h4>0.0.4 — י״ח טבת תשפ״ז</h4><ul><li>עמוד ״מסגרות״: לכל מסגרת פרטים, מקום ישיבה, סדרים, כללי תשלום ומבחנים, חישוב חודשי וסיכום כולל.</li></ul><h4>0.0.3 — י״ח טבת תשפ״ז</h4><ul><li>שם חדש: ״אברך״.</li><li>הסרגל העליון מסודר, בלי קו שחוצה את הלשוניות.</li><li>הסמל הרשמי של אוצריא.</li><li>הבחירה מה להציג — בעמוד שמירת סדרים.</li></ul><h4>0.0.2 — י״ז טבת תשפ״ז</h4><ul><li>שם חדש: ״כולל״; עמוד ראשי ״בואו חשבון״ — מעקב סדר היום ברבעי/חצאי שעה, צבע לכל קטגוריה, מילוי אוטומטי מהסדרים, סתירות והצעות, גרף שבועי.</li>' +
+  var CHANGELOG_HTML = '<h4>0.0.6 — י״ח טבת תשפ״ז</h4><ul><li>מסך הפתיחה — הציור החדש של האברך עם כובע וחליפה ליד הסטנדר.</li></ul><h4>0.0.5 — י״ח טבת תשפ״ז</h4><ul><li>מחבר: חד בדרא, על בסיס ״שמירת סדרים״.</li><li>בואו חשבון: בורר תאריך והערה לכל יום; ״📝״ מלוח שמירת הסדרים.</li><li>ציור חדש: אברך ליד סטנדר עם הספר הזהוב של אוצריא.</li><li>תפריט צד במסך רחב.</li><li>דיווח — דרך GitHub בלבד עד שהתוסף בחנות.</li></ul><h4>0.0.4 — י״ח טבת תשפ״ז</h4><ul><li>עמוד ״מסגרות״: לכל מסגרת פרטים, מקום ישיבה, סדרים, כללי תשלום ומבחנים, חישוב חודשי וסיכום כולל.</li></ul><h4>0.0.3 — י״ח טבת תשפ״ז</h4><ul><li>שם חדש: ״אברך״.</li><li>הסרגל העליון מסודר, בלי קו שחוצה את הלשוניות.</li><li>הסמל הרשמי של אוצריא.</li><li>הבחירה מה להציג — בעמוד שמירת סדרים.</li></ul><h4>0.0.2 — י״ז טבת תשפ״ז</h4><ul><li>שם חדש: ״כולל״; עמוד ראשי ״בואו חשבון״ — מעקב סדר היום ברבעי/חצאי שעה, צבע לכל קטגוריה, מילוי אוטומטי מהסדרים, סתירות והצעות, גרף שבועי.</li>' +
     '<li>סדרים גמישים (טווח שעות + מינימום/מקסימום, או כמות בלבד, בלי איחורים).</li><li>משימות לימוד ליום/לסדר, חומר לסיכום עם קישור לקובץ או לספר.</li>' +
     '<li>כוללים, פרטים אישיים ודף ״היכן אני לומד״ לתלייה בבית.</li><li>טיימר מהיר בסרגל של אוצריא ובתוסף: התחלה, השהיה, המשך, עצירה, ״נכנסתי לסדר״.</li>' +
     '<li>סימונים לכל סדר (תענ״ד), מוסר בוקר/ערב; איחורים כבויים כברירת מחדל; מה יופיע בסיכום — לכל סדר לחוד.</li>' +

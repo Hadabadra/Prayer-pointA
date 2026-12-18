@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "com.otzaria.kollel-tracker",
   "name": "אברך",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "בואו חשבון: מעקב סדר היום, שמירת סדרים, טיימר לימוד, סדרים גמישים, כוללים ודף חירום. על בסיס ״שמירת סדרים״ של יעקבישראל.",
   "author": "Hadabadra",
   "entrypoint": "index.html",
