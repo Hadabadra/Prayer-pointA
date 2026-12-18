@@ -65,3 +65,6 @@
 .sdx-scrim { display: flex; }
 
 @media print { .sdx-topbar, #sdx-strip, .sdx-mark:not(.is-on) { display: none !important; } }
+
+/* אברך 0.0.3: שורת הבחירה בתוך עמוד שמירת הסדרים */
+.sdx-pagebar { margin: 0 0 .6em; justify-content: flex-start; }
