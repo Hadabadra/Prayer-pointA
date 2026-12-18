@@ -172,3 +172,7 @@ body.kl-nolate .chip.s-absent { border-color: var(--color-outline); color: var(-
 #kl-tbar { flex: none; }
 #view-tabs { flex-wrap: wrap; }
 #view-tabs .tab, .kl-qbtn, .sdx-chip { white-space: nowrap; }
+
+/* 0.0.4 (#114): מסגרות — חישוב חודשי וסיכום כולל */
+.kl-fcalc { margin: .8em 0 .3em; font-size: 1em; color: var(--color-kl-gold, var(--color-primary)); }
+.kl-ftotal { border-inline-start-width: 5px; }

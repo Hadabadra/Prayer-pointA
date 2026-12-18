@@ -19,7 +19,7 @@
 'use strict';
 
 var KL = (function () {
-  var VERSION = '0.0.3';
+  var VERSION = '0.0.4';
   var REL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/';
   var PLUGIN_URL = REL + 'kollel.otzplugin';
   var STANDALONE_URL = REL + 'kollel-standalone.html';
@@ -474,31 +474,89 @@ var KL = (function () {
   }
 
   // ------------------------------------------------------------ kollelim
+  // 0.0.4 (#114): ״מסגרות״ — כל כולל / חבורה / סדר ג׳ / שישי־שבת כמסגרת: פרטים, מקום ישיבה, הסדרים השייכים לה,
+  // כללי תשלום ומבחנים — וחישוב חודשי לכל מסגרת לחוד ולכולן יחד.
+  async function frameCalc(k, key) {
+    var keys = await monthKeys(key), today = Hebcal.todayKey(), r = { mins: 0, full: 0, late: 0, abs: 0, days: 0, flex: 0 };
+    try { await Model.loadRange(keys); } catch (x) {}
+    var sed = k.sedarim || [], fl = k.flex || [];
+    for (var i = 0; i < keys.length; i++) {
+      var d = keys[i]; if (d > today) continue;
+      if (fl.length) { try { await loadM('k:fx:', d.slice(0, 7)); } catch (x) {} }
+      var any = false;
+      (Model.sederIdsOn(d) || []).forEach(function (id) {
+        if (sed.indexOf(String(id)) < 0) return;
+        var rec = Model.sederRecord(d, id); if (!rec) return;
+        if (rec.absent) { r.abs++; return; }
+        if (!rec.events || !rec.events.length) return;
+        try {
+          var ev = Calc.evaluate(Model.defFor(id, d), rec, d === today ? nowMin() : 1440);
+          r.mins += ev.studyMinutes || 0; any = true;
+          if (ev.isLate) r.late++; else if (!ev.earlyLeaveMinutes && !ev.outsideMinutes) r.full++;
+        } catch (x) {}
+      });
+      var fx = (store['k:fx:' + d.slice(0, 7)] || {})[d] || {};
+      fl.forEach(function (fid) { var m = flexOf(fx[fid]); if (m) { r.flex += m; any = true; } });
+      if (any) r.days++;
+    }
+    var ym = key.slice(0, 7), tests = +((k.tests || {})[ym]) || 0, hrs = (r.mins + r.flex) / 60;
+    r.tests = tests;
+    r.money = (+k.base || 0) + hrs * (+k.perHour || 0) + r.full * (+k.perSeder || 0) - r.late * (+k.lateFine || 0) - r.abs * (+k.absentFine || 0) + tests * (+k.testPay || 0);
+    return r;
+  }
+  function calcRows(r, k) {
+    function row(a, b) { return '<dt>' + a + '</dt><dd class="ltr">' + b + '</dd>'; }
+    return row('זמן לימוד בסדרים', fmt(r.mins)) + (r.flex ? row('סדרים גמישים', fmt(r.flex)) : '') + row('סך הכול', '<b>' + fmt(r.mins + r.flex) + '</b>') +
+      row('ימי לימוד', r.days) + row('סדרים מלאים', r.full) + row('איחורים', r.late) + row('חיסורים', r.abs) + row('מבחנים', r.tests) +
+      ((k ? (k.base || k.perHour || k.perSeder || k.testPay || k.lateFine || k.absentFine) : r.money) ? row('<b>תשלום משוער</b>', '<b>' + Math.round(r.money) + ' ₪</b>') : '');
+  }
   async function renderKollelim(view) {
-    var list = (await sget('k:kollelim')) || [];
-    var h = '<div class="kl-page"><h2 class="sdx-h">🏛 כוללים</h2><p class="muted">פרטי הכוללים שבהם אתם לומדים, או שאתם מכירים. נשמר אצלכם. ״שיתוף לעדכון בגרסה הבאה״ שולח את הפרטים (בלי פרטים אישיים שלכם) כדי שיוכנסו לרשימה משותפת — שיעזור למי שמחפש כולל, או רוצה לשאול שאלה בכולל שלומד עכשיו את אותה סוגיא.</p>';
-    list.forEach(function (k, i) {
-      h += '<div class="card kl-kollel"><h3 class="card-title">' + esc(k.name || 'כולל') + '</h3><dl class="kv">' +
-        kv('מסגרת', k.frame) + kv('ראש הכולל', k.head) + kv('מיקום', [k.city, k.street, k.shul].filter(Boolean).join(', ')) + kv('תשלום', k.pay) +
-        kv('שעות', k.hours) + kv('יצירת קשר', k.contact) + kv('לומדים עכשיו', k.now) + kv('סדר קבוע', k.fixed) + kv('התכנון הבא', k.next) + '</dl>' +
+    var list = (await sget('k:kollelim')) || [], key = Hebcal.todayKey(), ym = key.slice(0, 7);
+    var kind = S().calendarKind || 'hebrew', mo = Hebcal.monthOf(kind, key), mlabel = Hebcal.monthLabel(kind, mo.year, mo.month);
+    var h = '<div class="kl-page"><h2 class="sdx-h">🏛 מסגרות</h2><p class="muted">כל מסגרת שבה אתם לומדים — כולל, חבורה, סדר ג׳, שישי־שבת. לכל מסגרת: הפרטים, מקום הישיבה, הסדרים השייכים לה, כללי התשלום והמבחנים — ומתחת חישוב לחודש ' + esc(mlabel) + '. הכול נשמר אצלכם בלבד; החישוב הערכה, המסגרת קובעת.</p>';
+    var tot = { mins: 0, flex: 0, full: 0, late: 0, abs: 0, days: 0, tests: 0, money: 0 }, cards = '';
+    for (var i = 0; i < list.length; i++) {
+      var k = list[i], r = await frameCalc(k, key);
+      Object.keys(tot).forEach(function (x) { tot[x] += r[x] || 0; });
+      var sedN = (k.sedarim || []).map(sederLabel).concat((k.flex || []).map(flexName));
+      cards += '<div class="card kl-kollel"><h3 class="card-title">' + esc(k.name || 'מסגרת') + '</h3><dl class="kv">' +
+        kv('סוג המסגרת', k.frame) + kv('ראש המסגרת', k.head) + kv('מיקום', [k.city, k.street, k.shul].filter(Boolean).join(', ')) + kv('מקום ישיבה', k.seat) +
+        kv('הסדרים במסגרת', sedN.join(' · ')) + kv('שעות', k.hours) + kv('תשלום (תנאים)', k.pay) + kv('יצירת קשר', k.contact) +
+        kv('לומדים עכשיו', k.now) + kv('סדר קבוע', k.fixed) + kv('התכנון הבא', k.next) + kv('הערות', k.notes) + '</dl>' +
+        '<h4 class="kl-fcalc">חישוב — ' + esc(mlabel) + '</h4><dl class="kv">' + calcRows(r, k) + '</dl>' +
+        '<div class="field-row"><label>מבחנים החודש</label><input type="number" min="0" max="99" class="kl-hm" data-ktests="' + i + '" value="' + (((k.tests || {})[ym]) || 0) + '"></div>' +
         '<div class="field-row"><button type="button" class="btn is-small" data-kkol="edit:' + i + '">עריכה</button><button type="button" class="btn is-small" data-kkol="share:' + i + '">שיתוף לעדכון בגרסה הבאה</button>' +
         '<button type="button" class="btn is-small is-danger" data-kkol="del:' + i + '">מחיקה</button></div></div>';
-    });
-    h += '<button type="button" class="btn is-primary" data-kkol="new:-1">+ הוספת כולל</button>' + footer() + '</div>';
+    }
+    if (list.length > 1) h += '<div class="card kl-ftotal"><h3 class="card-title">סיכום כולל — כל המסגרות, ' + esc(mlabel) + '</h3><dl class="kv">' + calcRows(tot, null) + '</dl></div>';
+    if (!list.length) h += '<p class="hint">עדיין אין מסגרות. הוסיפו את הכולל או החבורה שלכם.</p>';
+    h += cards + '<button type="button" class="btn is-primary" data-kkol="new:-1">+ הוספת מסגרת</button>' + footer() + '</div>';
     view.innerHTML = h;
   }
   function kv(a, b) { return b ? '<dt>' + esc(a) + '</dt><dd>' + esc(b) + '</dd>' : ''; }
-  var KFIELDS = [['name', 'שם הכולל'], ['frame', 'מסגרת (יום שלם, חצי יום, סדר ג׳, שישי, שבת, מוצ״ש, ערב שבת…)'], ['head', 'ראש הכולל'], ['city', 'עיר'], ['street', 'שכונה / רחוב'], ['shul', 'בית הכנסת / בית המדרש'],
-    ['pay', 'תשלום (מלגה, תנאים)'], ['hours', 'שעות'], ['contact', 'יצירת קשר עם ההנהלה'], ['now', 'מה לומדים עכשיו (מסכת, סוגיא)'], ['fixed', 'יש סדר קבוע? מה?'], ['next', 'התכנון הבא']];
+  var KFIELDS = [['name', 'שם המסגרת (כולל, חבורה…)'], ['frame', 'סוג (יום שלם, חצי יום, סדר ג׳, שישי, שבת, מוצ״ש, ערב שבת…)'], ['head', 'ראש המסגרת'], ['city', 'עיר'], ['street', 'שכונה / רחוב'], ['shul', 'בית הכנסת / בית המדרש'], ['seat', 'מקום ישיבה (שולחן, מקום)'],
+    ['pay', 'תשלום (מלגה, תנאים)'], ['hours', 'שעות'], ['contact', 'יצירת קשר עם ההנהלה'], ['now', 'מה לומדים עכשיו (מסכת, סוגיא)'], ['fixed', 'יש סדר קבוע? מה?'], ['next', 'התכנון הבא'], ['notes', 'הערות']];
+  var KNUM = [['base', 'מלגת בסיס לחודש (₪)'], ['perHour', 'לשעת לימוד (₪)'], ['perSeder', 'לסדר מלא (₪)'], ['lateFine', 'קנס איחור (₪)'], ['absentFine', 'קנס חיסור (₪)'], ['testPay', 'למבחן (₪)']];
   async function kollelAction(act, i) {
     var list = (await sget('k:kollelim')) || [];
     if (act === 'del') { list.splice(i, 1); await sset('k:kollelim', list); return renderX('kollelim'); }
     if (act === 'share') return shareKollel(list[i]);
     var k = act === 'edit' ? list[i] : {};
-    dialog(act === 'edit' ? 'עריכת כולל' : 'כולל חדש', KFIELDS.map(function (f) {
+    var sids = []; try { sids = Model.sederIds() || []; } catch (x) {}
+    dialog(act === 'edit' ? 'עריכת מסגרת' : 'מסגרת חדשה', KFIELDS.map(function (f) {
       return '<div class="field-row kl-fr"><label>' + esc(f[1]) + '</label><input type="text" data-kf="' + f[0] + '" value="' + esc(k[f[0]] || '') + '" maxlength="200"></div>';
-    }).join(''), [['ביטול', null], ['שמירה', 'ok']], null, async function (box) {
+    }).join('') +
+      '<div class="field-row kl-fr"><label>הסדרים השייכים למסגרת</label><span class="kl-days">' +
+      sids.map(function (id) { return '<label><input type="checkbox" data-kfs="' + esc(id) + '"' + ((k.sedarim || []).indexOf(String(id)) >= 0 ? ' checked' : '') + '>' + esc(sederLabel(id)) + '</label>'; }).join('') +
+      conf.flex.map(function (f) { return '<label><input type="checkbox" data-kff="' + esc(f.id) + '"' + ((k.flex || []).indexOf(f.id) >= 0 ? ' checked' : '') + '>' + esc(f.name) + '</label>'; }).join('') + '</span></div>' +
+      '<h4>כללי תשלום (לחישוב — לא חובה)</h4>' + KNUM.map(function (f) {
+        return '<div class="field-row kl-fr"><label>' + esc(f[1]) + '</label><input type="number" min="0" step="any" data-kn="' + f[0] + '" value="' + esc(k[f[0]] || '') + '"></div>';
+      }).join(''), [['ביטול', null], ['שמירה', 'ok']], null, async function (box) {
       var o = {}; KFIELDS.forEach(function (f) { o[f[0]] = box.querySelector('[data-kf="' + f[0] + '"]').value.trim(); });
+      KNUM.forEach(function (f) { var v = parseFloat(box.querySelector('[data-kn="' + f[0] + '"]').value); if (v) o[f[0]] = v; });
+      o.sedarim = [].map.call(box.querySelectorAll('[data-kfs]:checked'), function (c) { return c.dataset.kfs; });
+      o.flex = [].map.call(box.querySelectorAll('[data-kff]:checked'), function (c) { return c.dataset.kff; });
+      o.tests = k.tests || {};
       if (!o.name) { toast('נא למלא שם', 'error'); return false; }
       if (act === 'edit') list[i] = o; else list.push(o);
       await sset('k:kollelim', list); renderX('kollelim');
@@ -763,7 +821,7 @@ var KL = (function () {
     }
     return h;
   }
-  var CHANGELOG_HTML = '<h4>0.0.3 — י״ח טבת תשפ״ז</h4><ul><li>שם חדש: ״אברך״.</li><li>הסרגל העליון מסודר, בלי קו שחוצה את הלשוניות.</li><li>הסמל הרשמי של אוצריא.</li><li>הבחירה מה להציג — בעמוד שמירת סדרים.</li></ul><h4>0.0.2 — י״ז טבת תשפ״ז</h4><ul><li>שם חדש: ״כולל״; עמוד ראשי ״בואו חשבון״ — מעקב סדר היום ברבעי/חצאי שעה, צבע לכל קטגוריה, מילוי אוטומטי מהסדרים, סתירות והצעות, גרף שבועי.</li>' +
+  var CHANGELOG_HTML = '<h4>0.0.4 — י״ח טבת תשפ״ז</h4><ul><li>עמוד ״מסגרות״: לכל מסגרת פרטים, מקום ישיבה, סדרים, כללי תשלום ומבחנים, חישוב חודשי וסיכום כולל.</li></ul><h4>0.0.3 — י״ח טבת תשפ״ז</h4><ul><li>שם חדש: ״אברך״.</li><li>הסרגל העליון מסודר, בלי קו שחוצה את הלשוניות.</li><li>הסמל הרשמי של אוצריא.</li><li>הבחירה מה להציג — בעמוד שמירת סדרים.</li></ul><h4>0.0.2 — י״ז טבת תשפ״ז</h4><ul><li>שם חדש: ״כולל״; עמוד ראשי ״בואו חשבון״ — מעקב סדר היום ברבעי/חצאי שעה, צבע לכל קטגוריה, מילוי אוטומטי מהסדרים, סתירות והצעות, גרף שבועי.</li>' +
     '<li>סדרים גמישים (טווח שעות + מינימום/מקסימום, או כמות בלבד, בלי איחורים).</li><li>משימות לימוד ליום/לסדר, חומר לסיכום עם קישור לקובץ או לספר.</li>' +
     '<li>כוללים, פרטים אישיים ודף ״היכן אני לומד״ לתלייה בבית.</li><li>טיימר מהיר בסרגל של אוצריא ובתוסף: התחלה, השהיה, המשך, עצירה, ״נכנסתי לסדר״.</li>' +
     '<li>סימונים לכל סדר (תענ״ד), מוסר בוקר/ערב; איחורים כבויים כברירת מחדל; מה יופיע בסיכום — לכל סדר לחוד.</li>' +
@@ -1002,7 +1060,7 @@ var KL = (function () {
   }
 
   // ------------------------------------------------------------------ views
-  var KTABS = [['hesbon', 'בואו חשבון'], ['kollelim', 'כוללים'], ['me', 'פרטים אישיים'], ['settings', 'הגדרות']];
+  var KTABS = [['hesbon', 'בואו חשבון'], ['kollelim', 'מסגרות'], ['me', 'פרטים אישיים'], ['settings', 'הגדרות']];
   function renderTabs() {
     var nav = document.getElementById('view-tabs'); if (!nav) return;
     var first = nav.firstElementChild;
@@ -1011,7 +1069,7 @@ var KL = (function () {
     var month = nav.querySelector('[data-view="month"]'); if (month) month.textContent = 'שמירת סדרים';
     var sset_ = nav.querySelector('[data-view="settings"]'); if (sset_) { sset_.textContent = 'הגדרות סדרים'; sset_.classList.remove('kl-hide-tab'); }
     ['kollelim', 'me'].forEach(function (t) {
-      if (!nav.querySelector('[data-view="k-' + t + '"]')) { var x = document.createElement('button'); x.type = 'button'; x.className = 'tab kl-more'; x.setAttribute('data-view', 'k-' + t); x.textContent = t === 'me' ? 'פרטים אישיים' : 'כוללים'; nav.appendChild(x); }
+      if (!nav.querySelector('[data-view="k-' + t + '"]')) { var x = document.createElement('button'); x.type = 'button'; x.className = 'tab kl-more'; x.setAttribute('data-view', 'k-' + t); x.textContent = t === 'me' ? 'פרטים אישיים' : 'מסגרות'; nav.appendChild(x); }
     });
     if (!nav.querySelector('[data-view="k-settings"]')) { var s2 = document.createElement('button'); s2.type = 'button'; s2.className = 'tab'; s2.setAttribute('data-view', 'k-settings'); s2.textContent = 'הגדרות'; nav.appendChild(s2); }
     var view = document.getElementById('kl-view');
@@ -1158,6 +1216,10 @@ var KL = (function () {
       if ((b = t.closest('[data-kcatdel]'))) { conf.cats.splice(+b.dataset.kcatdel, 1); await saveConf(); return renderX('settings'); }
     }, true);
     document.addEventListener('change', async function (e) {
+      if (e.target && e.target.dataset && e.target.dataset.ktests !== undefined) {   // 0.0.4 (#114): מבחנים החודש לכל מסגרת
+        var fl = (await sget('k:kollelim')) || [], fi = +e.target.dataset.ktests, ym0 = Hebcal.todayKey().slice(0, 7);
+        if (fl[fi]) { fl[fi].tests = fl[fi].tests || {}; fl[fi].tests[ym0] = Math.max(0, +e.target.value || 0); await sset('k:kollelim', fl); return renderX('kollelim'); }
+      }
       var t = e.target; if (!t || !t.dataset) return;
       if (t.dataset.kset) return saveSetInput(t);
       if (t.dataset.kcat) { var p = t.dataset.kcat.split(':'), c = conf.cats[+p[1]]; if (!c) return; c[p[0]] = t.type === 'checkbox' ? t.checked : t.value; return saveConf(); }
