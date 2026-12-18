@@ -1,4 +1,4 @@
-/* כולל 0.0.2 — js/kollel.js. צבעים מפורשים רק ב-:root (כמו style.css); בשאר — משתני העיצוב. */
+/* אברך (לשעבר כולל) — js/kollel.js. צבעים מפורשים רק ב-:root (כמו style.css); בשאר — משתני העיצוב. */
 :root {
   --color-kl-ink: #3E2F17;
   --color-kl-gold: #7A5C2E;
@@ -166,7 +166,9 @@ body.kl-nolate .chip.s-absent { border-color: var(--color-outline); color: var(-
 .kl-sheet-emerg h2 { margin: .1em 0; color: var(--color-kl-warn); }
 .kl-sheet-foot { margin-top: 1.2em; font-size: .8em; color: var(--color-on-surface-variant); text-align: center; }
 
-/* הסרגל העליון מתארך בכולל: שורה שנייה במקום לשבור מילים */
-.topbar { flex-wrap: wrap; row-gap: 6px; }
+/* 0.0.3: הסרגל העליון גדל לגובה התוכן — כשהלשוניות עוברות לשורה שנייה, הקו הזהוב נשאר מתחת לכול ולא חוצה אותן */
+.topbar { flex-wrap: wrap; row-gap: .4em; height: auto; min-height: 3.5em; padding-block: .4em; align-content: center; }
+#view-tabs .tab { padding: .3em .8em; }
+#kl-tbar { flex: none; }
 #view-tabs { flex-wrap: wrap; }
 #view-tabs .tab, .kl-qbtn, .sdx-chip { white-space: nowrap; }

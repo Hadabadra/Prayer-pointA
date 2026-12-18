@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "com.otzaria.kollel-tracker",
-  "name": "כולל",
-  "version": "0.0.2",
+  "name": "אברך",
+  "version": "0.0.3",
   "description": "בואו חשבון: מעקב סדר היום, שמירת סדרים, טיימר לימוד, סדרים גמישים, כוללים ודף חירום. על בסיס ״שמירת סדרים״ של יעקבישראל.",
   "author": "יעקבישראל",
   "entrypoint": "index.html",
@@ -40,7 +40,7 @@
   },
   "contributes": {
     "toolTab": {
-      "title": "כולל",
+      "title": "אברך",
       "order": 200,
       "defaultPinned": true,
       "iconName": "book_clock_24_regular"
@@ -73,7 +73,7 @@
       "toolbarItems": [
         {
           "id": "kl-timer",
-          "title": "כולל — טיימר לימוד (התחלה / השהיה)",
+          "title": "אברך — טיימר לימוד (התחלה / השהיה)",
           "icon": "timer_24_regular",
           "contexts": [
             "reader-text",
@@ -113,7 +113,7 @@
             },
             {
               "id": "kl-open",
-              "title": "פתיחת ״כולל״ — בואו חשבון",
+              "title": "פתיחת ״אברך״ — בואו חשבון",
               "icon": "open_24_regular"
             }
           ],

@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
-   שמירת סדרים — הרחבות (בסיס: יעקבישראל; מורחב בתוסף ״כולל״).
+   שמירת סדרים — הרחבות (בסיס: יעקבישראל; מורחב בתוסף ״אברך״).
 
    הכל בקובץ הזה, מעל הקוד המקורי ובלי לשנות את הלוגיקה שלו. app.js חושף ממשק
    קטן (window.SDA) ושואל את הקובץ הזה בכמה נקודות (טווח הימים, ציור החודש,
@@ -615,7 +615,7 @@ var SDX = (function () {
     var occ = occurrences(t, Hebcal.todayKey(), t.kind === 'once' ? 400 : 120), ok = 0;
     for (var i = 0; i < occ.length; i++) {
       var r = await Otzaria.call('publishedData.upsert', { type: 'calendar.event', scope: 'global', key: 'seder:test:' + t.id + ':' + occ[i],
-        payload: { title: '📝 ' + t.title, startsAt: isoAt(occ[i], t.time), source: 'כולל', importance: 'normal',
+        payload: { title: '📝 ' + t.title, startsAt: isoAt(occ[i], t.time), source: 'אברך', importance: 'normal',
           description: (t.material || []).map(function (m) { return '• ' + m.text; }).join('\n') } }).catch(function () { return null; });
       if (r && r.success !== false && !r.error) ok++;
     }
@@ -832,7 +832,7 @@ var SDX = (function () {
     if (msgs.length) {
       await sset('x:alerted', today);
       for (var i = 0; i < msgs.length; i++) {
-        try { await Otzaria.call('notifications.showInApp', { message: 'כולל: ' + msgs[i], type: 'info' }); } catch (e) { toast(msgs[i]); }
+        try { await Otzaria.call('notifications.showInApp', { message: 'אברך: ' + msgs[i], type: 'info' }); } catch (e) { toast(msgs[i]); }
       }
     }
     return msgs;
@@ -849,7 +849,7 @@ var SDX = (function () {
       if (s == null || e == null || now < s || now > e) continue;
       if (await Model.recordArrival(today, ids[i], hhmm(now))) {
         wrote = true;
-        try { await Otzaria.call('notifications.showInApp', { message: 'כולל: נרשמה הגעה אוטומטית ל' + (d.label || sederLabel(ids[i])) + ' ב־' + hhmm(now) + ' (אפשר לתקן בתוסף)', type: 'success' }); } catch (x) {}
+        try { await Otzaria.call('notifications.showInApp', { message: 'אברך: נרשמה הגעה אוטומטית ל' + (d.label || sederLabel(ids[i])) + ' ב־' + hhmm(now) + ' (אפשר לתקן בתוסף)', type: 'success' }); } catch (x) {}
       }
     }
     return wrote;
