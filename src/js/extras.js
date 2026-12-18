@@ -160,10 +160,11 @@ var SDX = (function () {
   function renderTopbar() {
     var slot = $('sdx-topbar');
     if (!slot) {
-      var bar = document.querySelector('.topbar'); if (!bar) return;
-      slot = document.createElement('div'); slot.id = 'sdx-topbar'; slot.className = 'sdx-topbar';
-      var spacer = bar.querySelector('.topbar-spacer');
-      bar.insertBefore(slot, spacer || null);
+      // אברך 0.0.3: הבחירה מה להציג (סדרים / הכל / טווח) — בעמוד שמירת הסדרים, לא בסרגל העליון
+      var page = document.getElementById('view-month'); if (!page) return;
+      slot = document.createElement('div'); slot.id = 'sdx-topbar'; slot.className = 'sdx-topbar sdx-pagebar';
+      var head = page.querySelector('.month-head');
+      page.insertBefore(slot, head || page.firstChild);
     }
     slot.innerHTML = topbarHtml();
     renderTabs();
