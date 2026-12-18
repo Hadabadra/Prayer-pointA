@@ -258,7 +258,7 @@ var SDX = (function () {
     if (v === 'settings') setTimeout(addSettingsEntry, 0);
     if (window.KL && KL.onView) KL.onView(v);
   }
-  function reSettings() { if (window.KL && current === 'k-settings') return KL.onView('k-settings'); return reSettings(); }
+  function reSettings() { if (window.KL && current === 'k-settings') return KL.onView('k-settings'); return renderX('settings'); }   // 0.0.3: תוקנה קריאה רקורסיבית
   function renderX(name) {
     var view = $('sdx-view'); if (!view) return;
     if (name === 'timer') return renderTimer(view);

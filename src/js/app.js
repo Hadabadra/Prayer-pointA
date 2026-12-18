@@ -2178,6 +2178,7 @@
     // Held edits are already in the fields, drawn there by shownVal(); the note
     // under a pair that reads backwards is written once the markup has landed.
     refreshHoursNotes();
+    if (window.KL && KL.injectFlex) KL.injectFlex();   // אברך 0.0.3: הסדרים הגמישים — כאן, בהגדרות הסדרים
   }
 
 

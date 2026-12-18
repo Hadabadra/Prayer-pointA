@@ -1009,7 +1009,7 @@ var KL = (function () {
     var b = nav.querySelector('[data-view="k-hesbon"]');
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'tab'; b.setAttribute('data-view', 'k-hesbon'); b.textContent = 'בואו חשבון'; nav.insertBefore(b, first); }
     var month = nav.querySelector('[data-view="month"]'); if (month) month.textContent = 'שמירת סדרים';
-    var sset_ = nav.querySelector('[data-view="settings"]'); if (sset_) { sset_.textContent = 'הגדרות סדרים'; sset_.classList.add('kl-hide-tab'); }
+    var sset_ = nav.querySelector('[data-view="settings"]'); if (sset_) { sset_.textContent = 'הגדרות סדרים'; sset_.classList.remove('kl-hide-tab'); }
     ['kollelim', 'me'].forEach(function (t) {
       if (!nav.querySelector('[data-view="k-' + t + '"]')) { var x = document.createElement('button'); x.type = 'button'; x.className = 'tab kl-more'; x.setAttribute('data-view', 'k-' + t); x.textContent = t === 'me' ? 'פרטים אישיים' : 'כוללים'; nav.appendChild(x); }
     });
@@ -1022,6 +1022,15 @@ var KL = (function () {
     document.title = 'אברך';
   }
   var current = null;
+  // 0.0.3: הסדרים הגמישים מוצגים גם בעמוד ״הגדרות סדרים״ (שמירת סדרים), ומתעדכנים מיד בהוספה ובמחיקה
+  async function injectFlex() {
+    var body = document.getElementById('settings-body'); if (!body) return;
+    var old = document.getElementById('kl-flex-in-settings'); if (old) old.remove();
+    var d = document.createElement('div'); d.id = 'kl-flex-in-settings';
+    d.innerHTML = '<h3 class="card-title">סדרים גמישים</h3>' + await settingsPage('flex');
+    body.appendChild(d);
+  }
+  function reFlex() { return document.getElementById('kl-flex-in-settings') && current === 'settings' ? injectFlex() : renderX('settings'); }
   function onView(v) {
     current = v;
     var view = document.getElementById('kl-view'); if (!view) return;
@@ -1110,9 +1119,9 @@ var KL = (function () {
         var kind = b.dataset.kflexnew;
         conf.flex.push(kind === 'g' ? { id: uid(), name: 'סדר ג׳', from: '19:00', to: '02:00', min: 105, max: 0, days: [0, 1, 2, 3, 4], mode: 'times' } :
           kind === 'fs' ? { id: uid(), name: 'שישי־שבת', from: '', to: '', min: 0, max: 300, days: [5, 6], mode: 'amount' } : { id: uid(), name: 'סדר גמיש', from: '', to: '', min: 0, max: 0, days: null, mode: 'times' });
-        await saveConf(); return renderX('settings');
+        await saveConf(); return reFlex();
       }
-      if ((b = t.closest('[data-kflexrm]'))) { conf.flex.splice(+b.dataset.kflexrm, 1); await saveConf(); return renderX('settings'); }
+      if ((b = t.closest('[data-kflexrm]'))) { conf.flex.splice(+b.dataset.kflexrm, 1); await saveConf(); return reFlex(); }
       if (t.closest('[data-kflexsave]')) {
         conf.flex.forEach(function (f, i) {
           function g(n) { var el = document.querySelector('[data-kflex="' + n + ':' + i + '"]'); return el ? el.value : ''; }
@@ -1204,7 +1213,7 @@ var KL = (function () {
     bgAlerts().catch(function () {});
   }
 
-  return { VERSION: VERSION, boot: boot, bgBoot: bgBoot, onView: onView, renderTabs: renderTabs, catOn: catOn, fileLabel: fileLabel, toolbar: toolbar,
+  return { VERSION: VERSION, injectFlex: injectFlex, boot: boot, bgBoot: bgBoot, onView: onView, renderTabs: renderTabs, catOn: catOn, fileLabel: fileLabel, toolbar: toolbar,
     timerOp: timerOp, renderQuick: renderQuick, flexMinutes: flexMinutes, loadDays: loadDays, afterMonth: afterMonth, conf: function () { return conf; },
     loadConf: loadConf, STANDALONE_URL: STANDALONE_URL, PLUGIN_URL: PLUGIN_URL, logoSvg: logoSvg, footer: footer, elapsed: elapsed, timerRun: timerRun };
 })();
