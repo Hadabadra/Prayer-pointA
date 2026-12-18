@@ -191,3 +191,4 @@ body.kl-nolate .chip.s-absent { border-color: var(--color-outline); color: var(-
   .app-content { margin-inline-start: 11.5em; }
   .topbar { flex-wrap: nowrap; min-height: 3.6em; height: 3.6em; }
 }
+.kl-addopt { display: block; padding: .5em .6em; margin: .3em 0; border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); cursor: pointer; }

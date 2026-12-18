@@ -19,7 +19,7 @@
 'use strict';
 
 var KL = (function () {
-  var VERSION = '0.0.6';
+  var VERSION = '0.0.7';
   var REL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/';
   var PLUGIN_URL = REL + 'kollel.otzplugin';
   var STANDALONE_URL = REL + 'kollel-standalone.html';
@@ -818,7 +818,7 @@ var KL = (function () {
     }
     return h;
   }
-  var CHANGELOG_HTML = '<h4>0.0.6 — י״ח טבת תשפ״ז</h4><ul><li>מסך הפתיחה — הציור החדש של האברך עם כובע וחליפה ליד הסטנדר.</li></ul><h4>0.0.5 — י״ח טבת תשפ״ז</h4><ul><li>מחבר: חד בדרא, על בסיס ״שמירת סדרים״.</li><li>בואו חשבון: בורר תאריך והערה לכל יום; ״📝״ מלוח שמירת הסדרים.</li><li>ציור חדש: אברך ליד סטנדר עם הספר הזהוב של אוצריא.</li><li>תפריט צד במסך רחב.</li><li>דיווח — דרך GitHub בלבד עד שהתוסף בחנות.</li></ul><h4>0.0.4 — י״ח טבת תשפ״ז</h4><ul><li>עמוד ״מסגרות״: לכל מסגרת פרטים, מקום ישיבה, סדרים, כללי תשלום ומבחנים, חישוב חודשי וסיכום כולל.</li></ul><h4>0.0.3 — י״ח טבת תשפ״ז</h4><ul><li>שם חדש: ״אברך״.</li><li>הסרגל העליון מסודר, בלי קו שחוצה את הלשוניות.</li><li>הסמל הרשמי של אוצריא.</li><li>הבחירה מה להציג — בעמוד שמירת סדרים.</li></ul><h4>0.0.2 — י״ז טבת תשפ״ז</h4><ul><li>שם חדש: ״כולל״; עמוד ראשי ״בואו חשבון״ — מעקב סדר היום ברבעי/חצאי שעה, צבע לכל קטגוריה, מילוי אוטומטי מהסדרים, סתירות והצעות, גרף שבועי.</li>' +
+  var CHANGELOG_HTML = '<h4>0.0.7 — י״ח טבת תשפ״ז</h4><ul><li>״הוספת סדר״ — בחירה בין סדר עם שעות קבועות לסדר גמיש.</li></ul><h4>0.0.6 — י״ח טבת תשפ״ז</h4><ul><li>מסך הפתיחה — הציור החדש של האברך עם כובע וחליפה ליד הסטנדר.</li></ul><h4>0.0.5 — י״ח טבת תשפ״ז</h4><ul><li>מחבר: חד בדרא, על בסיס ״שמירת סדרים״.</li><li>בואו חשבון: בורר תאריך והערה לכל יום; ״📝״ מלוח שמירת הסדרים.</li><li>ציור חדש: אברך ליד סטנדר עם הספר הזהוב של אוצריא.</li><li>תפריט צד במסך רחב.</li><li>דיווח — דרך GitHub בלבד עד שהתוסף בחנות.</li></ul><h4>0.0.4 — י״ח טבת תשפ״ז</h4><ul><li>עמוד ״מסגרות״: לכל מסגרת פרטים, מקום ישיבה, סדרים, כללי תשלום ומבחנים, חישוב חודשי וסיכום כולל.</li></ul><h4>0.0.3 — י״ח טבת תשפ״ז</h4><ul><li>שם חדש: ״אברך״.</li><li>הסרגל העליון מסודר, בלי קו שחוצה את הלשוניות.</li><li>הסמל הרשמי של אוצריא.</li><li>הבחירה מה להציג — בעמוד שמירת סדרים.</li></ul><h4>0.0.2 — י״ז טבת תשפ״ז</h4><ul><li>שם חדש: ״כולל״; עמוד ראשי ״בואו חשבון״ — מעקב סדר היום ברבעי/חצאי שעה, צבע לכל קטגוריה, מילוי אוטומטי מהסדרים, סתירות והצעות, גרף שבועי.</li>' +
     '<li>סדרים גמישים (טווח שעות + מינימום/מקסימום, או כמות בלבד, בלי איחורים).</li><li>משימות לימוד ליום/לסדר, חומר לסיכום עם קישור לקובץ או לספר.</li>' +
     '<li>כוללים, פרטים אישיים ודף ״היכן אני לומד״ לתלייה בבית.</li><li>טיימר מהיר בסרגל של אוצריא ובתוסף: התחלה, השהיה, המשך, עצירה, ״נכנסתי לסדר״.</li>' +
     '<li>סימונים לכל סדר (תענ״ד), מוסר בוקר/ערב; איחורים כבויים כברירת מחדל; מה יופיע בסיכום — לכל סדר לחוד.</li>' +
@@ -1089,6 +1089,23 @@ var KL = (function () {
   document.addEventListener('click', function (e) {   // 0.0.5: מלוח שמירת הסדרים — ״📝״ ליום → בואו חשבון של אותו יום
     var b = e.target && e.target.closest && e.target.closest('[data-khday]'); if (!b) return;
     e.preventDefault(); e.stopPropagation(); hDay = b.dataset.khday; SDA.setView('k-hesbon');
+  }, true);
+  // 0.0.7: ״הוספת סדר״ — בחירה בין סדר עם שעות קבועות לסדר גמיש
+  var addSederOk = false;
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('#add-seder'); if (!b) return;
+    if (addSederOk) { addSederOk = false; return; }
+    e.preventDefault(); e.stopPropagation();
+    var opt = function (v, t, d, on) { return '<label class="kl-addopt"><input type="radio" name="kladd" value="' + v + '"' + (on ? ' checked' : '') + '> <b>' + t + '</b><br><span class="muted">' + d + '</span></label>'; };
+    dialog('הוספת סדר', opt('hours', 'סדר עם שעות קבועות', 'שעת התחלה וסיום — נכנס ללוח שמירת הסדרים, עם איחורים ויציאות.', true) +
+      opt('g', 'סדר ג׳ גמיש', 'בערב, בלי שעה קבועה (<span class="ltr">19:00–02:00</span>, לפחות <span class="ltr">1:45</span>).') + opt('fs', 'שישי־שבת גמיש', 'עד 5 שעות.') + opt('', 'סדר גמיש אחר', 'שם ומשך לבחירתכם — נספר לפי הזמן שמסמנים.'),
+      [['ביטול', null], ['המשך', 'ok']], null, function (box) {
+        var c = box.querySelector('input[name="kladd"]:checked'), v = c ? c.value : 'hours';
+        setTimeout(function () {
+          if (v === 'hours') { addSederOk = true; var ab = document.getElementById('add-seder'); if (ab) ab.click(); return; }
+          var t = document.createElement('button'); t.type = 'button'; t.hidden = true; t.setAttribute('data-kflexnew', v); document.body.appendChild(t); t.click(); t.remove();
+        }, 0);
+      });
   }, true);
   function onView(v) {
     current = v;
