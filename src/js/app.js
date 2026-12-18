@@ -1278,7 +1278,7 @@
       var blank = isBlankOffDay(k);
       var cls = 'cal-cell' + (k === today ? ' is-today' : '') + (blank ? ' is-off' : '');
       html += '<div class="' + cls + '" data-day="' + esc(k) + '">' +
-        '<div class="cal-date"><span class="cal-date-main">' + esc(lbl.main) + '</span>' +
+        '<div class="cal-date"><button type="button" class="kl-hlink" data-khday="' + esc(k) + '" title="בואו חשבון ליום זה">📝</button><span class="cal-date-main">' + esc(lbl.main) + '</span>' +
         periodMark(k) +
         '<span class="cal-date-sub">' + esc(lbl.sub) + '</span></div>';
       if (blank) {
@@ -1446,7 +1446,7 @@
       var k = keys[i];
       var lbl = dayLabels(k);
       html += '<tr data-day="' + esc(k) + '"' + (k === today ? ' class="is-today"' : '') + '>' +
-        '<td>' + esc(lbl.main) + ' <span class="muted">' + esc(lbl.sub) + '</span></td>' +
+        '<td><button type="button" class="kl-hlink" data-khday="' + esc(k) + '" title="בואו חשבון ליום זה">📝</button>' + esc(lbl.main) + ' <span class="muted">' + esc(lbl.sub) + '</span></td>' +
         '<td>' + esc(DOW[Hebcal.weekday(k)]) + '</td>';
       if (isBlankOffDay(k)) {
         // The label sits in the first seder's column, centred there; the other
