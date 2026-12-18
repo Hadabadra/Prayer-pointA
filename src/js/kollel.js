@@ -19,7 +19,7 @@
 'use strict';
 
 var KL = (function () {
-  var VERSION = '0.0.2';
+  var VERSION = '0.0.3';
   var REL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/';
   var PLUGIN_URL = REL + 'kollel.otzplugin';
   var STANDALONE_URL = REL + 'kollel-standalone.html';
@@ -506,13 +506,13 @@ var KL = (function () {
   }
   async function shareKollel(k) {
     if (!k) return;
-    var text = 'פרטי כולל לעדכון ברשימה המשותפת (תוסף כולל ' + VERSION + '):\n' + KFIELDS.map(function (f) { return f[1].replace(/ \(.*$/, '') + ': ' + (k[f[0]] || ''); }).join('\n');
+    var text = 'פרטי כולל לעדכון ברשימה המשותפת (תוסף אברך ' + VERSION + '):\n' + KFIELDS.map(function (f) { return f[1].replace(/ \(.*$/, '') + ': ' + (k[f[0]] || ''); }).join('\n');
     var sent = false;
     if (!window.SD_STANDALONE) {
       try { var r = await Otzaria.call('feedback.report', { details: text, reportType: 'suggestion' }); var v = unwrap(r); sent = v === 'sent' || v === 'queued'; } catch (e) {}
     }
     if (sent) { toast('נשלח — תודה!', 'success'); return; }
-    openUrl(REPO + '/issues/new?title=' + encodeURIComponent('כולל — פרטי כולל: ' + (k.name || '')) + '&body=' + encodeURIComponent(text + '\n\n(נא לא לכתוב כאן פרטים אישיים — הדף ציבורי)'));
+    openUrl(REPO + '/issues/new?title=' + encodeURIComponent('אברך — פרטי כולל: ' + (k.name || '')) + '&body=' + encodeURIComponent(text + '\n\n(נא לא לכתוב כאן פרטים אישיים — הדף ציבורי)'));
   }
 
   // ------------------------------------------------------------ me / emergency
@@ -545,7 +545,7 @@ var KL = (function () {
       (rows.length ? '<h2>זמני הלימוד</h2><table class="kl-sheet-t"><thead><tr><th>סדר</th><th>שעות</th><th>ימים</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="ltr">' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') + '</tbody></table>' : '') +
       ((me.emerg1 || me.emerg2) ? '<div class="kl-sheet-emerg"><h2>בשעת חירום</h2>' + [me.emerg1, me.emerg2].filter(Boolean).map(function (x) { return '<div>☎ ' + esc(x) + '</div>'; }).join('') + '</div>' : '') +
       (me.note ? '<p>' + esc(me.note) + '</p>' : '') +
-      '<div class="kl-sheet-foot">הופק בתוסף ״כולל״ · ' + esc(dayName(Hebcal.todayKey())) + '</div></div>';
+      '<div class="kl-sheet-foot">הופק בתוסף ״אברך״ · ' + esc(dayName(Hebcal.todayKey())) + '</div></div>';
   }
   async function meAction(kind) {
     var me = (await sget('k:me')) || {};
@@ -612,7 +612,7 @@ var KL = (function () {
   function showSplash() {
     if (!conf.splash.on || document.getElementById('kl-splash')) return;
     var d = document.createElement('div'); d.id = 'kl-splash'; d.className = 'kl-splash';
-    d.innerHTML = '<div class="kl-splash-box">' + sceneSvg() + '<div class="kl-splash-title">' + logoSvg(42) + '<span>כולל</span></div>' +
+    d.innerHTML = '<div class="kl-splash-box">' + sceneSvg() + '<div class="kl-splash-title">' + logoSvg(42) + '<span>אברך</span></div>' +
       '<div class="kl-splash-sub">בואו חשבון · שמירת סדרים · טיימר · כוללים</div><div class="kl-splash-skip">לחיצה לדילוג</div></div>';
     document.body.appendChild(d);
     var close = function () { d.classList.add('is-out'); setTimeout(function () { d.remove(); }, 450); };
@@ -659,7 +659,7 @@ var KL = (function () {
   function getPath(p) { return p.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, conf); }
   function setPath(p, v) { var a = p.split('.'), o = conf; for (var i = 0; i < a.length - 1; i++) o = o[a[i]] = o[a[i]] || {}; o[a[a.length - 1]] = v; }
   async function renderSettings(view) {
-    var h = '<div class="kl-page kl-settings"><h2 class="sdx-h">⚙ הגדרות ״כולל״</h2><p class="muted">כל דבר כאן אפשר להפעיל או לבטל. מה שלא מופעל — לא מופיע במסך. ההגדרות של ״שמירת סדרים״ עצמה (שעות הסדרים, דרגות, ימים) בלשונית ״הגדרות סדרים״.</p><div class="kl-set"><nav class="kl-setnav">' +
+    var h = '<div class="kl-page kl-settings"><h2 class="sdx-h">⚙ הגדרות ״אברך״</h2><p class="muted">כל דבר כאן אפשר להפעיל או לבטל. מה שלא מופעל — לא מופיע במסך. ההגדרות של ״שמירת סדרים״ עצמה (שעות הסדרים, דרגות, ימים) בלשונית ״הגדרות סדרים״.</p><div class="kl-set"><nav class="kl-setnav">' +
       SETPAGES.map(function (p) { return '<button type="button" class="' + (p[0] === setPage ? 'is-on' : '') + '" data-kpage="' + p[0] + '">' + esc(p[1]) + '</button>'; }).join('') + '</nav><div class="kl-setbody">';
     h += await settingsPage(setPage);
     view.innerHTML = h + '</div></div>' + footer() + '</div>';
@@ -753,12 +753,12 @@ var KL = (function () {
         (c.backup.last ? '<p class="muted">גיבוי אחרון: ' + esc(c.backup.last) + '</p>' : '') + '</div>';
     } else if (p === 'report') {
       h += '<div class="card"><h3 class="card-title">דיווח על תקלה או בקשה</h3><p>דרך אוצריא (מגיע למפתח): <button type="button" class="btn is-small is-primary" data-kreport="1">שליחת דיווח</button></p>' +
-        '<p>מי שיכול — עדיף לכתוב ב-GitHub (שם רואים את התשובה): <button type="button" class="btn is-small" data-kurl="' + esc(REPO + '/issues/new?labels=kollel&title=' + encodeURIComponent('כולל: ')) + '">פתיחת פנייה ב-GitHub ↗</button><br><span class="muted">הדף ציבורי — לא לכתוב שם פרטים אישיים.</span></p></div>' +
+        '<p>מי שיכול — עדיף לכתוב ב-GitHub (שם רואים את התשובה): <button type="button" class="btn is-small" data-kurl="' + esc(REPO + '/issues/new?labels=kollel&title=' + encodeURIComponent('אברך: ')) + '">פתיחת פנייה ב-GitHub ↗</button><br><span class="muted">הדף ציבורי — לא לכתוב שם פרטים אישיים.</span></p></div>' +
         '<div class="card"><h3 class="card-title">שליחת הסיכום למייל</h3>' + inp('email.to', c.email.to, 'כתובת המייל שלי', 'email') +
         '<button type="button" class="btn is-small" data-kmail="1">שליחת סיכום החודש עכשיו</button><p class="muted">נשלח דרך אוצריא (דורש הרשאת ״שליחת מייל״). לא אומת בכל הגרסאות.</p></div>' +
         '<div class="card"><h3 class="card-title">שימוש בכמה מחשבים / בטלפון</h3><p>אין סנכרון בענן. להעברה: ״הורדת גיבוי מלא לקובץ״ ושחזור במחשב השני. <b>הקובץ העצמאי</b> נפתח בכל דפדפן (גם בטלפון) — <button type="button" class="link-btn" data-kurl="' + esc(STANDALONE_URL) + '">הורדה ↗</button>.</p></div>';
     } else if (p === 'about') {
-      h += '<div class="card"><div class="kl-about">' + logoSvg(56) + '<div><h3>כולל ' + VERSION + '</h3><p>מעקב סדר היום (״בואו חשבון״), שמירת סדרים, טיימר, כוללים ודף ״היכן אני לומד״.</p></div></div>' +
+      h += '<div class="card"><div class="kl-about">' + logoSvg(56) + '<div><h3>אברך ' + VERSION + '</h3><p>מעקב סדר היום (״בואו חשבון״), שמירת סדרים, טיימר, כוללים ודף ״היכן אני לומד״.</p></div></div>' +
         '<p>הבסיס — התוסף ״שמירת סדרים״ מאת <b>יעקבישראל</b> (<button type="button" class="link-btn" data-kurl="' + ORIGINAL_STORE + '">בחנות התוספים ↗</button>). ההרחבות נכתבו בידי Claude (בינה מלאכותית).</p>' +
         '<p>© כל הזכויות שמורות — על הבסיס ועל התוספות: יעקבישראל.</p>' +
         '<p><button type="button" class="btn is-small" data-kurl="' + esc(PLUGIN_URL) + '">הורדת התוסף העדכני ↗</button> <button type="button" class="btn is-small" data-kurl="' + esc(STANDALONE_URL) + '">הקובץ העצמאי ↗</button> <button type="button" class="btn is-small" data-kurl="' + esc(REPO + '/blob/' + encodeURIComponent('כולל') + '/docs/CHANGELOG.md') + '">יומן שינויים ↗</button></p></div>' +
@@ -766,7 +766,7 @@ var KL = (function () {
     }
     return h;
   }
-  var CHANGELOG_HTML = '<h4>0.0.2 — י״ז טבת תשפ״ז</h4><ul><li>שם חדש: ״כולל״; עמוד ראשי ״בואו חשבון״ — מעקב סדר היום ברבעי/חצאי שעה, צבע לכל קטגוריה, מילוי אוטומטי מהסדרים, סתירות והצעות, גרף שבועי.</li>' +
+  var CHANGELOG_HTML = '<h4>0.0.3 — י״ח טבת תשפ״ז</h4><ul><li>שם חדש: ״אברך״.</li><li>הסרגל העליון מסודר, בלי קו שחוצה את הלשוניות.</li></ul><h4>0.0.2 — י״ז טבת תשפ״ז</h4><ul><li>שם חדש: ״כולל״; עמוד ראשי ״בואו חשבון״ — מעקב סדר היום ברבעי/חצאי שעה, צבע לכל קטגוריה, מילוי אוטומטי מהסדרים, סתירות והצעות, גרף שבועי.</li>' +
     '<li>סדרים גמישים (טווח שעות + מינימום/מקסימום, או כמות בלבד, בלי איחורים).</li><li>משימות לימוד ליום/לסדר, חומר לסיכום עם קישור לקובץ או לספר.</li>' +
     '<li>כוללים, פרטים אישיים ודף ״היכן אני לומד״ לתלייה בבית.</li><li>טיימר מהיר בסרגל של אוצריא ובתוסף: התחלה, השהיה, המשך, עצירה, ״נכנסתי לסדר״.</li>' +
     '<li>סימונים לכל סדר (תענ״ד), מוסר בוקר/ערב; איחורים כבויים כברירת מחדל; מה יופיע בסיכום — לכל סדר לחוד.</li>' +
@@ -881,7 +881,7 @@ var KL = (function () {
       try { await Otzaria.call('notifications.scheduleSystem', { title: title, body: body, scheduledTime: when.toISOString(), id: hashId(tag) }); } catch (e) {}
     }
     if (conf.remind.calendar && !window.SD_STANDALONE) {
-      try { await Otzaria.call('publishedData.upsert', { type: 'calendar.event', scope: 'global', key: 'kollel:' + tag, payload: { title: title, startsAt: iso, source: 'כולל', importance: 'normal', description: body } }); } catch (e) {}
+      try { await Otzaria.call('publishedData.upsert', { type: 'calendar.event', scope: 'global', key: 'kollel:' + tag, payload: { title: title, startsAt: iso, source: 'אברך', importance: 'normal', description: body } }); } catch (e) {}
     }
   }
   async function scheduleReminders() {
@@ -890,14 +890,14 @@ var KL = (function () {
     if (conf.remind.submit) {
       for (var i = 0; i < 70; i++) {
         var k = addDays(today, i), day = conf.remind.submitCal === 'hebrew' ? Hebcal.hebrewOf(k).day : Hebcal.keyToYmd(k).day;
-        if (day === +conf.remind.submitDay) { await remindAt(k, conf.remind.submitTime, 'כולל: להגיש את דף שמירת הסדרים', 'הדף מוכן בתוסף ״כולל״ ← סיכום ← הורדה', 'submit:' + k); n++; }
+        if (day === +conf.remind.submitDay) { await remindAt(k, conf.remind.submitTime, 'אברך: להגיש את דף שמירת הסדרים', 'הדף מוכן בתוסף ״אברך״ ← סיכום ← הורדה', 'submit:' + k); n++; }
       }
     }
     for (var d = 0; d < 7; d++) {
       var kk = addDays(today, d);
-      for (var t = 0; t < conf.tasks.length; t++) { var tk = conf.tasks[t]; if (tk.time && tasksFor(kk).indexOf(tk) >= 0) { await remindAt(kk, tk.time, 'כולל: ' + tk.title, tk.seder ? sederLabel(tk.seder) : 'משימת לימוד', 'task:' + tk.id + ':' + kk); n++; } }
+      for (var t = 0; t < conf.tasks.length; t++) { var tk = conf.tasks[t]; if (tk.time && tasksFor(kk).indexOf(tk) >= 0) { await remindAt(kk, tk.time, 'אברך: ' + tk.title, tk.seder ? sederLabel(tk.seder) : 'משימת לימוד', 'task:' + tk.id + ':' + kk); n++; } }
     }
-    for (var j = 0; j < conf.notes.length; j++) { var nt = conf.notes[j]; if (nt.due && !nt.done) { await remindAt(nt.due, '19:00', 'כולל: לסכם — ' + nt.title, nt.target || '', 'note:' + j + ':' + nt.due); n++; } }
+    for (var j = 0; j < conf.notes.length; j++) { var nt = conf.notes[j]; if (nt.due && !nt.done) { await remindAt(nt.due, '19:00', 'אברך: לסכם — ' + nt.title, nt.target || '', 'note:' + j + ':' + nt.due); n++; } }
     return n;
   }
   async function bgAlerts() {
@@ -910,7 +910,7 @@ var KL = (function () {
     if (conf.hesbon.tips) conflicts(y).slice(0, 2).forEach(function (c) { msgs.push('אתמול: ' + c); });
     if (!msgs.length) return;
     await sset('k:alerted', today);
-    for (var i = 0; i < msgs.length; i++) { try { await Otzaria.call('notifications.showInApp', { message: 'כולל: ' + msgs[i], type: 'info' }); } catch (e) {} }
+    for (var i = 0; i < msgs.length; i++) { try { await Otzaria.call('notifications.showInApp', { message: 'אברך: ' + msgs[i], type: 'info' }); } catch (e) {} }
   }
 
   // ------------------------------------------------------------------ backup
@@ -985,7 +985,7 @@ var KL = (function () {
       });
     }
     var bytes = Exporter.buildXlsx([{ name: kind === 'chavura' ? 'טבלה חודשית' : 'דוח נוכחות', rows: rows }]);
-    Exporter.download(cleanFile('כולל - ' + (kind === 'chavura' ? 'טבלה חודשית' : 'דוח נוכחות') + ' - ' + label + (me.name ? ' - ' + me.name : '') + '.xlsx'), bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    Exporter.download(cleanFile('אברך - ' + (kind === 'chavura' ? 'טבלה חודשית' : 'דוח נוכחות') + ' - ' + label + (me.name ? ' - ' + me.name : '') + '.xlsx'), bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   }
   async function mailSummary() {
     if (!conf.email.to) return toast('נא למלא כתובת מייל', 'error');
@@ -994,14 +994,14 @@ var KL = (function () {
     if (window.SDX && SDX.loadDays) await SDX.loadDays(keys);
     var tot = 0, lines = [];
     keys.forEach(function (k) { if (k > key) return; var m = SDX.dayMinutes(k); tot += m; if (m) lines.push(heb(k) + ' (' + DOW_S[Hebcal.weekday(k)] + '): ' + fmt(m)); });
-    var body = 'סיכום לימוד — ' + Hebcal.monthLabel(S().calendarKind || 'hebrew', Hebcal.monthOf(S().calendarKind || 'hebrew', key).year, Hebcal.monthOf(S().calendarKind || 'hebrew', key).month) + '\n\nסך הכל: ' + fmt(tot) + ' שעות\n\n' + lines.join('\n') + '\n\n— נשלח מהתוסף ״כולל״';
-    try { var r = await Otzaria.call('feedback.sendEmail', { to: conf.email.to, subject: 'סיכום לימוד — כולל', body: body }); if (r && r.success !== false && unwrap(r) !== false) return toast('נשלח', 'success'); } catch (e) {}
+    var body = 'סיכום לימוד — ' + Hebcal.monthLabel(S().calendarKind || 'hebrew', Hebcal.monthOf(S().calendarKind || 'hebrew', key).year, Hebcal.monthOf(S().calendarKind || 'hebrew', key).month) + '\n\nסך הכל: ' + fmt(tot) + ' שעות\n\n' + lines.join('\n') + '\n\n— נשלח מהתוסף ״אברך״';
+    try { var r = await Otzaria.call('feedback.sendEmail', { to: conf.email.to, subject: 'סיכום לימוד — אברך', body: body }); if (r && r.success !== false && unwrap(r) !== false) return toast('נשלח', 'success'); } catch (e) {}
     try { await navigator.clipboard.writeText(body); } catch (e) {}
-    openUrl('mailto:' + encodeURIComponent(conf.email.to) + '?subject=' + encodeURIComponent('סיכום לימוד — כולל') + '&body=' + encodeURIComponent(body));
+    openUrl('mailto:' + encodeURIComponent(conf.email.to) + '?subject=' + encodeURIComponent('סיכום לימוד — אברך') + '&body=' + encodeURIComponent(body));
   }
   async function report() {
     if (window.SD_STANDALONE) return openUrl(REPO + '/issues/new?labels=kollel');
-    try { await Otzaria.call('feedback.report', { details: 'כולל ' + VERSION + ':\n', reportType: 'bug' }); } catch (e) { openUrl(REPO + '/issues/new?labels=kollel'); }
+    try { await Otzaria.call('feedback.report', { details: 'אברך ' + VERSION + ':\n', reportType: 'bug' }); } catch (e) { openUrl(REPO + '/issues/new?labels=kollel'); }
   }
 
   // ------------------------------------------------------------------ views
@@ -1021,8 +1021,8 @@ var KL = (function () {
     if (!view) { view = document.createElement('section'); view.className = 'view is-hidden'; view.id = 'kl-view'; document.getElementById('content').appendChild(view); }
     var bar = document.querySelector('.topbar');
     if (bar && !document.getElementById('kl-tbar')) { var q = document.createElement('div'); q.id = 'kl-tbar'; q.className = 'kl-tbar'; var tabs = document.getElementById('view-tabs'); bar.insertBefore(q, tabs); renderQuick(); }
-    var title = document.querySelector('.topbar-title'); if (title && !title.dataset.kl) { title.dataset.kl = 1; title.innerHTML = logoSvg(26) + '<span>כולל</span>'; }
-    document.title = 'כולל';
+    var title = document.querySelector('.topbar-title'); if (title && !title.dataset.kl) { title.dataset.kl = 1; title.innerHTML = logoSvg(26) + '<span>אברך</span>'; }
+    document.title = 'אברך';
   }
   var current = null;
   function onView(v) {
