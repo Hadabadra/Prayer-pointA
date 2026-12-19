@@ -3766,7 +3766,7 @@
   }
 
   // 3.0.0 (הרחבה): ממשק קטן ל-js/extras.js — בלי לשכפל את הלוגיקה של הקובץ הזה
-  window.SDA = { S: S, refresh: refresh, setView: setView, kind: kind, state: state, toast: toast, esc: esc, nowMinutes: nowMinutes, gotoToday: gotoToday };
+  window.SDA = { S: S, refresh: refresh, setView: setView, kind: kind, state: state, toast: toast, esc: esc, nowMinutes: nowMinutes, gotoToday: gotoToday, askApplyFrom: askApplyFrom };   // 0.0.9 (#126): גם לסדר גמיש
 
   Otzaria.on('plugin.boot', boot);
   Otzaria.on('theme.changed', applyTheme);
