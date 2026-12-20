@@ -1,0 +1,154 @@
+/* אברך — ליבה: גישה לאוצריא, אחסון, תאריכים, עזרי תצוגה וניווט בין עמודים.
+   נכתב מחדש ב-0.1.0 (Hadabadra; הקוד נכתב בידי Claude). אין כאן קוד מתוסף אחר.
+
+   אחסון (באחסון התוסף של אוצריא; בקובץ העצמאי — localStorage):
+     a:conf            הגדרות: סדרים, קטגוריות, יעדים, סימונים, אשף
+     a:d:YYYY-MM       ימים: { 'YYYY-MM-DD': { s:{<סדר>:{in,out,abs,why,note,tanad,list,min}}, musar:{am,pm}, g:{<יעד>:1}, note } }
+     a:sl:YYYY-MM      בואו חשבון — סימוני שעות { 'YYYY-MM-DD': { '<דקה>': '<קטגוריה>' } }
+     a:frames          מסגרות (כולל, חבורה, סדר ג׳…)
+     a:me              פרטים אישיים (רק במחשב הזה)
+     a:run             טיימר פעיל   a:tl:YYYY-MM  מדידות טיימר */
+'use strict';
+
+var A = (function () {
+  var VERSION = '0.1.0';
+  var cache = {};
+  var pages = {}, order = [], cur = null, curOpts = {};
+
+  // ------------------------------------------------------------ אוצריא
+  function has() { return typeof window.Otzaria !== 'undefined' && Otzaria && typeof Otzaria.call === 'function'; }
+  async function call(m, p) {
+    if (!has()) return null;
+    try { var r = await Otzaria.call(m, p || {}); return r && r.data !== undefined ? r.data : r; } catch (e) { return null; }
+  }
+  function on(ev, f) { try { if (has() && Otzaria.on) Otzaria.on(ev, f); } catch (e) {} }
+
+  // ------------------------------------------------------------ אחסון
+  async function get(k, dflt) {
+    if (k in cache) return cache[k];
+    var v = await call('storage.get', { key: k });
+    if (v == null) v = dflt === undefined ? null : JSON.parse(JSON.stringify(dflt));
+    cache[k] = v; return v;
+  }
+  function peek(k) { return cache[k]; }
+  async function set(k, v) { cache[k] = v; await call('storage.set', { key: k, value: v }); return v; }
+  async function del(k) { delete cache[k]; await call('storage.remove', { key: k }); }
+  async function keys() { return (await call('storage.list', {})) || []; }
+
+  // ------------------------------------------------------------ תאריכים
+  // מפתח יום = 'YYYY-MM-DD' לועזי. מספור ימים מוחלט = ימים מ-1970 (UTC), כך שאין בעיות שעון קיץ.
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function keyOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function today() { var d = new Date(); var h = d.getHours(), c = (cache['a:conf'] || {}).dayStart || 0; if (h < c) d.setDate(d.getDate() - 1); return keyOf(d); }
+  function num(k) { var p = k.split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
+  function fromNum(n) { var d = new Date(n * 864e5); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+  function add(k, n) { return fromNum(num(k) + n); }
+  function range(a, b) { var o = []; for (var x = num(a), y = num(b); x <= y && o.length < 1200; x++) o.push(fromNum(x)); return o; }
+  function wd(k) { return new Date(num(k) * 864e5).getUTCDay(); }
+  var DOW = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+  var DOWS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+  var GM = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+  var HF = null, hc = {};
+  function hebParts(k) {
+    if (hc[k]) return hc[k];
+    try {
+      HF = HF || new Intl.DateTimeFormat('he-u-ca-hebrew-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+      var o = {}; HF.formatToParts(new Date(num(k) * 864e5 + 432e5)).forEach(function (p) { o[p.type] = p.value; });
+      return (hc[k] = { d: +o.day, m: o.month, y: +o.year });
+    } catch (e) { return (hc[k] = { d: 0, m: '', y: 0 }); }
+  }
+  function gem(n) {
+    n = +n; if (!n) return '';
+    var out = '', T = [[400, 'ת'], [300, 'ש'], [200, 'ר'], [100, 'ק'], [90, 'צ'], [80, 'פ'], [70, 'ע'], [60, 'ס'], [50, 'נ'], [40, 'מ'], [30, 'ל'], [20, 'כ'], [10, 'י'], [9, 'ט'], [8, 'ח'], [7, 'ז'], [6, 'ו'], [5, 'ה'], [4, 'ד'], [3, 'ג'], [2, 'ב'], [1, 'א']];
+    n = n % 1000;
+    T.forEach(function (t) { while (n >= t[0]) { if (n === 15 || n === 16) { out += n === 15 ? 'טו' : 'טז'; n = 0; break; } out += t[1]; n -= t[0]; } });
+    return out.length > 1 ? out.slice(0, -1) + '״' + out.slice(-1) : out + '׳';
+  }
+  function heb(k, withYear) { var h = hebParts(k); return gem(h.d) + ' ' + h.m + (withYear ? ' ' + gem(h.y) : ''); }
+  function greg(k) { var p = k.split('-'); return (+p[2]) + '/' + (+p[1]) + '/' + p[0]; }
+  function dayTitle(k) { return 'יום ' + DOW[wd(k)] + ', ' + heb(k, true) + ' (' + greg(k) + ')'; }
+  // חודש לתצוגה: עברי (ברירת מחדל) או לועזי. מחזיר { keys, label, prev, next }
+  function month(k, kind) {
+    if (kind === 'greg') {
+      var p = k.split('-'), first = p[0] + '-' + p[1] + '-01', last = add(fromNum(num(first) + 32).slice(0, 8) + '01', -1);
+      return { keys: range(first, last), label: GM[+p[1] - 1] + ' ' + p[0], prev: add(first, -1), next: add(last, 1) };
+    }
+    var h = hebParts(k), a = k, b = k;
+    while (hebParts(add(a, -1)).m === h.m && hebParts(add(a, -1)).y === h.y) a = add(a, -1);
+    while (hebParts(add(b, 1)).m === h.m && hebParts(add(b, 1)).y === h.y) b = add(b, 1);
+    return { keys: range(a, b), label: h.m + ' ' + gem(h.y), prev: add(a, -1), next: add(b, 1) };
+  }
+  function ym(k) { return k.slice(0, 7); }
+  function yms(keysArr) { var o = []; keysArr.forEach(function (k) { if (o.indexOf(ym(k)) < 0) o.push(ym(k)); }); return o; }
+
+  // ------------------------------------------------------------ זמן
+  function toMin(t) { var m = String(t || '').match(/^(\d{1,2})[:.](\d{2})$/); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+  function hhmm(m) { m = ((Math.round(m) % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+  function dur(m) { m = Math.max(0, Math.round(m || 0)); return Math.floor(m / 60) + ':' + pad(m % 60); }
+  function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  // אורך קטע שעות — גם כשהוא עובר את חצות
+  function span(s, e) { s = toMin(s); e = toMin(e); if (s == null || e == null) return 0; return e >= s ? e - s : e + 1440 - s; }
+
+  // ------------------------------------------------------------ תצוגה
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function uid(p) { return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  function toast(msg, kind) {
+    if (has()) { call(kind === 'error' ? 'ui.showError' : kind === 'ok' ? 'ui.showSuccess' : 'ui.showMessage', { message: msg }); return; }
+    var t = document.createElement('div'); t.className = 'a-toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500);
+  }
+  // חלונית: כפתורים [[טקסט, ערך], ...]. מחזירה Promise עם הערך והחלונית.
+  function dialog(title, body, buttons, onOpen) {
+    return new Promise(function (res) {
+      var bg = document.createElement('div'); bg.className = 'a-dlg-bg';
+      bg.innerHTML = '<div class="a-dlg" role="dialog" aria-modal="true"><div class="a-dlg-h"><b>' + esc(title) + '</b><button type="button" class="a-x" data-v="" aria-label="סגירה">✕</button></div>' +
+        '<div class="a-dlg-b">' + body + '</div><div class="a-dlg-f">' + (buttons || [['סגירה', '']]).map(function (b, i) { return '<button type="button" class="a-btn' + (i === (buttons || []).length - 1 && buttons.length > 1 ? ' is-pri' : '') + '" data-v="' + esc(b[1]) + '">' + esc(b[0]) + '</button>'; }).join('') + '</div></div>';
+      document.body.appendChild(bg);
+      var box = bg.querySelector('.a-dlg');
+      bg.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (!b && e.target !== bg) return; var v = b ? b.dataset.v : ''; bg.remove(); res({ v: v, box: box }); });
+      bg.addEventListener('keydown', function (e) { if (e.key === 'Escape') { bg.remove(); res({ v: '', box: box }); } });
+      if (onOpen) onOpen(box);
+      var f = box.querySelector('input,select,textarea,button.is-pri'); if (f) f.focus();
+    });
+  }
+  async function confirmBox(title, text) { var r = await dialog(title, '<p>' + esc(text) + '</p>', [['ביטול', ''], ['אישור', 'ok']]); return r.v === 'ok'; }
+  function download(name, text, type) {
+    var b = new Blob([text], { type: type || 'text/plain;charset=utf-8' }), u = URL.createObjectURL(b), a = document.createElement('a');
+    a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1500);
+  }
+  function openUrl(u) { if (has()) call('app.openUrl', { url: u }); else window.open(u, '_blank', 'noopener'); }
+  function cleanName(s) { return String(s).replace(/[\\/:*?"<>|]/g, '-'); }
+
+  // ------------------------------------------------------------ עמודים
+  // page: { id, title, icon, render(el, opts), settings?() → html, search?: [[מילים, תיאור, selector]] }
+  function page(p) { pages[p.id] = p; if (order.indexOf(p.id) < 0) order.push(p.id); }
+  async function go(id, opts) {
+    if (!pages[id]) id = order[0];
+    cur = id; curOpts = opts || {};
+    document.querySelectorAll('[data-go]').forEach(function (b) { b.classList.toggle('is-on', b.dataset.go === id); });
+    var el = $('main'); el.innerHTML = '<div class="a-loading">טוען…</div>'; el.scrollTop = 0;
+    try { await pages[id].render(el, curOpts); } catch (e) { console.error(e); el.innerHTML = '<div class="a-card">אירעה תקלה בעמוד הזה: ' + esc(e && e.message) + '</div>'; }
+    if (curOpts.focus) setTimeout(function () { mark(curOpts.focus); }, 30);
+    document.dispatchEvent(new CustomEvent('a:page', { detail: id }));
+  }
+  function refresh() { return go(cur, Object.assign({}, curOpts, { focus: null })); }
+  // מסמן ומביא לעין אלמנט — משמש את החיפוש
+  function mark(sel) {
+    var t = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!t) return false;
+    var d = t.closest('details'); if (d) d.open = true;
+    t.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    t.classList.remove('a-flash'); void t.offsetWidth; t.classList.add('a-flash');
+    var f = t.matches('input,select,textarea,button') ? t : t.querySelector('input,select,textarea,button'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
+    return true;
+  }
+
+  return {
+    VERSION: VERSION, call: call, on: on, has: has, get: get, peek: peek, set: set, del: del, keys: keys,
+    keyOf: keyOf, today: today, num: num, fromNum: fromNum, add: add, range: range, wd: wd, DOW: DOW, DOWS: DOWS,
+    hebParts: hebParts, gem: gem, heb: heb, greg: greg, dayTitle: dayTitle, month: month, ym: ym, yms: yms,
+    toMin: toMin, hhmm: hhmm, dur: dur, nowMin: nowMin, span: span, pad: pad,
+    $: $, esc: esc, uid: uid, toast: toast, dialog: dialog, confirm: confirmBox, download: download, openUrl: openUrl, cleanName: cleanName,
+    page: page, pages: pages, order: order, go: go, refresh: refresh, mark: mark,
+    cur: function () { return cur; }
+  };
+})();
