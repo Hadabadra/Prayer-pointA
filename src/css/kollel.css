@@ -135,7 +135,7 @@ body.kl-nolate .chip.s-absent { border-color: var(--color-outline); color: var(-
   font-family: var(--font-main); font-size: 2.4em; color: var(--color-kl-ink); background: var(--color-kl-paper); border: 2px solid var(--color-kl-gold); border-radius: var(--radius-lg); }
 .kl-splash-sub { color: var(--color-kl-white); margin-top: .8em; font-size: 1.05em; text-shadow: 0 1px 3px var(--color-scrim); }
 .kl-splash-skip { color: var(--color-kl-white); opacity: .75; font-size: .8em; margin-top: .3em; }
-.kl-learner { transform-box: fill-box; transform-origin: 50% 100%; animation: klsway 1.3s ease-in-out infinite alternate; }
+.kl-learner { } /* 0.0.9 (#126): הכיסא לא מתנדנד — רק פלג הגוף העליון, בתוך הציור עצמו */
 .kl-hand-m { transform-origin: 0 0; animation: klspin 6s linear infinite; }
 .kl-hand-h { transform-origin: 0 0; animation: klspin 72s linear infinite; }
 .kl-sumbar { transform-box: fill-box; transform-origin: right center; animation: klgrow 1.4s ease-out both; }
@@ -224,3 +224,13 @@ th.kl-fxcol { color: var(--color-kl-gold); }
 .kl-sres:hover, .kl-sres.is-on { background: var(--color-kl-gold-soft); }
 .kl-shint { font-size: .8em; margin: .5em 0 0; }
 #kl-search.is-hidden { display: none; }
+
+/* 0.0.9 (#126): טיימר בסרגל — אייקון בלבד */
+.kl-qbtn { display: inline-flex; align-items: center; gap: .3em; padding: .3em .5em; border-radius: 999em; }
+.kl-qbtn .kl-tico { display: block; }
+.kl-qbtn.is-run .kl-tico { animation: klpulse 2s ease-in-out infinite; }
+@keyframes klpulse { 50% { opacity: .55; } }
+.sdx-x { margin-inline-start: auto; opacity: .6; }
+.sdx-x:hover { opacity: 1; }
+.sdx-info { display: flex; align-items: center; gap: .4em; flex-wrap: wrap; }
+.sdx-hist summary { cursor: pointer; padding: .25em 0; }

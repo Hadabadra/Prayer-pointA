@@ -351,17 +351,19 @@ var SDX = (function () {
         }
       }
     }
-    if (on('timer')) {
+    // 0.0.9 (#126): כל הודעה בלוח — ✕ סוגר אותה עד מחר
+    var dis = (await sget('x:dismiss')) || {}, X = function (k) { return ' <button type="button" class="link-btn sdx-x" data-xdis="' + k + '" title="סגירה עד מחר" aria-label="סגירה">✕</button>'; }, shown = function (k) { return dis[k] !== today; };
+    if (on('timer') && shown('timer')) {
       var run = await sget('x:tmrun');
-      if (run && (run.at || run.acc)) h += '<div class="sdx-info">⏱ טיימר לימוד ' + (run.at ? 'פועל' : 'מושהה') + ': ' + fmt(el(run) / 60000) + ' <button type="button" class="link-btn" data-xgo="timer">לטיימר</button></div>';
+      if (run && (run.at || run.acc)) h += '<div class="sdx-info">⏱ טיימר לימוד ' + (run.at ? 'פועל' : 'מושהה') + ': ' + fmt(el(run) / 60000) + ' <button type="button" class="link-btn" data-xgo="timer">לטיימר</button>' + X('timer') + '</div>';
     }
-    if (on('tests')) {
+    if (on('tests') && shown('tests')) {
       var t = nextTests(14)[0];
-      if (t) h += '<div class="sdx-info">📝 מבחן: ' + esc(t.t.title) + ' — ' + esc(dayName(t.day)) + (t.t.time ? ' ' + esc(t.t.time) : '') + ' <button type="button" class="link-btn" data-xgo="tests">למבחנים</button></div>';
+      if (t) h += '<div class="sdx-info">📝 מבחן: ' + esc(t.t.title) + ' — ' + esc(dayName(t.day)) + (t.t.time ? ' ' + esc(t.t.time) : '') + ' <button type="button" class="link-btn" data-xgo="tests">למבחנים</button>' + X('tests') + '</div>';
     }
-    if (on('goals')) {
+    if (on('goals') && shown('goals')) {
       var g = await goalStatus(today);
-      if (g) h += '<div class="sdx-info' + (g.behind ? ' is-warn' : '') + '">🎯 ' + esc(g.text) + ' <button type="button" class="link-btn" data-xgo="goals">ליעדים</button></div>';
+      if (g) h += '<div class="sdx-info' + (g.behind ? ' is-warn' : '') + '">🎯 ' + esc(g.text) + ' <button type="button" class="link-btn" data-xgo="goals">ליעדים</button>' + X('goals') + '</div>';
     }
     return h;
   }
@@ -377,7 +379,7 @@ var SDX = (function () {
       '<div class="sdx-timer"><div class="sdx-clock" id="sdx-clock">' + (run && (run.at || run.acc) ? fmtClock(el(run)) : '0:00:00') + '</div>' +
       '<div class="field-row sdx-center">' + (run && (run.at || run.acc)
         ? (run.at ? '<button type="button" class="btn" data-xtimer="pause">⏸ השהיה</button>' : '<button type="button" class="btn" data-xtimer="resume">▶ המשך</button>') +
-          '<button type="button" class="btn is-primary" data-xtimer="stop">⏹ עצירה ושמירה</button><button type="button" class="btn" data-xtimer="cancel">ביטול</button>'
+          '<button type="button" class="btn" data-xtimer="save" title="שומר את הזמן עד עכשיו, והטיימר ממשיך">💾 שמירה וממשיך</button><button type="button" class="btn is-primary" data-xtimer="stop">⏹ עצירה ושמירה</button><button type="button" class="btn" data-xtimer="cancel">ביטול</button>'
         : '<button type="button" class="btn is-primary" data-xtimer="start">▶ התחלה</button>') + '</div>' +
       '<div class="field-row sdx-center"><input type="text" id="sdx-tnote" placeholder="מה למדתי (רשות)" maxlength="80"></div></div>' +
       '<div class="card"><h3 class="card-title">היום — ' + esc(heb(today)) + ' · סך הכל ' + fmt(timerMinutes(today)) + '</h3>';
@@ -385,10 +387,25 @@ var SDX = (function () {
     list.forEach(function (x, i) {
       h += '<div class="ev-row"><span class="ltr">' + esc(x.s) + '–' + esc(x.e) + '</span><span>' + fmt(x.m) + '</span><span class="muted">' + esc(x.n || '') + '</span><button type="button" class="btn is-small is-danger" data-xtdel="' + i + '">מחיקה</button></div>';
     });
-    h += '<div class="field-row"><span>הוספה ידנית:</span><input type="time" id="sdx-ms"> <span>עד</span> <input type="time" id="sdx-me"> <button type="button" class="btn is-small" data-xtimer="manual">הוספה</button></div></div></div>';
+    h += '<div class="field-row"><span>הוספה ידנית:</span><input type="time" id="sdx-ms"> <span>עד</span> <input type="time" id="sdx-me"> <button type="button" class="btn is-small" data-xtimer="manual">הוספה</button></div></div>';
+    h += await timerHistory(today) + '</div>';
     view.innerHTML = h;
     clearInterval(tmTick);
     if (run && run.at) tmTick = setInterval(function () { var c = $('sdx-clock'); if (c && current === 'x-timer') c.textContent = fmtClock(el(run)); else clearInterval(tmTick); }, 1000);
+  }
+  // 0.0.9 (#126): היסטוריית הטיימר — 60 הימים האחרונים, יום־יום עם סך הכל והמדידות
+  async function timerHistory(today) {
+    var ym = today.slice(0, 7), d = new Date(today + 'T12:00:00'); d.setDate(d.getDate() - 60);
+    var yms = [ym], p = d.toISOString().slice(0, 7); while (p < ym && yms.indexOf(p) < 0) { yms.push(p); var q = new Date(p + '-15T12:00:00'); q.setMonth(q.getMonth() + 1); p = q.toISOString().slice(0, 7); }
+    var days = [];
+    for (var i = 0; i < yms.length; i++) { await loadM('x:tm:', yms[i]); var m = monthStore['x:tm:' + yms[i]] || {}; Object.keys(m).forEach(function (k) { if (k < today && (m[k] || []).length) days.push([k, m[k]]); }); }
+    days.sort(function (a, b) { return a[0] < b[0] ? 1 : -1; }); days = days.slice(0, 60);
+    if (!days.length) return '<div class="card"><h3 class="card-title">היסטוריה</h3><p class="muted">אין עדיין מדידות מימים קודמים.</p></div>';
+    var tot = days.reduce(function (a, x) { return a + x[1].reduce(function (s, e) { return s + (e.m || 0); }, 0); }, 0);
+    return '<div class="card"><h3 class="card-title">היסטוריה — ' + days.length + ' ימים · ' + fmt(tot) + ' שעות</h3>' + days.map(function (x) {
+      var t = x[1].reduce(function (s, e) { return s + (e.m || 0); }, 0);
+      return '<details class="sdx-hist"><summary><b>' + esc(heb(x[0])) + '</b> · ' + fmt(t) + '</summary>' + x[1].map(function (e) { return '<div class="ev-row"><span class="ltr">' + esc(e.s) + '–' + esc(e.e) + '</span><span>' + fmt(e.m) + '</span><span class="muted">' + esc(e.n || '') + '</span></div>'; }).join('') + '</details>';
+    }).join('') + '</div>';
   }
   function el(run) { return (run.acc || 0) + (run.at ? Date.now() - run.at : 0); }
   function fmtClock(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
@@ -401,6 +418,7 @@ var SDX = (function () {
   }
   async function timerAction(act) {
     var today = Hebcal.todayKey();
+    if (act === 'save') { await timerAction('stop'); return timerAction('start'); }   // 0.0.9 (#126): שמירה — נשמר עד עכשיו, והטיימר ממשיך
     if (window.KL && KL.timerOp && act !== 'manual') { await KL.timerOp(act, ($('sdx-tnote') || {}).value || ''); return renderX('timer'); }
     if (act === 'start') { await sset('x:tmrun', { at: Date.now(), day: today }); }
     else if (act === 'stop' || act === 'cancel') {
@@ -456,7 +474,15 @@ var SDX = (function () {
     var W = Math.max(320, data.length * 26), H = 200, bw = Math.max(6, Math.floor(W / Math.max(1, data.length)) - 6);
     var svg = '<svg class="sdx-chart" viewBox="0 0 ' + (W + 40) + ' ' + (H + 40) + '" role="img" aria-label="זמני לימוד">';
     for (var g = 0; g <= 4; g++) { var y = H - H * g / 4 + 10; svg += '<line class="sdx-grid" x1="0" x2="' + W + '" y1="' + y + '" y2="' + y + '"/><text class="sdx-ax" x="' + (W + 4) + '" y="' + (y + 4) + '">' + fmt(max * g / 4) + '</text>'; }
-    data.forEach(function (d, i) {
+    var lines = conf.statsType === 'line';   // 0.0.9 (#126): גרף קווים או עמודות
+    if (lines) {
+      var px = function (i) { return W - (i + 0.5) * (W / data.length); }, py = function (v) { return H + 10 - H * v / max; };
+      var pl = function (f, cls) { return '<polyline class="' + cls + '" fill="none" points="' + data.map(function (d, i) { return px(i).toFixed(1) + ',' + py(f(d)).toFixed(1); }).join(' ') + '"/>'; };
+      svg += pl(function (d) { return d.seder + d.timer; }, 'sdx-ln-tot') + pl(function (d) { return d.seder; }, 'sdx-ln-s');
+      if (data.some(function (d) { return d.goal; })) svg += pl(function (d) { return d.goal; }, 'sdx-ln-g');
+      data.forEach(function (d, i) { svg += '<circle class="sdx-dot" cx="' + px(i).toFixed(1) + '" cy="' + py(d.seder + d.timer).toFixed(1) + '" r="3"><title>' + esc(bucketLabel(d.b, unit)) + ' — ' + fmt(d.seder + d.timer) + ' (סדרים ' + fmt(d.seder) + ', טיימר ' + fmt(d.timer) + ')</title></circle>'; });
+    }
+    if (!lines) data.forEach(function (d, i) {
       var x = W - (i + 1) * (W / data.length) + 3; // מימין לשמאל
       var hs = H * d.seder / max, ht = H * d.timer / max;
       svg += '<rect class="sdx-bar-s" x="' + x + '" y="' + (H + 10 - hs) + '" width="' + bw + '" height="' + hs + '"><title>' + esc(bucketLabel(d.b, unit)) + ' — סדרים ' + fmt(d.seder) + '</title></rect>';
@@ -474,9 +500,10 @@ var SDX = (function () {
     view.innerHTML = '<div class="sdx-page"><h2 class="sdx-h">📊 גרפים והתקדמות</h2>' +
       '<div class="field-row"><label>מתאריך</label><input type="date" id="sdx-sf" value="' + esc(from) + '"><label>עד</label><input type="date" id="sdx-st" value="' + esc(to) + '">' +
       '<div class="seg" id="sdx-su">' + [['day', 'יום'], ['week', 'שבוע'], ['month', 'חודש']].map(function (u) { return '<button type="button" class="seg-btn' + (u[0] === unit ? ' is-active' : '') + '" data-xunit="' + u[0] + '">' + u[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="seg">' + [['bar', 'עמודות'], ['line', 'קווים']].map(function (u) { return '<button type="button" class="seg-btn' + ((conf.statsType || 'bar') === u[0] ? ' is-active' : '') + '" data-xstype="' + u[0] + '">' + u[1] + '</button>'; }).join('') + '</div>' +
       '<button type="button" class="btn is-small" data-xstats="go">הצגה</button></div>' +
       '<div class="cards-row"><div class="card"><h3 class="card-title">סך הכל בטווח</h3><p class="sdx-big">' + fmt(tot) + '</p>' + (goalTot ? '<p class="muted">היעד: ' + fmt(goalTot) + ' · ' + Math.round(100 * tot / goalTot) + '%</p>' : '') + '<p>' + esc(trend) + '</p></div></div>' +
-      '<div class="card sdx-chart-wrap">' + svg + '<p class="sdx-legend"><span class="sdx-lg-s"></span> סדרים <span class="sdx-lg-t"></span> טיימר' + (goalTot ? ' <span class="sdx-lg-g"></span> יעד' : '') + '</p></div>' +
+      '<div class="card sdx-chart-wrap">' + svg + '<p class="sdx-legend"><span class="sdx-lg-s"></span> סדרים <span class="sdx-lg-t"></span> ' + (lines ? 'סך הכל (סדרים + טיימר)' : 'טיימר') + (goalTot ? ' <span class="sdx-lg-g"></span> יעד' : '') + '</p></div>' +
       '<div class="card"><table class="sdx-table"><thead><tr><th>תקופה</th><th>סדרים</th><th>טיימר</th><th>סך הכל</th>' + (goalTot ? '<th>יעד</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
 
@@ -743,6 +770,8 @@ var SDX = (function () {
         if (go === 'settings') { document.querySelectorAll('#view-tabs .tab').forEach(function (x) { x.classList.remove('is-active'); }); ['view-month', 'view-report', 'view-settings'].forEach(function (x) { $(x).classList.add('is-hidden'); }); onView('x-settings'); return; }
         return SDA.setView('x-' + go);
       }
+      if ((b = t.closest('[data-xstype]'))) { conf.statsType = b.dataset.xstype; await saveConf(); return renderX('stats'); }
+      if ((b = t.closest('[data-xdis]'))) { var dd = (await sget('x:dismiss')) || {}; dd[b.dataset.xdis] = Hebcal.todayKey(); await sset('x:dismiss', dd); var row = b.closest('.sdx-info'); if (row) row.remove(); return; }
       if ((b = t.closest('[data-xtimer]'))) return timerAction(b.dataset.xtimer);
       if ((b = t.closest('[data-xtdel]'))) {
         var day = Hebcal.todayKey(), ym2 = day.slice(0, 7); var list = monthStore['x:tm:' + ym2][day] || [];

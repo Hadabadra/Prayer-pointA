@@ -68,3 +68,9 @@
 
 /* אברך 0.0.3: שורת הבחירה בתוך עמוד שמירת הסדרים */
 .sdx-pagebar { margin: 0 0 .6em; justify-content: flex-start; }
+
+/* 0.0.9 (#126): גרף קווים */
+.sdx-ln-tot { stroke: var(--color-primary, #4F68A8); stroke-width: 2.5; }
+.sdx-ln-s { stroke: var(--color-kl-green, #3E7C59); stroke-width: 1.6; stroke-dasharray: 4 3; }
+.sdx-ln-g { stroke: #B9853A; stroke-width: 1.4; stroke-dasharray: 2 3; }
+.sdx-dot { fill: var(--color-primary, #4F68A8); }
