@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "com.otzaria.kollel-tracker",
   "name": "אברך",
-  "version": "0.0.9",
-  "description": "בואו חשבון: מעקב סדר היום, שמירת סדרים, טיימר לימוד, סדרים גמישים, כוללים ודף חירום. על בסיס ״שמירת סדרים״ של יעקבישראל.",
+  "version": "0.1.0",
+  "description": "שמירת סדרים, בואו חשבון, טיימר ויעדי לימוד, מסגרות עם חישוב חודשי ודף ״היכן אני לומד״. מאת חד בדרא.",
   "author": "Hadabadra",
   "entrypoint": "index.html",
   "icon": "icon/icon.png",
@@ -16,23 +16,8 @@
     "plugin.storage.write",
     "ui.feedback",
     "events.subscribe:theme.changed",
-    "events.subscribe:navigation.changed",
-    "events.subscribe:reader.current_ref_changed",
-    "events.subscribe:plugin.permissions_changed",
-    "app.run_on_startup",
-    "app.startup_contributions",
-    "fs.user_files.read",
-    "published_data.write",
-    "library.books.read",
-    "reader.open",
-    "notifications.send",
-    "fs.user_files.write",
     "app.open_url",
-    "reader.toolbar",
-    "notifications.system",
-    "plugin.open_other",
-    "navigation.write",
-    "feedback.send_email"
+    "plugin.open_other"
   ],
   "network": {
     "enabled": false,
@@ -44,89 +29,6 @@
       "order": 200,
       "defaultPinned": true,
       "iconName": "book_clock_24_regular"
-    },
-    "background": {
-      "entrypoint": "background.html"
-    },
-    "startup": {
-      "activationEvents": [
-        "app.startup",
-        {
-          "topic": "navigation.changed",
-          "when": {
-            "storage": {
-              "key": "reminder:enabled",
-              "notEquals": false
-            }
-          }
-        },
-        {
-          "topic": "reader.current_ref_changed",
-          "when": {
-            "storage": {
-              "key": "reminder:enabled",
-              "notEquals": false
-            }
-          }
-        }
-      ],
-      "toolbarItems": [
-        {
-          "id": "kl-timer",
-          "title": "אברך — טיימר לימוד (התחלה / השהיה)",
-          "icon": "timer_24_regular",
-          "contexts": [
-            "reader-text",
-            "reader-pdf"
-          ],
-          "type": "split",
-          "children": [
-            {
-              "id": "kl-start",
-              "title": "התחלת טיימר",
-              "icon": "play_24_regular"
-            },
-            {
-              "id": "kl-pause",
-              "title": "השהיה",
-              "icon": "pause_24_regular"
-            },
-            {
-              "id": "kl-resume",
-              "title": "המשך",
-              "icon": "play_circle_24_regular"
-            },
-            {
-              "id": "kl-stop",
-              "title": "עצירה ושמירה",
-              "icon": "stop_24_regular"
-            },
-            {
-              "id": "kl-in",
-              "title": "נכנסתי לסדר עכשיו",
-              "icon": "door_arrow_right_24_regular"
-            },
-            {
-              "id": "kl-in-at",
-              "title": "נכנסתי לסדר בשעה אחרת…",
-              "icon": "clock_24_regular"
-            },
-            {
-              "id": "kl-open",
-              "title": "פתיחת ״אברך״ — בואו חשבון",
-              "icon": "open_24_regular"
-            }
-          ],
-          "when": {
-            "not": {
-              "storage": {
-                "key": "k:hidebar",
-                "equals": true
-              }
-            }
-          }
-        }
-      ]
     }
   }
 }

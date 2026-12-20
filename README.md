@@ -1,14 +1,18 @@
-# כולל (תוסף לאוצריא)
+# אברך (תוסף לאוצריא)
 
-עמוד ראשי ״בואו חשבון״ — מעקב סדר היום ברבעי/חצאי שעה — ועליו ״שמירת סדרים״ המורחב, טיימר לימוד, סדרים גמישים, כוללים ודף ״היכן אני לומד״.
+שמירת סדרים, ״בואו חשבון״ (מעקב סדר היום במשבצות), טיימר ויעדי לימוד, מסגרות עם חישוב חודשי, ודף ״היכן אני לומד״.
 
-**הבסיס:** התוסף ״שמירת סדרים״ מאת **יעקבישראל** (https://otzaria.org/plugins/6a99d30f45c872077744587e). התוסף הזה נבנה לשימוש אישי ואינו מתפרסם בחנות בלי הסכמתו.
-ההרחבות נכתבו בידי Claude (בינה מלאכותית).
+**הרעיון:** התוסף [׳שמירת סדרים׳](https://otzaria.org/plugins/6a99d30f45c872077744587e). מגרסה 0.1.0 ״אברך״ נכתב מחדש מאפס — קוד, מבנה נתונים ועיצוב משלו.
+מפתח: חד בדרא (Hadabadra); הקוד נכתב בעזרת Claude (בינה מלאכותית). © כל הזכויות שמורות.
 
 * התקנה באוצריא: https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/kollel.otzplugin
 * קובץ עצמאי (בלי אוצריא, גם בטלפון): https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/kollel-standalone.html
 * בנייה: `python3 tools/standalone.py src out.html`; ה-Release נבנה ב-.github/workflows/release.yml בכל דחיפה לענף `כולל`.
-* קבצים: `src/js/app.js`, `model.js`, `calc.js` — הבסיס (עם נקודות חיבור קטנות); `src/js/extras.js` — הרחבות שמירת הסדרים; `src/js/kollel.js` — בואו חשבון, כוללים, פרטים, טיימר, תזכורות, גיבוי; `src/css/kollel.css`.
-* בדיקת API מול אוצריא: `python3 tools/check-spec.py src 0.9.98.3` (בריפו madaei-hatanach).
 
-© כל הזכויות שמורות — על הבסיס ועל התוספות: יעקבישראל.
+## מבנה (0.1.0)
+* `src/js/core.js` — ליבה: אוצריא, אחסון (`a:*`), תאריכים עבריים (Intl), חלוניות, עמודים, `A.mark()` (החיפוש קופץ ומסמן).
+* `src/js/sedarim.js` — שמירת סדרים: סדרים קבועים וגמישים, לוח וטבלה, שורת סיכום, בחירת טווח ומילוי שעות, יעדים.
+* `src/js/hesbon.js` — בואו חשבון. `src/js/frames.js` — מסגרות ופרטים אישיים. `src/js/misc.js` — טיימר, אשף, חיפוש, תוספים קשורים, הגדרות, גיבוי, העברה מ-0.0.x.
+* `src/css/avrech.css` — עיצוב מרובע בסגנון אוצריא.
+* אחסון: `a:conf`, `a:d:YYYY-MM`, `a:sl:YYYY-MM`, `a:tl:YYYY-MM`, `a:frames`, `a:me`, `a:run` (פירוט בראש core.js).
+* בדיקה: `python3 tools/standalone.py src /tmp/av.html` ואז כרום ללא ראש (puppeteer-core).
