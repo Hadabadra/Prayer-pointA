@@ -17,3 +17,5 @@
 * `src/css/avrech.css` — עיצוב מרובע בסגנון אוצריא.
 * אחסון: `a:conf`, `a:d:YYYY-MM`, `a:sl:YYYY-MM`, `a:tl:YYYY-MM`, `a:frames`, `a:me`, `a:run`, `a:events`, `a:plan`, `a:money` (פירוט בראש core.js).
 * בדיקה: `python3 tools/standalone.py src /tmp/av.html` ואז כרום ללא ראש (puppeteer-core).
+
+**לפני כל שחרור:** `python3 tools/release-links.py` — מוסיף ביומן השינויים קישורי הורדה לכל גרסה.

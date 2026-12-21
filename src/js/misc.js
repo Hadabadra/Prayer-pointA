@@ -144,12 +144,12 @@ var AW = (function () {
       part('לימוד יומי ותקופות', 'קביעויות יומיות עם ✓ ורצף, ותקופות: מה לומדים, כמה ועד מתי, הקצב, כתיבה, סיכום וחזרות — עם התראה כשמפגרים.') +
       part('אירועים', 'מבחנים (עם חומר ותאריך הגשה), שמחות ותזכורות לימוד: תזכורת בעמוד הבית, שליחה ללוח השנה, וסימון ״בוצע״.') +
       part('חשבון כספי', 'הכנסות והוצאות של החודש, ורישום מלגה בלחיצה לפי החישוב המשוער.') +
-      part('סיכום, גרפים ויצוא', 'גרפים בעמודות או בקווים; ומכל עמוד — הדפסה, אקסל או קובץ, לפי טווח. גם קובץ נוכחות לישיבה, מלא או ריק.') +
+      part('סיכום, גרפים ויצוא', 'גרפים בעמודות או בקווים; ומכל עמוד — הדפסה, אקסל או קובץ, לפי טווח. גם קובץ נוכחות לישיבה, מלא או ריק, וטבלת מעקב של חבורת ט׳ או י׳ שעות עם הכללים של כל חודש.') +
       part('פרטים אישיים', 'דף ״היכן אני לומד״ להדפסה, עם זמני הסדרים וטלפונים לחירום. נשמר רק במחשב.') +
       part('חיפוש', '🔍 או Ctrl+K — מחפשים הגדרה או פעולה, והחיפוש קופץ בדיוק למקום ומסמן אותו.') + '</div>' +
       '<div class="a-card"><p><b>הרעיון:</b> התוסף <a href="#" data-url="' + IDEA + '">׳שמירת סדרים׳</a>. ״אברך״ נכתב מחדש מאפס, בעיצוב ובקוד משלו.</p>' +
       '<p>מפתח: חד בדרא (Hadabadra). הקוד נכתב בעזרת Claude (בינה מלאכותית). © כל הזכויות שמורות.</p>' +
-      '<p>הורדה: <a href="#" data-url="' + REL_BASE + 'kollel.otzplugin">לאוצריא</a> · <a href="#" data-url="' + REL_BASE + 'kollel-standalone.html">קובץ עצמאי (גם בלי אוצריא)</a> · <a href="#" data-url="' + REPO + '/tree/%D7%9B%D7%95%D7%9C%D7%9C">קוד המקור</a> · <a href="#" data-url="' + REPO + '/issues/new?labels=kollel">דיווח והצעות</a></p>' +
+      '<p>הורדה: <a href="#" data-url="' + REL_BASE + 'kollel.otzplugin">לאוצריא</a> · <a href="#" data-url="' + REL_BASE + 'kollel-standalone.html">קובץ עצמאי (גם בלי אוצריא)</a> · <a href="#" data-url="' + REPO + '/tree/%D7%9B%D7%95%D7%9C%D7%9C">קוד המקור</a> · <a href="#" data-url="' + REPO + '/issues/new?labels=kollel">דיווח והצעות</a> · <a href="#" data-url="' + REPO + '/blob/%D7%9B%D7%95%D7%9C%D7%9C/docs/CHANGELOG.md">יומן שינויים (קישור הורדה לכל גרסה)</a></p>' +
       '<p class="muted">תוסף ניסיוני — <button type="button" class="a-link" data-fb="1">💬 שליחת תגובה: מה חסר ומה מיותר</button></p></div>';
     el.onclick = function (e) { if (e.target.closest('[data-fb]')) return feedback(); var a = e.target.closest('[data-url]'); if (a) { e.preventDefault(); A.openUrl(a.dataset.url); } };
   }
