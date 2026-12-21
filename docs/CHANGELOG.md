@@ -2,6 +2,10 @@
 
 הרעיון: התוסף ׳שמירת סדרים׳ (https://otzaria.org/plugins/6a99d30f45c872077744587e). מגרסה 0.1.0 התוסף נכתב מחדש מאפס.
 
+## 0.2.3 — י״א טבת תשפ״ז (21.12.2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.2.3/kollel-0.2.3.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.2.3/kollel-standalone-0.2.3.html)
+- **הסמל של התוסף בסרגל של אוצריא:** איש, במקום ספר עם שעון. [#128](https://github.com/Hadabadra/Prayer-pointA/issues/128)
+
 ## 0.2.2 — י״א טבת תשפ״ז (21.12.2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.2.2/kollel-0.2.2.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.2.2/kollel-standalone-0.2.2.html)
 - **קובץ לישיבה, חבורת ט׳ / י׳ שעות:** לכל קובץ מצורף גיליון ״כללים״ עם כללי החבורה, והטבלה מתחשבת גם בכללים שמשתנים מחודש לחודש: תשרי, חנוכה, ימי הפורים, ניסן, ערב שבועות, י״ז בתמוז, אב ואלול. [#126](https://github.com/Hadabadra/Prayer-pointA/issues/126)

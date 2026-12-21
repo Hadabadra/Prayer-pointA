@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "com.otzaria.kollel-tracker",
   "name": "אברך",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "שמירת סדרים, בואו חשבון, טיימר ויעדים, מבחנים ואירועים, לימוד יומי, מסגרות ומלגות, גרפים ויצוא לאקסל. מאת חד בדרא.",
   "author": "Hadabadra",
   "entrypoint": "index.html",
@@ -30,7 +30,7 @@
       "title": "אברך",
       "order": 200,
       "defaultPinned": true,
-      "iconName": "book_clock_24_regular"
+      "iconName": "person_24_regular"
     }
   }
 }
