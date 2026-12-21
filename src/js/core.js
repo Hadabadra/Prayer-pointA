@@ -8,11 +8,11 @@
      a:frames          מסגרות (כולל, חבורה, סדר ג׳…)
      a:me              פרטים אישיים (רק במחשב הזה)
      a:run             טיימר פעיל   a:tl:YYYY-MM  מדידות טיימר
-     a:events          אירועים, מבחנים ותזכורות   a:plan  תקופות לימוד   a:money  הכנסות והוצאות */
+     a:events          אירועים, מבחנים ותזכורות   a:tasks  משימות   a:plan  תקופות לימוד   a:money  הכנסות והוצאות */
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.2.3';
+  var VERSION = '0.3.0';
   var cache = {};
   var pages = {}, order = [], cur = null, curOpts = {};
 
@@ -122,7 +122,7 @@ var A = (function () {
 
   // ------------------------------------------------------------ עמודים
   // page: { id, title, render(el, opts), set?: [קבוצות הגדרות לחלונית ⚙], exp?: [חלקים מסומנים ביצוא], hidden? }
-  var ORDER = ['home', 'sedarim', 'hesbon', 'goals', 'daily', 'events', 'frames', 'money', 'graphs', 'related', 'settings', 'about'];
+  var ORDER = ['home', 'sedarim', 'hesbon', 'goals', 'daily', 'tasks', 'events', 'frames', 'money', 'graphs', 'related', 'settings', 'about'];
   function page(p) { pages[p.id] = p; if (!p.hidden && order.indexOf(p.id) < 0) { order.push(p.id); order.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); }); } }
   // כל ציור — אל אלמנט חדש שמחליף את הקודם: בלי מאזינים שנשארים מעמוד אחר ובלי קפיצה לראש העמוד ברענון
   async function go(id, opts, keep) {

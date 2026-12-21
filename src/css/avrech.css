@@ -228,3 +228,6 @@ body[data-nav=top] .a-nav button { width: auto; border: 0; border-radius: var(--
 #set-pages label { display: flex; align-items: center; gap: .4em; } #set-state label { display: inline-flex; align-items: center; gap: .3em; margin-inline-end: 1em; }
 #set-pages input[type="text"] { width: 14em; flex: none; } #set-pages { columns: 2 18em; } #set-state input.mk-s { width: 3em; flex: none; } #set-state input:not(.mk-s) { width: 8em; } .mk-r input[data-m="name"], .mk-r input.mk-s { flex: none; display: inline-block; }
 .mk-r label { flex-wrap: nowrap; }
+.hs-bar .is-none, .hs-leg .is-none { background: var(--color-surface-container-high, var(--color-outline-variant)); } .hs-bar .is-none { color: var(--color-on-surface); }
+.hs-leg { display: flex; flex-wrap: wrap; gap: .2em 1em; margin: .4em 0; font-size: .85em; } .hs-leg i { display: inline-block; width: .8em; height: .8em; border-radius: 2px; margin-inline-end: .35em; vertical-align: -.05em; border: 1px solid var(--color-outline-variant); }
+.tk-r { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .7em; padding: .45em 0; border-bottom: 1px solid var(--color-outline-variant); } .tk-t { flex: 1 1 14em; } .tk-r.is-done b { text-decoration: line-through; font-weight: normal; } .tk-late { color: var(--color-error); } #gr-cmp { margin-bottom: 1em; }

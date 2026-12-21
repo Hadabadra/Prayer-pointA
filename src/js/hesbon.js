@@ -38,9 +38,13 @@ var HS = (function () {
   function totals(k) { var iv = studyAt(k), sl = cfg().slot, t = {}; slots().forEach(function (m) { var c = catAt(k, m, iv); if (c) t[c.id] = (t[c.id] || 0) + sl; }); return t; }
 
   function bar(t) {
-    var all = 0; Object.keys(t).forEach(function (x) { all += t[x]; }); if (!all) return '<div class="hs-bar is-empty">עוד לא סומן כלום ביום הזה</div>';
-    return '<div class="hs-bar" id="hs-bar">' + cats().filter(function (c) { return t[c.id]; }).map(function (c) {
-      return '<span style="flex:' + t[c.id] + ';background:' + c.color + '" title="' + A.esc(c.name + ' ' + A.dur(t[c.id])) + '">' + (t[c.id] / all > 0.07 ? A.esc(c.name) + ' ' + A.dur(t[c.id]) : '') + '</span>'; }).join('') + '</div>';
+    // ״לא סומן״ — כל המשבצות שבטווח השעות פחות מה שסומן
+    var used = 0, L = cats().filter(function (c) { return t[c.id]; }); L.forEach(function (c) { used += t[c.id]; });
+    var free = MK.show('hsNone') ? slots().length * cfg().slot - used : 0, all = used + Math.max(0, free);
+    if (!all) return '<div class="hs-bar is-empty">עוד לא סומן כלום ביום הזה</div>';
+    if (free > 0) { t = Object.assign({ '-': free }, t); L = L.concat([{ id: '-', name: 'לא סומן' }]); }
+    return '<div class="hs-bar" id="hs-bar">' + L.map(function (c) {
+      return '<span' + (c.color ? '' : ' class="is-none"') + ' style="flex:' + t[c.id] + (c.color ? ';background:' + c.color : '') + '" title="' + A.esc(c.name + ' ' + A.dur(t[c.id])) + '">' + (t[c.id] / all > 0.12 ? A.esc(c.name) + ' ' + A.dur(t[c.id]) : '') + '</span>'; }).join('') + '</div><div class="hs-leg">' + L.map(function (c) { return '<span><i' + (c.color ? ' style="background:' + c.color + '"' : ' class="is-none"') + '></i>' + A.esc(c.name) + ' <b>' + A.dur(t[c.id]) + '</b></span>'; }).join('') + '</div>';
   }
 
   async function render(el, opts) {
