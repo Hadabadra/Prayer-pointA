@@ -3,7 +3,7 @@
 
    אחסון (באחסון התוסף של אוצריא; בקובץ העצמאי — localStorage):
      a:conf            הגדרות: סדרים, קטגוריות, יעדים, סימונים, אשף
-     a:d:YYYY-MM       ימים: { 'YYYY-MM-DD': { s:{<סדר>:{in,out,abs,why,note,tanad,list,min}}, musar:{am,pm}, g:{<יעד>:1}, note } }
+     a:d:YYYY-MM       ימים: { 'YYYY-MM-DD': { s:{<סדר>:{in,out,abs,why,note,tanad,list,min}}, musar:{am,pm}, mk:{<סימון>:1}, mt:{<סימון>:שעה}, ex:[{n,t,m,c,sid}], g:{<יעד>:1}, note } }
      a:sl:YYYY-MM      בואו חשבון — סימוני שעות { 'YYYY-MM-DD': { '<דקה>': '<קטגוריה>' } }
      a:frames          מסגרות (כולל, חבורה, סדר ג׳…)
      a:me              פרטים אישיים (רק במחשב הזה)
@@ -145,6 +145,10 @@ var A = (function () {
     if (p.exp) add('⬇ יצוא', 'הדפסה, אקסל או קובץ', function () { window.EX && EX.open(p.exp); }).classList.add('pt-exp');
     if (p.set) add('⚙', 'ההגדרות של העמוד הזה', function () { window.AW && AW.drawer(p); }).classList.add('pt-set');
   }
+  // כל עמוד חוץ מההגדרות אפשר להסתיר מהתפריט או לשנות את שמו (a:conf.pg)
+  function pgConf(id) { return ((cache['a:conf'] || {}).pg || {})[id] || {}; }
+  function hidden(id) { return id !== 'settings' && !!pgConf(id).off; }
+  function titleOf(id) { return pgConf(id).name || (pages[id] || {}).title || id; }
   function refresh() { return go(cur, Object.assign({}, curOpts, { focus: null }), true); }
   // מסמן ומביא לעין אלמנט — משמש את החיפוש
   function mark(sel) {
@@ -162,7 +166,7 @@ var A = (function () {
     hebParts: hebParts, gem: gem, heb: heb, greg: greg, dayTitle: dayTitle, month: month, ym: ym, yms: yms,
     toMin: toMin, hhmm: hhmm, dur: dur, nowMin: nowMin, span: span, pad: pad,
     $: $, esc: esc, uid: uid, toast: toast, dialog: dialog, confirm: confirmBox, download: download, openUrl: openUrl, cleanName: cleanName,
-    page: page, pages: pages, order: order, go: go, refresh: refresh, mark: mark,
+    page: page, pages: pages, hidden: hidden, titleOf: titleOf, order: order, go: go, refresh: refresh, mark: mark,
     cur: function () { return cur; }
   };
 })();

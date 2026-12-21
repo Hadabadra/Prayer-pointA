@@ -60,7 +60,7 @@ var FR = (function () {
       return '<tr><td>' + A.esc(s.name) + '</td><td><span class="ltr">' + hours(s) + '</span></td><td>' + days(s) + '</td><td>' + A.esc(s.seat || f.seat || '') + '</td><td><button type="button" class="a-link" data-fr="seder" data-id="' + s.id + '">עריכה</button></td></tr>'; }).join('') +
       '<tr><td colspan="5"><button type="button" class="a-link" data-fr="seder" data-f="' + f.id + '">＋ הוספת סדר למסגרת הזו</button></td></tr></table>';
   }
-  function hours(s) { return A.esc(s.kind === 'flex' ? 'גמיש ' + (s.from ? s.from + '–' + s.to : '') : s.from || s.to ? (s.from || '') + '–' + (s.to || '') : 'בלי שעות'); }
+  function hours(s) { s = SD.eff(A.today(), s); return A.esc(s.kind === 'flex' ? 'גמיש ' + (s.from ? s.from + '–' + s.to : '') : s.from || s.to ? (s.from || '') + '–' + (s.to || '') : 'בלי שעות'); }
   function days(s) { return A.esc((s.days || []).map(function (d) { return A.DOWS[d]; }).join(' ') || 'כל יום'); }
 
   async function editFrame(i) {

@@ -23,7 +23,7 @@ var HS = (function () {
   // אוטומטי: רגעי לימוד מהסדרים (כניסה–יציאה, קטעים גמישים) ומהטיימר
   function studyAt(k) {
     var iv = [];
-    SD.on(k).forEach(function (s) { var r = SD.rec(k, s.id); if (r.abs) return;
+    SD.on(k).forEach(function (s0) { var s = SD.eff(k, s0), r = SD.rec(k, s.id); if (r.abs) return;
       if (r.in) iv.push([A.toMin(r.in), A.toMin(r.out || (k === A.today() ? A.hhmm(A.nowMin()) : s.to))]);
       (r.list || []).forEach(function (x) { iv.push([A.toMin(x.s), A.toMin(x.e)]); }); });
     (((A.peek('a:tl:' + A.ym(k)) || {})[k]) || []).forEach(function (x) { if (x.s && x.e) iv.push([A.toMin(x.s), A.toMin(x.e)]); });
