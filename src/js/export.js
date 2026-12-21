@@ -2,7 +2,7 @@
 'use strict';
 
 var EX = (function () {
-  var SECS = [['sedarim', 'שמירת סדרים'], ['hesbon', 'בואו חשבון'], ['timer', 'טיימר'], ['daily', 'קביעויות ותקופות'], ['events', 'אירועים'], ['frames', 'מסגרות ומלגות'], ['money', 'חשבון כספי'], ['graphs', 'סיכום וגרפים']];
+  var SECS = [['sedarim', 'שמירת סדרים'], ['hesbon', 'בואו חשבון'], ['timer', 'טיימר'], ['daily', 'קביעויות ותקופות'], ['tasks', 'משימות'], ['events', 'אירועים'], ['frames', 'מסגרות ומלגות'], ['money', 'חשבון כספי'], ['graphs', 'סיכום וגרפים']];
 
   // ------------------------------------------------------------ xlsx
   var CRC = null;
@@ -47,16 +47,17 @@ var EX = (function () {
   function dd(m) { return { d: m }; }
   function tables(id, keys) {
     var c = A.peek('a:conf') || {}, past = keys.filter(function (k) { return k <= A.today(); }), ss = SD.list(), a = keys[0], b = keys[keys.length - 1];
-    if (id === 'sedarim') return [{ t: 'שמירת סדרים', h: ['תאריך', 'יום'].concat(ss.map(function (s) { return s.name; }), ['סה״כ', 'הערות וחיסורים']), r: past.map(function (k) { var act = SD.on(k), d = SD.day(k), nt = [];
-      return [A.heb(k) + ' ' + A.greg(k), A.DOWS[A.wd(k)]].concat(ss.map(function (s) { if (act.indexOf(s) < 0) return ''; var r = SD.rec(k, s.id); if (r.why) nt.push(s.name + ': ' + r.why); if (r.note) nt.push(s.name + ': ' + r.note); return r.abs ? 'חיסור' : (r.in ? r.in + '–' + (r.out || '…') : SD.minutes(k, s) ? A.dur(SD.minutes(k, s)) : '') + (r.tanad ? ' תענ״ד' : ''); }), [dd(SD.dayMin(k)), nt.concat(d.note || []).join(' · ')]); }) }];
+    if (id === 'sedarim') return [{ t: 'שמירת סדרים', h: ['תאריך', 'יום'].concat(ss.map(function (s) { return s.name; }), MK.ofDay().map(function (m) { return m.name; }), ['סה״כ', 'הערות וחיסורים']), r: past.map(function (k) { var act = SD.on(k), d = SD.day(k), nt = [];
+      return [A.heb(k) + ' ' + A.greg(k), A.DOWS[A.wd(k)]].concat(ss.map(function (s) { if (act.indexOf(s) < 0) return ''; var r = SD.rec(k, s.id); if (r.why) nt.push(s.name + ': ' + r.why); if (r.note) nt.push(s.name + ': ' + r.note); return r.abs ? 'חיסור' : (r.in ? r.in + '–' + (r.out || '…') : SD.minutes(k, s) ? A.dur(SD.minutes(k, s)) : '') + MK.ofSeder(s).filter(function (m) { return MK.val(d, m, s.id); }).map(function (m) { return ' ' + m.name; }).join(''); }), MK.ofDay().map(function (m) { return MK.val(d, m) ? '✓' + (d.mt && d.mt[m.id] ? ' ' + d.mt[m.id] : '') : ''; }), [dd(SD.dayMin(k)), nt.concat(d.note || [], (d.ex || []).map(MK.exText)).join(' · ')]); }) }];
     if (id === 'hesbon') { var cs = HS.cats(); return [{ t: 'בואו חשבון', h: ['תאריך', 'יום'].concat(cs.map(function (x) { return x.name; })), r: past.map(function (k) { var t = HS.totals(k); return [A.heb(k) + ' ' + A.greg(k), A.DOWS[A.wd(k)]].concat(cs.map(function (x) { return t[x.id] ? dd(t[x.id]) : ''; })); }) }]; }
     if (id === 'timer') { var tr = []; past.forEach(function (k) { (((A.peek('a:tl:' + A.ym(k)) || {})[k]) || []).forEach(function (x) { tr.push([A.heb(k) + ' ' + A.greg(k), A.DOWS[A.wd(k)], x.s, x.e, dd(x.m)]); }); }); return [{ t: 'טיימר', h: ['תאריך', 'יום', 'התחלה', 'סוף', 'זמן'], r: tr }]; }
     if (id === 'daily') { var gs = c.goals || []; return [{ t: 'קביעויות יומיות', h: ['תאריך', 'יום'].concat(gs.map(function (g) { return g.text; })), r: gs.length ? past.map(function (k) { var g0 = SD.day(k).g || {}; return [A.heb(k) + ' ' + A.greg(k), A.DOWS[A.wd(k)]].concat(gs.map(function (g) { return g0[g.id] ? '✓' : ''; })); }) : [] },
       { t: 'תקופות לימוד', h: ['תקופה', 'מה לומדים', 'מתאריך', 'עד', 'נלמד', 'מתוך', 'יחידה', 'מצב', 'כתיבה', 'סיכום', 'חזרות'], r: (A.peek('a:plan') || []).filter(function (p) { return p.to >= a && p.from <= b; }).map(function (p) { var s = PL.planState(p); return [p.name, p.what || '', A.heb(p.from), A.heb(p.to, true), s.done, s.total, p.unit, PL.planText(p), p.wrote ? '✓' : '', p.summed ? '✓' : '', (p.rev || 0) + '/' + (p.reviews || 0)]; }) }]; }
+    if (id === 'tasks') return [{ t: 'משימות', h: ['משימה', 'עד תאריך', 'קישור', 'הערות', 'בוצע'], r: (A.peek('a:tasks') || []).filter(function (x) { return !x.done || (x.done >= a && x.done <= b); }).map(function (x) { return [x.t, x.due ? A.heb(x.due) + ' ' + A.greg(x.due) : '', x.link || '', x.note || '', x.done ? '✓ ' + A.greg(x.done) : '']; }) }];
     if (id === 'events') return [{ t: 'אירועים', h: ['תאריך', 'יום', 'שעה', 'סוג', 'אירוע', 'חומר והערות', 'בוצע'], r: PL.upcoming((A.peek('a:events') || []), a, keys.length - 1).map(function (o) { var e = o.e; return [A.heb(o.k) + ' ' + A.greg(o.k), A.DOWS[A.wd(o.k)], e.time || '', o.sub ? 'הגשה' : PL.kindName(e.kind), e.title, [e.material, e.note].filter(Boolean).join(' · '), e.done && e.done[o.k] ? '✓' : '']; }) }];
     if (id === 'frames') return [{ t: 'מסגרות ומלגות (משוער)', h: ['מסגרת', 'מקום', 'לימוד', 'סדרים מלאים', 'איחורים', 'חיסורים', 'מבחנים', 'תשלום (₪)'], r: (A.peek('a:frames') || []).map(function (f) { var o = { m: 0, full: 0, late: 0, abs: 0, t: 0, p: 0 }; months(keys).forEach(function (mk) { var r = FR.calc(f, mk); o.m += r.o.min; o.full += r.o.full; o.late += r.o.late; o.abs += r.o.abs; o.t += r.tests; o.p += r.money; }); return [f.name, f.place || '', dd(o.m), o.full, o.late, o.abs, o.t, o.p]; }) }];
     if (id === 'money') { var l = (A.peek('a:money') || []).filter(function (x) { return x.date >= a && x.date <= b; }).sort(function (x, y) { return x.date < y.date ? -1 : 1; }), s = PL.moneySum(l); return [{ t: 'חשבון כספי', h: ['תאריך', 'עבור', 'הכנסה', 'הוצאה'], r: l.map(function (x) { return [A.heb(x.date) + ' ' + A.greg(x.date), x.text || '', x.kind === 'in' ? x.sum : '', x.kind === 'out' ? x.sum : '']; }).concat(l.length ? [['סה״כ', 'יתרה: ' + PL.shek(s.in - s.out), s.in, s.out]] : []) }]; }
-    if (id === 'graphs') { var q = SD.summary(keys); return [{ t: 'סיכום', h: ['נושא', 'סה״כ'], r: [['שעות לימוד', dd(q.min)], ['ימים עם לימוד', q.days], ['סדרים מלאים', q.full], ['איחורים', q.late], ['זמן האיחורים', dd(q.lateMin)], ['חלקיים', q.part], ['חיסורים', q.abs], ['תענ״ד', q.tanad], ['ימים עם מוסר', q.musar]] }]; }
+    if (id === 'graphs') { var q = SD.summary(keys); return [{ t: 'סיכום', h: ['נושא', 'סה״כ'], r: [['שעות לימוד', dd(q.min)], ['ימים עם לימוד', q.days], ['סדרים מלאים', q.full], ['איחורים', q.late], ['זמן האיחורים', dd(q.lateMin)], ].concat(SD.grades().map(function (g, i) { return ['איחור — ' + g.n, q.gr[i] || 0]; }), [['חלקיים', q.part], ['חיסורים', q.abs]]).concat(MK.defs().filter(function (m) { return m.on; }).map(function (m) { return [m.name, q.mk[m.id] || 0]; }), q.ex ? [['תוספות חד־פעמיות', q.ex]] : []) }]; }
     return [];
   }
   // חישוב המלגה הוא חודשי — מפצלים את הטווח לחודשים כדי שהבסיס ייספר פעם בכל חודש
@@ -84,7 +85,7 @@ var EX = (function () {
     await run(on, keys, kind, name);
   }
   async function run(on, keys, kind, name) {
-    await PL.loadAll(keys); await A.get('a:events', []); await A.get('a:plan', []); await A.get('a:money', []); await A.get('a:frames', []);
+    await PL.loadAll(keys); await A.get('a:events', []); await A.get('a:plan', []); await A.get('a:tasks', []); await A.get('a:money', []); await A.get('a:frames', []);
     var lb = PL.label(keys), fn = 'אברך - ' + on.map(function (i) { return SECS.filter(function (s) { return s[0] === i; })[0][1]; }).slice(0, 2).join(' ו') + (on.length > 2 ? ' ועוד' : '') + ' - ' + lb;
     if (kind === 'xlsx') { var sh = []; on.forEach(function (i) { tables(i, keys).forEach(function (t) { sh.push({ name: t.t, freeze: 3, heads: [2], widths: t.h.map(function (h) { return /הערות|אירוע$|חומר|עבור/.test(h) ? 34 : h === 'יום' ? 6 : h === 'תאריך' ? 22 : 13; }), rows: [plain(t.t + (name ? ' — ' + name : '')), plain(lb), t.h].concat(t.r, [[], plain(A.foot())]) }); }); }); return save(fn + '.xlsx', xlsx(sh)); }
     output(kind, fn, '<h1>' + A.esc(name || 'אברך') + '</h1><p>' + A.esc(lb) + '</p>' + on.map(function (i) { return i === 'graphs' ? PL.graphParts(keys, PL.partsOn()) : tables(i, keys).map(tblHtml).join(''); }).join(''));
@@ -109,6 +110,7 @@ var EX = (function () {
   function hourCols(k) {
     var o = [0, 0, 0, 0, 0, 0], at = function (t) { var m = A.toMin(t); return m == null ? 1 : m < 300 ? 3 : m < 540 ? 0 : m < 780 ? 1 : m < 930 ? 4 : m < 1140 ? 2 : 3; };
     SD.on(k).forEach(function (s) { var n = String(s.name || ''), m = n.match(/(?:^|\s)([אבג])['׳]?(?:\s|$)/), r = SD.rec(k, s.id); o[m ? 'אבג'.indexOf(m[1]) + 1 : /בוקר/.test(n) ? 0 : /צהר/.test(n) ? 4 : at(r.in || s.from)] += SD.minutes(k, s); });
+    var d0 = SD.day(k), act = SD.on(k); MK.defs().forEach(function (m) { if (m.on && m.count && m.min) o[m.time ? at(m.time) : 1] += MK.times(d0, m, act) * m.min; }); (d0.ex || []).forEach(function (x) { if (x.c && x.m) o[x.t ? at(x.t) : 1] += x.m; });
     (((A.peek('a:tl:' + A.ym(k)) || {})[k]) || []).forEach(function (x) { o[at(x.s)] += x.m || 0; }); return o;
   }
   function hMon(k) { var m = A.hebParts(k).m.replace(/['׳]/g, '׳'); return /^אדר א/.test(m) ? 'אדר א׳' : /^אדר/.test(m) ? 'אדר' : /^חש/.test(m) ? 'חשוון' : /^סי/.test(m) ? 'סיוון' : m; }

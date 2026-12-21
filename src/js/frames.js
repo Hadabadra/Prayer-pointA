@@ -2,7 +2,7 @@
 'use strict';
 
 var FR = (function () {
-  var FIELDS = [['name', 'שם המסגרת'], ['kind', 'סוג (כולל / חבורה / סדר ג׳…)'], ['head', 'ראש הכולל / האחראי'], ['place', 'מקום'], ['seat', 'מקום הישיבה'], ['phone', 'טלפון'], ['learn', 'מה לומדים'], ['plan', 'מה מתוכנן']];
+  var FIELDS = [['name', 'שם המסגרת'], ['kind', 'סוג (כולל / חבורה / סדר ג׳…)'], ['head', 'ראש הכולל / האחראי'], ['place', 'מקום'], ['seat', 'מקום הישיבה'], ['phone', 'טלפון'], ['learn', 'מה לומדים'], ['plan', 'מה מתוכנן'], ['report', 'כתובת לדיווח (אתר, טופס או מייל)']];
   var PAY = [['base', 'מלגת בסיס (₪ לחודש)'], ['perHour', 'לשעה (₪)'], ['perSeder', 'לסדר מלא (₪)'], ['lateFine', 'קנס לאיחור (₪)'], ['bigFine', 'קנס לאיחור גדול (₪, במקום הרגיל)'], ['absentFine', 'קנס לחיסור (₪)'], ['testPay', 'למבחן (₪)']];
   var PER = [['month', 'לחודש'], ['musar', 'ליום מוסר'], ['hour', 'לשעה'], ['seder', 'לסדר מלא'], ['test', 'למבחן']];
   var anchor = null;
@@ -13,7 +13,9 @@ var FR = (function () {
   function calc(f, keys) {
     var ids = SD.list().filter(function (s) { return s.frame === f.id; }).map(function (s) { return s.id; });
     var o = SD.summary(keys, ids.length ? ids : ['__none']), p = f.pay || {}, hand = ((f.tests || {})[A.ym(keys[keys.length - 1])]) || 0, ev = doneTests(f, keys), tests = hand + ev;
-    var money = (+p.base || 0) + (+p.perHour || 0) * o.min / 60 + (+p.perSeder || 0) * o.full - (+p.lateFine || 0) * (p.bigFine ? o.late - o.big : o.late) - (+p.bigFine || 0) * o.big - (+p.absentFine || 0) * o.abs + (+p.testPay || 0) * tests;
+    var G = SD.grades(), gf = 0, gn = 0; G.forEach(function (g, i) { if (g.f) { gn += o.gr[i] || 0; gf += g.f * (o.gr[i] || 0); } }); // לדרגה שיש לה קנס — הוא במקום הקנס הרגיל
+    var lf = gn ? Math.max(0, o.late - gn) * (+p.lateFine || 0) + gf : (+p.lateFine || 0) * (p.bigFine ? o.late - o.big : o.late) + (+p.bigFine || 0) * o.big;
+    var money = (+p.base || 0) + (+p.perHour || 0) * o.min / 60 + (+p.perSeder || 0) * o.full - lf - (+p.absentFine || 0) * o.abs + (+p.testPay || 0) * tests;
     var ex = (f.extra || []).map(function (x) { var q = x.per === 'musar' ? o.musar : x.per === 'hour' ? o.min / 60 : x.per === 'seder' ? o.full : x.per === 'test' ? tests : 1; return { name: x.name, sum: Math.round((+x.sum || 0) * q) }; });
     ex.forEach(function (x) { money += x.sum; });
     return { o: o, n: ids.length, tests: tests, hand: hand, ev: ev, ex: ex, money: Math.round(money) };
@@ -31,7 +33,7 @@ var FR = (function () {
     var tot = { min: 0, full: 0, late: 0, abs: 0, money: 0 };
     list.forEach(function (f, i) {
       var r = calc(f, mo.keys); tot.min += r.o.min; tot.full += r.o.full; tot.late += r.o.late; tot.abs += r.o.abs; tot.money += r.money;
-      h += '<div class="a-card fr-card" id="fr-' + f.id + '"><div class="fr-h"><b>' + A.esc(f.name || 'מסגרת') + '</b><span class="muted">' + A.esc(f.kind || '') + '</span><button type="button" class="a-btn is-s" data-fr="edit" data-i="' + i + '">עריכה</button></div>' +
+      h += '<div class="a-card fr-card" id="fr-' + f.id + '"><div class="fr-h"><b>' + A.esc(f.name || 'מסגרת') + '</b><span class="muted">' + A.esc(f.kind || '') + '</span><button type="button" class="a-btn is-s" data-fr="edit" data-i="' + i + '">עריכה</button>' + (f.report && MK.show('report') ? '<button type="button" class="a-btn is-s" data-fr="rep" data-i="' + i + '" title="' + A.esc(f.report) + '">דיווח על ' + A.esc(mo.label) + '</button>' : '') + '</div>' +
         '<div class="fr-grid">' + FIELDS.slice(2).filter(function (x) { return f[x[0]]; }).map(function (x) { return '<span><small>' + x[1] + '</small>' + A.esc(f[x[0]]) + '</span>'; }).join('') + '</div>' + sedarimOf(f) +
         '<table class="a-table fr-calc"><tr><th>סדרים משויכים</th><td>' + (r.n || '— (בעריכת סדר בוחרים מסגרת)') + '</td><th>זמן לימוד</th><td>' + A.dur(r.o.min) + '</td><th>סדרים מלאים</th><td>' + r.o.full + '</td></tr>' +
         '<tr><th>איחורים</th><td>' + r.o.late + '</td><th>חיסורים</th><td>' + r.o.abs + '</td><th>מבחנים החודש</th><td><input type="number" min="0" class="fr-tests" data-i="' + i + '" value="' + r.hand + '">' + (r.ev ? ' + ' + r.ev + ' מהאירועים' : '') + '</td></tr>' + r.ex.map(function (x) { return '<tr><th>' + A.esc(x.name) + '</th><td colspan="5">' + x.sum.toLocaleString('he-IL') + ' ₪</td></tr>'; }).join('') +
@@ -44,6 +46,7 @@ var FR = (function () {
       var b = e.target.closest('[data-fr]'); if (!b) return; var a = b.dataset.fr;
       if (a === 'prev' || a === 'next') { anchor = a === 'prev' ? mo.prev : mo.next; return A.refresh(); }
       if (a === 'sheet') return sheet();
+      if (a === 'rep') return XT.report(list[+b.dataset.i], mo.keys);
       if (a === 'seder') { var s0 = b.dataset.id ? SD.byId(b.dataset.id) : { kind: 'fixed', days: [0, 1, 2, 3, 4], frame: b.dataset.f }; return SD.sederDialog(s0); }
       if (a === 'add') return editFrame(null);
       if (a === 'edit') return editFrame(+b.dataset.i);
@@ -60,7 +63,7 @@ var FR = (function () {
       return '<tr><td>' + A.esc(s.name) + '</td><td><span class="ltr">' + hours(s) + '</span></td><td>' + days(s) + '</td><td>' + A.esc(s.seat || f.seat || '') + '</td><td><button type="button" class="a-link" data-fr="seder" data-id="' + s.id + '">עריכה</button></td></tr>'; }).join('') +
       '<tr><td colspan="5"><button type="button" class="a-link" data-fr="seder" data-f="' + f.id + '">＋ הוספת סדר למסגרת הזו</button></td></tr></table>';
   }
-  function hours(s) { return A.esc(s.kind === 'flex' ? 'גמיש ' + (s.from ? s.from + '–' + s.to : '') : s.from || s.to ? (s.from || '') + '–' + (s.to || '') : 'בלי שעות'); }
+  function hours(s) { s = SD.eff(A.today(), s); return A.esc(s.kind === 'flex' ? 'גמיש ' + (s.from ? s.from + '–' + s.to : '') : s.from || s.to ? (s.from || '') + '–' + (s.to || '') : 'בלי שעות'); }
   function days(s) { return A.esc((s.days || []).map(function (d) { return A.DOWS[d]; }).join(' ') || 'כל יום'); }
 
   async function editFrame(i) {
