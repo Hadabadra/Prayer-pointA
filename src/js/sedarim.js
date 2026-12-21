@@ -7,6 +7,16 @@
 var SD = (function () {
   function conf() { return A.peek('a:conf') || {}; }
   function list() { return conf().sedarim || []; }
+  // תענ״ד לכל סדר: ברירת המחדל — סדר ג׳ וסדר גמיש כבויים
+  function tanadOn(s) { var c = conf(); if (c.marks && c.marks.tanad === false) return false; return s.tanad == null ? !(s.kind === 'flex' || /ג[׳']?$/.test(s.name || '')) : !!s.tanad; }
+  // הסדרים לתצוגה: סינון לפי מסגרת, ומיון לפי סדר המסגרות
+  function shown() {
+    var fr = A.peek('a:frames') || [], pos = function (s) { var i = fr.findIndex(function (f) { return f.id === s.frame; }); return i < 0 ? 99 : i; }, l = list().slice();
+    if (frameF) l = l.filter(function (s) { return s.frame === frameF; });
+    if (conf().sdSort === 'frame') l = l.map(function (s, i) { return [pos(s), i, s]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });
+    return l;
+  }
+  function shownOn(k) { var a = on(k); return shown().filter(function (s) { return a.indexOf(s) >= 0; }); }
   function byId(id) { return list().filter(function (s) { return s.id === id; })[0]; }
   // הסדרים של יום מסוים: לפי ימי השבוע ו״ממתי״ / ״עד מתי״
   function on(k) { var w = A.wd(k); return list().filter(function (s) { return (!s.since || k >= s.since) && (!s.until || k <= s.until) && (!s.days || !s.days.length || s.days.indexOf(w) >= 0); }); }
@@ -45,7 +55,7 @@ var SD = (function () {
     if (s.kind === 'flex') { var m = minutes(k, s); return !m ? 'none' : s.min && m < s.min ? 'part' : 'full'; }
     if (!r.in) return r.min ? 'part' : 'none';
     var late = A.toMin(r.in) - A.toMin(s.from); if (late < -180) late += 1440;
-    if (s.from && late > ((c.late && c.late.grace) || 0)) return 'late';
+    if (s.from && !(c.late && c.late.on === false) && late > ((c.late && c.late.grace) || 0)) return 'late';
     var len = A.span(s.from, s.to); if (len && minutes(k, s) < len - 15 && (r.out || k < A.today())) return 'part';
     return 'full';
   }
@@ -76,10 +86,10 @@ var SD = (function () {
   }
 
   // ------------------------------------------------------------ עמוד
-  var mode = null, anchor = A.today(), picked = [];
+  var mode = null, anchor = A.today(), picked = [], frameF = '';
   function chip(k, s) {
     var st = status(k, s), m = minutes(k, s), r = rec(k, s.id);
-    return '<span class="sd-chip is-' + st + '" title="' + A.esc(s.name + ' — ' + ST[st][1] + (m ? ' · ' + A.dur(m) : '') + (r.why ? ' · ' + r.why : '') + (r.note ? ' · ' + r.note : '')) + '"><b>' + A.esc(short(s.name)) + '</b>' + (st === 'future' ? '' : ST[st][0]) + (r.note || r.why ? '<i>✎</i>' : '') + '</span>';
+    return '<span class="sd-chip is-' + st + '" title="' + A.esc(s.name + ' — ' + ST[st][1] + (m ? ' · ' + A.dur(m) : '') + (r.why ? ' · ' + r.why : '') + (r.note ? ' · ' + r.note : '')) + '"><b>' + A.esc(short(s.name)) + '</b>' + (st === 'future' ? '' : ST[st][0]) + (r.tanad && conf().marks && conf().marks.tanadBoard !== false ? '<i>ת</i>' : '') + (r.note || r.why ? '<i>✎</i>' : '') + '</span>';
   }
   function short(n) { n = String(n || '').replace(/^סדר\s+/, ''); return n.length > 6 ? n.slice(0, 6) : n; }
 
@@ -113,11 +123,13 @@ var SD = (function () {
     mode = mode || c.sdView || 'board';
     var mo = A.month(anchor, c.calendar), keys = mo.keys;
     await load(keys.concat([A.today()])); for (var i = 0, ms = A.yms(keys); i < ms.length; i++) await A.get('a:tl:' + ms[i], {});
-    var o = summary(keys);
+    var fr = await A.get('a:frames', []); if (frameF && !fr.some(function (f) { return f.id === frameF; })) frameF = '';
+    var o = summary(keys, frameF ? shown().map(function (s) { return s.id; }) : null);
     var h = '<div class="a-head"><h2>שמירת סדרים</h2><div class="a-tools">' +
       '<button type="button" class="a-btn" data-act="prev" title="חודש קודם">›</button><b class="a-mlabel">' + A.esc(mo.label) + '</b><button type="button" class="a-btn" data-act="next" title="חודש הבא">‹</button>' +
       '<button type="button" class="a-btn" data-act="today">היום</button><span class="a-seg" id="sd-mode"><button type="button" data-mode="board" class="' + (mode === 'board' ? 'is-on' : '') + '">לוח</button><button type="button" data-mode="table" class="' + (mode === 'table' ? 'is-on' : '') + '">טבלה</button></span>' +
-      '<button type="button" class="a-btn" data-act="add-seder" id="sd-add">＋ סדר</button><button type="button" class="a-btn" data-act="csv" title="הורדת החודש כקובץ CSV לאקסל">⬇ אקסל</button><button type="button" class="a-btn" data-act="print" title="הדפסה / PDF">🖨</button></div></div>';
+      (fr.length ? '<select id="sd-frame" title="הצגה לפי מסגרת"><option value="">כל המסגרות</option>' + fr.map(function (f) { return '<option value="' + f.id + '"' + (frameF === f.id ? ' selected' : '') + '>' + A.esc(f.name) + '</option>'; }).join('') + '</select>' : '') +
+      '<button type="button" class="a-btn" data-act="add-seder" id="sd-add">＋ סדר</button></div></div>';
     h += todayBar() + sumRow(o, keys);
     if (!list().length) h += '<div class="a-card a-empty">עדיין לא הוגדרו סדרים. <button type="button" class="a-btn is-pri" data-act="add-seder">הוספת סדר ראשון</button> או <button type="button" class="a-link" data-act="wizard">אשף ההגדרה</button></div>';
     else h += mode === 'table' ? table(keys) : board(keys);
@@ -129,20 +141,22 @@ var SD = (function () {
     var first = A.wd(keys[0]), h = '<div class="sd-board" id="sd-board">' + A.DOW.map(function (d) { return '<div class="sd-dow">' + d + '</div>'; }).join('');
     for (var i = 0; i < first; i++) h += '<div class="sd-cell is-pad"></div>';
     keys.forEach(function (k) {
-      var d = day(k), m = dayMin(k), ss = on(k);
+      var d = day(k), m = dayMin(k), ss = shownOn(k);
       h += '<button type="button" class="sd-cell' + (k === A.today() ? ' is-today' : '') + (k > A.today() ? ' is-future' : '') + '" data-day="' + k + '" id="sd-d-' + k + '">' +
         '<span class="sd-cd"><b>' + A.gem(A.hebParts(k).d) + '</b><small>' + (+k.slice(8)) + '/' + (+k.slice(5, 7)) + '</small></span>' +
         '<span class="sd-chips">' + ss.map(function (s) { return chip(k, s); }).join('') + '</span>' +
         '<span class="sd-cf">' + (m ? '<b>' + A.dur(m) + '</b>' : '') + (d.musar && (d.musar.am || d.musar.pm) ? '<i title="מוסר">מ</i>' : '') + (d.note ? '<i title="' + A.esc(d.note) + '">✎</i>' : '') + '</span></button>';
     });
-    return h + '</div><p class="muted sd-legend">✓ מלא · ⏱ איחור · ◐ חלקי · ✕ חיסור · ✎ הערה · מ מוסר. לחיצה על יום — עריכה.</p>';
+    return h + '</div><p class="muted sd-legend">✓ מלא · ⏱ איחור · ◐ חלקי · ✕ חיסור · ✎ הערה · מ מוסר · ת תענ״ד. לחיצה על יום — עריכה.</p>';
   }
 
   function table(keys) {
-    var ids = list(), c = conf();
+    var ids = shown(), c = conf(), fr = A.peek('a:frames') || [], top = '', grp = [], tail = 3 + (c.marks && c.marks.musar !== false ? 1 : 0) + ((c.goals || []).length ? 1 : 0);
+    if (c.sdSort === 'frame' && fr.length && ids.length) { var last = null; ids.forEach(function (s) { var f = fr.filter(function (x) { return x.id === s.frame; })[0], n = f ? f.name : 'בלי מסגרת'; if (last && last[0] === n) last[1]++; else { last = [n, 1]; grp.push(last); } });
+      top = '<tr><th></th>' + grp.map(function (x) { return '<th colspan="' + x[1] + '" class="sd-fh">' + A.esc(x[0]) + '</th>'; }).join('') + '<th colspan="' + tail + '"></th></tr>'; }
     var h = '<div class="sd-range a-card" id="sd-range"><b>בחירת טווח:</b> לחיצה על שורות (Shift — טווח רצוף), או מתאריך <input type="date" id="sd-r-from"> עד <input type="date" id="sd-r-to"> <button type="button" class="a-btn is-s" data-act="r-pick">בחירה</button> · ' +
       '<span id="sd-r-n">' + picked.length + ' ימים נבחרו</span> <button type="button" class="a-btn is-s is-pri" data-act="r-fill"' + (picked.length ? '' : ' disabled') + '>מילוי שעות לימים שנבחרו…</button> <button type="button" class="a-btn is-s" data-act="r-clear">ניקוי</button></div>';
-    h += '<div class="a-tablewrap"><table class="a-table sd-table" id="sd-table"><thead><tr><th>יום</th>' + ids.map(function (s) { return '<th>' + A.esc(s.name) + '</th>'; }).join('') +
+    h += '<div class="a-tablewrap"><table class="a-table sd-table" id="sd-table"><thead>' + top + '<tr><th>יום</th>' + ids.map(function (s) { return '<th>' + A.esc(s.name) + '</th>'; }).join('') +
       (c.marks && c.marks.musar !== false ? '<th>מוסר</th>' : '') + ((c.goals || []).length ? '<th>יעדים</th>' : '') + '<th>סה״כ</th><th>הערות / חיסורים</th><th></th></tr></thead><tbody>';
     keys.forEach(function (k) {
       var d = day(k), act = on(k).map(function (s) { return s.id; }), notes = [];
@@ -172,7 +186,7 @@ var SD = (function () {
       if (s.kind === 'flex') b += '<label>קטעים (שורה לכל קטע, למשל <span class="ltr">20:30-22:00</span>)<textarea data-f="list" rows="2" class="ltr">' + A.esc((r.list || []).map(function (x) { return x.s + '-' + x.e; }).join('\n')) + '</textarea></label><label>או כמות דקות <input type="number" min="0" data-f="min" value="' + (r.min || '') + '"></label>';
       else b += '<label>כניסה <input type="time" data-f="in" value="' + A.esc(r.in || '') + '"></label><label>יציאה <input type="time" data-f="out" value="' + A.esc(r.out || '') + '"></label><label>הפסקה (דקות) <input type="number" min="0" data-f="brk" value="' + (r.brk || '') + '"></label>';
       b += '<label class="sd-inl"><input type="checkbox" data-f="abs"' + (r.abs ? ' checked' : '') + '> חיסור</label><label>סיבה <input type="text" data-f="why" value="' + A.esc(r.why || '') + '"></label>' +
-        (c.marks && c.marks.tanad !== false ? '<label class="sd-inl"><input type="checkbox" data-f="tanad"' + (r.tanad ? ' checked' : '') + '> תענ״ד</label>' : '') +
+        (tanadOn(s) ? '<label class="sd-inl"><input type="checkbox" data-f="tanad"' + (r.tanad ? ' checked' : '') + '> תענ״ד</label>' : '') +
         '<label>הערה לסדר <input type="text" data-f="note" value="' + A.esc(r.note || '') + '"></label></fieldset>';
     });
     if (!ss.length) b += '<p class="muted">אין סדרים ביום הזה.</p>';
@@ -212,17 +226,20 @@ var SD = (function () {
       '<div class="sf-flex"' + (s.kind === 'flex' ? '' : ' hidden') + '><label>לפחות (שעות:דקות) <input type="text" id="sf-min" class="ltr" value="' + (s.min ? A.dur(s.min) : '') + '"></label><label>עד (שעות:דקות) <input type="text" id="sf-max" class="ltr" value="' + (s.max ? A.dur(s.max) : '') + '"></label><p class="muted">בגמיש — השעות הן הטווח האפשרי (גם אחרי חצות), לא חובה.</p></div>' +
       '<div class="sf-days">' + A.DOW.map(function (d, i) { return '<label class="sd-inl"><input type="checkbox" data-wd="' + i + '"' + ((s.days || []).indexOf(i) >= 0 ? ' checked' : '') + '> ' + d + '</label>'; }).join('') + '</div>' +
       '<label>חל מתאריך <input type="date" id="sf-since" value="' + A.esc(s.since || A.today()) + '"></label><label>עד תאריך (לא חובה) <input type="date" id="sf-until" value="' + A.esc(s.until || '') + '"></label>' +
+      '<label>מקום (אם שונה מהמסגרת) <input type="text" id="sf-place" value="' + A.esc(s.place || '') + '"></label><label>מקום ישיבה בסדר הזה <input type="text" id="sf-seat" value="' + A.esc(s.seat || '') + '"></label><label>טלפון במקום <input type="text" id="sf-phone" value="' + A.esc(s.phone || '') + '"></label>' +
+      '<label class="sd-inl"><input type="checkbox" id="sf-tanad"' + (tanadOn(s) && s.name ? ' checked' : !s.name && s.kind !== 'flex' ? ' checked' : '') + '> סימון תענ״ד בסדר הזה</label>' +
       (frames.length ? '<label>מסגרת <select id="sf-frame"><option value="">—</option>' + frames.map(function (f) { return '<option value="' + f.id + '"' + (s.frame === f.id ? ' selected' : '') + '>' + A.esc(f.name) + '</option>'; }).join('') + '</select></label>' : '') + '</div>';
     var kind = s.kind || 'fixed';
     var r = await A.dialog(s.id ? 'עריכת ' + s.name : 'הוספת סדר', b, s.id ? [['מחיקה', 'del'], ['ביטול', ''], ['שמירה', 'ok']] : [['ביטול', ''], ['הוספה', 'ok']], function (box) {
-      box.querySelector('#sk').addEventListener('click', function (e) { var t = e.target.closest('[data-k]'); if (!t) return; kind = t.dataset.k; box.querySelectorAll('#sk button').forEach(function (x) { x.classList.toggle('is-on', x === t); }); box.querySelector('.sf-flex').hidden = kind !== 'flex'; });
+      box.querySelector('#sk').addEventListener('click', function (e) { var t = e.target.closest('[data-k]'); if (!t) return; kind = t.dataset.k; box.querySelectorAll('#sk button').forEach(function (x) { x.classList.toggle('is-on', x === t); }); box.querySelector('.sf-flex').hidden = kind !== 'flex'; if (!s.id) { box.querySelector('#sf-tanad').checked = kind !== 'flex'; if (kind === 'flex') { var q0 = function (i, v) { var e = box.querySelector(i); if (!e.value) e.value = v; }; q0('#sf-name', 'סדר ג׳'); q0('#sf-from', '19:00'); q0('#sf-to', '02:00'); q0('#sf-max', '1:45'); } } });
     });
     var cf = await A.get('a:conf', {}); cf.sedarim = cf.sedarim || [];
     if (r.v === 'del') { if (await A.confirm('מחיקת סדר', 'למחוק את ״' + s.name + '״? הרישומים שכבר נשמרו נשארים, אבל לא יוצגו.')) { cf.sedarim = cf.sedarim.filter(function (x) { return x.id !== s.id; }); await A.set('a:conf', cf); A.refresh(); } return; }
     if (r.v !== 'ok') return;
     var q = function (id) { var e = r.box.querySelector(id); return e ? e.value.trim() : ''; }, hm = function (v) { if (!v) return 0; var m = String(v).match(/^(\d{1,2})(?::(\d{1,2}))?$/); return m ? (+m[1]) * 60 + (+(m[2] || 0)) : 0; };
     var o = { id: s.id || A.uid('s'), name: q('#sf-name') || 'סדר ' + A.gem(cf.sedarim.length + 1), kind: kind, from: q('#sf-from'), to: q('#sf-to'),
-      days: [].slice.call(r.box.querySelectorAll('[data-wd]:checked')).map(function (x) { return +x.dataset.wd; }), since: q('#sf-since'), until: q('#sf-until') || undefined, frame: q('#sf-frame') || undefined };
+      days: [].slice.call(r.box.querySelectorAll('[data-wd]:checked')).map(function (x) { return +x.dataset.wd; }), since: q('#sf-since'), until: q('#sf-until') || undefined, frame: q('#sf-frame') || undefined,
+      place: q('#sf-place') || undefined, seat: q('#sf-seat') || undefined, phone: q('#sf-phone') || undefined, tanad: r.box.querySelector('#sf-tanad').checked };
     if (kind === 'flex') { o.min = hm(q('#sf-min')); o.max = hm(q('#sf-max')); }
     else if (!o.from || !o.to) { A.toast('בסדר קבוע צריך שעת התחלה וסוף', 'error'); return sederDialog(o); }
     var i = cf.sedarim.findIndex(function (x) { return x.id === o.id; }); if (i >= 0) cf.sedarim[i] = o; else cf.sedarim.push(o);
@@ -251,15 +268,6 @@ var SD = (function () {
     A.toast('נרשם ב-' + n + ' ימים', 'ok'); picked = []; A.refresh();
   }
 
-  // ------------------------------------------------------------ CSV
-  function csv(keys) {
-    var ids = list(), rows = [['תאריך', 'תאריך עברי', 'יום'].concat(ids.map(function (s) { return s.name; })).concat(['סה״כ', 'הערות'])];
-    keys.forEach(function (k) { var d = day(k), act = on(k).map(function (s) { return s.id; });
-      rows.push([k, A.heb(k), A.DOW[A.wd(k)]].concat(ids.map(function (s) { if (act.indexOf(s.id) < 0) return ''; var r = rec(k, s.id); return r.abs ? 'חיסור' + (r.why ? ' — ' + r.why : '') : s.kind === 'flex' ? A.dur(minutes(k, s)) : r.in ? r.in + '-' + (r.out || '') : ''; })).concat([A.dur(dayMin(k)), d.note || ''])); });
-    rows.push([]); rows.push([A.foot()]);
-    return '\ufeff' + rows.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
-  }
-
   // ------------------------------------------------------------ חיווט
   function wire(el) {
     el.onclick = async function (e) {
@@ -274,29 +282,32 @@ var SD = (function () {
         picked.sort(); return A.refresh();
       }
       if (t.dataset.day && !t.dataset.act) return dayDialog(t.dataset.day);
+      if (await todayClick(e)) return;
       var act = t.dataset.act, today = A.today();
       if (act === 'prev') { anchor = mo.prev; return A.refresh(); }
       if (act === 'next') { anchor = mo.next; return A.refresh(); }
       if (act === 'today') { anchor = today; return A.refresh(); }
-      if (act === 'add-seder') return sederDialog();
       if (act === 'wizard') return window.AW && AW.wizard();
-      if (act === 'in' || act === 'out') { await edit(today, function (x) { x.s = x.s || {}; var o = x.s[t.dataset.id] = x.s[t.dataset.id] || {}; o[act] = A.hhmm(A.nowMin()); delete o.abs; }); return A.refresh(); }
-      if (act === 'flex-toggle') { await edit(today, function (x) { x.s = x.s || {}; var o = x.s[t.dataset.id] = x.s[t.dataset.id] || {}; if (o.open) { (o.list = o.list || []).push({ s: o.open, e: A.hhmm(A.nowMin()) }); delete o.open; } else o.open = A.hhmm(A.nowMin()); }); return A.refresh(); }
       if (act === 'r-pick') { var f = el.querySelector('#sd-r-from').value, g = el.querySelector('#sd-r-to').value; if (f && g) { picked = A.range(f < g ? f : g, f < g ? g : f); A.refresh(); } return; }
       if (act === 'r-clear') { picked = []; return A.refresh(); }
       if (act === 'r-fill') return rangeFill();
-      if (act === 'csv') return A.download(A.cleanName('אברך - שמירת סדרים - ' + mo.label) + '.csv', csv(mo.keys), 'text/csv;charset=utf-8');
-      if (act === 'print') return window.print();
     };
     el.addEventListener('change', async function (e) {
+      if (e.target.id === 'sd-frame') { frameF = e.target.value; return A.refresh(); }
       var g = e.target.closest('[data-goal]'); if (!g) return;
       await edit(A.today(), function (x) { x.g = x.g || {}; if (g.checked) x.g[g.dataset.goal] = 1; else delete x.g[g.dataset.goal]; });
       A.refresh();
     });
-    el.addEventListener('dblclick', function (e) { var td = e.target.closest('td[data-sid]'); if (td) dayDialog(td.dataset.day); });
-    el.querySelectorAll('td[data-sid]').forEach(function (td) { td.title = 'לחיצה כפולה — עריכת היום'; });
   }
 
-  A.page({ id: 'sedarim', title: 'שמירת סדרים', icon: 'calendar', render: render });
-  return { list: list, on: on, byId: byId, load: load, day: day, rec: rec, edit: edit, minutes: minutes, status: status, dayMin: dayMin, timerMin: timerMin, summary: summary, sederDialog: sederDialog, dayDialog: dayDialog };
+  A.page({ id: 'sedarim', title: 'שמירת סדרים', set: ['sedarim', 'track', 'marks', 'goal', 'cal'], exp: ['sedarim'], render: render });
+  // רישום כניסה/יציאה של היום — גם מעמוד הבית
+  async function todayClick(e) {
+    var t = e.target.closest('[data-act]'), today = A.today(); if (!t) return false; var act = t.dataset.act, id = t.dataset.id;
+    if (act === 'add-seder') { await sederDialog(); return true; }
+    if (act === 'in' || act === 'out') { await edit(today, function (x) { x.s = x.s || {}; var o = x.s[id] = x.s[id] || {}; o[act] = A.hhmm(A.nowMin()); delete o.abs; }); A.refresh(); return true; }
+    if (act === 'flex-toggle') { await edit(today, function (x) { x.s = x.s || {}; var o = x.s[id] = x.s[id] || {}; if (o.open) { (o.list = o.list || []).push({ s: o.open, e: A.hhmm(A.nowMin()) }); delete o.open; } else o.open = A.hhmm(A.nowMin()); }); A.refresh(); return true; }
+    return false;
+  }
+  return { list: list, on: on, byId: byId, load: load, day: day, rec: rec, edit: edit, minutes: minutes, dayMin: dayMin, timerMin: timerMin, summary: summary, todayBar: todayBar, sumRow: sumRow, todayClick: todayClick, tanadOn: tanadOn, status: status, ST: ST, lateBy: lateBy, sederDialog: sederDialog, dayDialog: dayDialog };
 })();

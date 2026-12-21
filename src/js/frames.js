@@ -4,27 +4,37 @@
 var FR = (function () {
   var FIELDS = [['name', 'שם המסגרת'], ['kind', 'סוג (כולל / חבורה / סדר ג׳…)'], ['head', 'ראש הכולל / האחראי'], ['place', 'מקום'], ['seat', 'מקום הישיבה'], ['phone', 'טלפון'], ['learn', 'מה לומדים'], ['plan', 'מה מתוכנן']];
   var PAY = [['base', 'מלגת בסיס (₪ לחודש)'], ['perHour', 'לשעה (₪)'], ['perSeder', 'לסדר מלא (₪)'], ['lateFine', 'קנס לאיחור (₪)'], ['absentFine', 'קנס לחיסור (₪)'], ['testPay', 'למבחן (₪)']];
+  var PER = [['month', 'לחודש'], ['musar', 'ליום מוסר'], ['hour', 'לשעה'], ['seder', 'לסדר מלא'], ['test', 'למבחן']];
   var anchor = null;
+
+  // מבחנים בחודש: מה שנרשם ידנית + מבחנים שסומנו ״בוצע״ בעמוד האירועים ושייכים למסגרת
+  function doneTests(f, keys) { return ((A.peek('a:events')) || []).reduce(function (n, e) { if (e.kind !== 'test' || e.frame !== f.id) return n; return n + Object.keys(e.done || {}).filter(function (k) { return keys.indexOf(k) >= 0; }).length; }, 0); }
 
   function calc(f, keys) {
     var ids = SD.list().filter(function (s) { return s.frame === f.id; }).map(function (s) { return s.id; });
-    var o = SD.summary(keys, ids.length ? ids : ['__none']), p = f.pay || {}, tests = ((f.tests || {})[A.ym(keys[keys.length - 1])]) || 0;
+    var o = SD.summary(keys, ids.length ? ids : ['__none']), p = f.pay || {}, hand = ((f.tests || {})[A.ym(keys[keys.length - 1])]) || 0, ev = doneTests(f, keys), tests = hand + ev;
     var money = (+p.base || 0) + (+p.perHour || 0) * o.min / 60 + (+p.perSeder || 0) * o.full - (+p.lateFine || 0) * o.late - (+p.absentFine || 0) * o.abs + (+p.testPay || 0) * tests;
-    return { o: o, n: ids.length, tests: tests, money: Math.round(money) };
+    var ex = (f.extra || []).map(function (x) { var q = x.per === 'musar' ? o.musar : x.per === 'hour' ? o.min / 60 : x.per === 'seder' ? o.full : x.per === 'test' ? tests : 1; return { name: x.name, sum: Math.round((+x.sum || 0) * q) }; });
+    ex.forEach(function (x) { money += x.sum; });
+    return { o: o, n: ids.length, tests: tests, hand: hand, ev: ev, ex: ex, money: Math.round(money) };
   }
 
   async function render(el) {
+    await A.get('a:events', []); var me = await A.get('a:me', {});
     var list = await A.get('a:frames', []), c = A.peek('a:conf') || {}; anchor = anchor || A.today();
     var mo = A.month(anchor, c.calendar); await SD.load(mo.keys);
     var h = '<div class="a-head"><h2>מסגרות</h2><div class="a-tools"><button type="button" class="a-btn" data-fr="prev">›</button><b class="a-mlabel">' + A.esc(mo.label) + '</b><button type="button" class="a-btn" data-fr="next">‹</button><button type="button" class="a-btn is-pri" data-fr="add" id="fr-add">＋ מסגרת</button></div></div>' +
+      '<details class="a-card" id="me-box"' + (Object.keys(me).length ? '' : ' open') + '><summary><b>פרטים אישיים</b> <span class="muted">נשמרים רק במחשב הזה, ולא נשלחים לשום מקום</span></summary><div class="a-form" id="me-form">' +
+      ME.map(function (x) { return '<label>' + x[1] + ' ' + (x[0] === 'notes' ? '<textarea data-me="notes" rows="2">' + A.esc(me.notes || '') + '</textarea>' : '<input type="text" data-me="' + x[0] + '" value="' + A.esc(me[x[0]] || '') + '">') + '</label>'; }).join('') +
+      '</div></details><p><button type="button" class="a-btn is-pri" id="me-print" data-fr="sheet">🖨 דף חירום — ״היכן אני לומד״</button></p>' +
       '<p class="muted">לכל מסגרת — הפרטים, הסדרים ששייכים אליה (בעריכת סדר בוחרים מסגרת) וכללי התשלום. החישוב משוער בלבד.</p>';
     var tot = { min: 0, full: 0, late: 0, abs: 0, money: 0 };
     list.forEach(function (f, i) {
       var r = calc(f, mo.keys); tot.min += r.o.min; tot.full += r.o.full; tot.late += r.o.late; tot.abs += r.o.abs; tot.money += r.money;
       h += '<div class="a-card fr-card" id="fr-' + f.id + '"><div class="fr-h"><b>' + A.esc(f.name || 'מסגרת') + '</b><span class="muted">' + A.esc(f.kind || '') + '</span><button type="button" class="a-btn is-s" data-fr="edit" data-i="' + i + '">עריכה</button></div>' +
-        '<div class="fr-grid">' + FIELDS.slice(2).filter(function (x) { return f[x[0]]; }).map(function (x) { return '<span><small>' + x[1] + '</small>' + A.esc(f[x[0]]) + '</span>'; }).join('') + '</div>' +
+        '<div class="fr-grid">' + FIELDS.slice(2).filter(function (x) { return f[x[0]]; }).map(function (x) { return '<span><small>' + x[1] + '</small>' + A.esc(f[x[0]]) + '</span>'; }).join('') + '</div>' + sedarimOf(f) +
         '<table class="a-table fr-calc"><tr><th>סדרים משויכים</th><td>' + (r.n || '— (בעריכת סדר בוחרים מסגרת)') + '</td><th>זמן לימוד</th><td>' + A.dur(r.o.min) + '</td><th>סדרים מלאים</th><td>' + r.o.full + '</td></tr>' +
-        '<tr><th>איחורים</th><td>' + r.o.late + '</td><th>חיסורים</th><td>' + r.o.abs + '</td><th>מבחנים החודש</th><td><input type="number" min="0" class="fr-tests" data-i="' + i + '" value="' + r.tests + '"></td></tr>' +
+        '<tr><th>איחורים</th><td>' + r.o.late + '</td><th>חיסורים</th><td>' + r.o.abs + '</td><th>מבחנים החודש</th><td><input type="number" min="0" class="fr-tests" data-i="' + i + '" value="' + r.hand + '">' + (r.ev ? ' + ' + r.ev + ' מהאירועים' : '') + '</td></tr>' + r.ex.map(function (x) { return '<tr><th>' + A.esc(x.name) + '</th><td colspan="5">' + x.sum.toLocaleString('he-IL') + ' ₪</td></tr>'; }).join('') +
         '<tr><th>תשלום משוער</th><td colspan="5"><b>' + r.money.toLocaleString('he-IL') + ' ₪</b></td></tr></table></div>';
     });
     if (list.length > 1) h += '<div class="a-card fr-total"><b>סיכום כל המסגרות — ' + A.esc(mo.label) + ':</b> ' + A.dur(tot.min) + ' לימוד · ' + tot.full + ' סדרים מלאים · ' + tot.late + ' איחורים · ' + tot.abs + ' חיסורים · <b>' + tot.money.toLocaleString('he-IL') + ' ₪</b> משוער</div>';
@@ -33,49 +43,59 @@ var FR = (function () {
     el.onclick = async function (e) {
       var b = e.target.closest('[data-fr]'); if (!b) return; var a = b.dataset.fr;
       if (a === 'prev' || a === 'next') { anchor = a === 'prev' ? mo.prev : mo.next; return A.refresh(); }
+      if (a === 'sheet') return sheet();
+      if (a === 'seder') { var s0 = b.dataset.id ? SD.byId(b.dataset.id) : { kind: 'fixed', days: [0, 1, 2, 3, 4], frame: b.dataset.f }; return SD.sederDialog(s0); }
       if (a === 'add') return editFrame(null);
       if (a === 'edit') return editFrame(+b.dataset.i);
     };
     el.onchange = async function (e) {
+      var mt = e.target.closest('[data-me]'); if (mt) { me[mt.dataset.me] = mt.value.trim(); await A.set('a:me', me); return; }
       var t = e.target.closest('.fr-tests'); if (!t) return; var l = await A.get('a:frames', []), f = l[+t.dataset.i];
       f.tests = f.tests || {}; f.tests[A.ym(mo.keys[mo.keys.length - 1])] = +t.value || 0; await A.set('a:frames', l); A.refresh();
     };
   }
 
+  function sedarimOf(f) {
+    return '<table class="a-table fr-sed"><tr><th>סדר</th><th>שעות</th><th>ימים</th><th>מקום ישיבה</th><th></th></tr>' + SD.list().filter(function (s) { return s.frame === f.id; }).map(function (s) {
+      return '<tr><td>' + A.esc(s.name) + '</td><td><span class="ltr">' + hours(s) + '</span></td><td>' + days(s) + '</td><td>' + A.esc(s.seat || f.seat || '') + '</td><td><button type="button" class="a-link" data-fr="seder" data-id="' + s.id + '">עריכה</button></td></tr>'; }).join('') +
+      '<tr><td colspan="5"><button type="button" class="a-link" data-fr="seder" data-f="' + f.id + '">＋ הוספת סדר למסגרת הזו</button></td></tr></table>';
+  }
+  function hours(s) { return A.esc(s.kind === 'flex' ? 'גמיש ' + (s.from ? s.from + '–' + s.to : '') : (s.from || '') + '–' + (s.to || '')); }
+  function days(s) { return A.esc((s.days || []).map(function (d) { return A.DOWS[d]; }).join(' ') || 'כל יום'); }
+
   async function editFrame(i) {
     var l = await A.get('a:frames', []), f = i == null ? { id: A.uid('f'), pay: {} } : l[i];
     var b = '<div class="a-form">' + FIELDS.map(function (x) { return '<label>' + x[1] + ' <input type="text" data-k="' + x[0] + '" value="' + A.esc(f[x[0]] || '') + '"></label>'; }).join('') +
-      '<h4>תשלום</h4>' + PAY.map(function (x) { return '<label>' + x[1] + ' <input type="number" min="0" data-p="' + x[0] + '" value="' + A.esc((f.pay || {})[x[0]] || '') + '"></label>'; }).join('') + '</div>';
+      '<h4>תשלום</h4>' + PAY.map(function (x) { return '<label>' + x[1] + ' <input type="number" min="0" data-p="' + x[0] + '" value="' + A.esc((f.pay || {})[x[0]] || '') + '"></label>'; }).join('') +
+      '<h4>מלגות נוספות (מלגת מוסר, או בכל שם שתרצו)</h4>' + [0, 1, 2].map(function (n) { var x = (f.extra || [])[n] || {}; return '<label><input type="text" data-xn="' + n + '" placeholder="' + (n ? 'שם המלגה' : 'מלגת מוסר') + '" value="' + A.esc(x.name || '') + '"><input type="number" min="0" data-xs="' + n + '" placeholder="₪" value="' + A.esc(x.sum || '') + '"><select data-xp="' + n + '">' + PER.map(function (q) { return '<option value="' + q[0] + '"' + (x.per === q[0] || (!x.per && !n && q[0] === 'musar') ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select></label>'; }).join('') + '</div>';
     var r = await A.dialog(i == null ? 'מסגרת חדשה' : 'עריכת מסגרת', b, i == null ? [['ביטול', ''], ['הוספה', 'ok']] : [['מחיקה', 'del'], ['ביטול', ''], ['שמירה', 'ok']]);
     if (r.v === 'del') { if (await A.confirm('מחיקת מסגרת', 'למחוק את ״' + (f.name || '') + '״?')) { l.splice(i, 1); await A.set('a:frames', l); A.refresh(); } return; }
     if (r.v !== 'ok') return;
     r.box.querySelectorAll('[data-k]').forEach(function (x) { f[x.dataset.k] = x.value.trim(); });
     f.pay = {}; r.box.querySelectorAll('[data-p]').forEach(function (x) { if (x.value) f.pay[x.dataset.p] = +x.value; });
+    f.extra = [0, 1, 2].map(function (n) { var g = function (a) { return r.box.querySelector('[data-' + a + '="' + n + '"]').value.trim(); }; return { name: g('xn') || (n ? 'מלגה נוספת' : 'מלגת מוסר'), sum: +g('xs') || 0, per: g('xp') }; }).filter(function (x) { return x.sum; });
     if (i == null) l.push(f); await A.set('a:frames', l); A.refresh();
   }
 
   // ------------------------------------------------------------ פרטים אישיים
-  var ME = [['name', 'שם'], ['phone', 'טלפון'], ['address', 'כתובת'], ['contact1', 'איש קשר לחירום'], ['contact1p', 'הטלפון שלו'], ['contact2', 'איש קשר נוסף'], ['contact2p', 'הטלפון שלו'], ['notes', 'הערות חשובות (לא נשלח לשום מקום)']];
-  async function renderMe(el) {
+  var ME = [['name', 'שם'], ['idno', 'ת״ז'], ['phone', 'טלפון'], ['address', 'כתובת'], ['contact1', 'איש קשר לחירום'], ['contact1p', 'הטלפון שלו'], ['contact2', 'איש קשר נוסף'], ['contact2p', 'הטלפון שלו'], ['notes', 'הערות חשובות (לא נשלח לשום מקום)']];
+  // דף חירום: מקום וטלפון לכל סדר ולכל מסגרת; לפני ההפקה שואלים מה לכלול ואת השם אם חסר
+  async function sheet() {
     var me = await A.get('a:me', {}), frames = await A.get('a:frames', []);
-    el.innerHTML = '<div class="a-head"><h2>פרטים אישיים</h2><div class="a-tools"><button type="button" class="a-btn is-pri" id="me-print">🖨 דף ״היכן אני לומד״</button></div></div>' +
-      '<p class="muted">נשמר רק במחשב הזה. משמש לדף להדפסה: היכן לומדים, מקום הישיבה, זמני הסדרים וטלפונים לחירום.</p><div class="a-card a-form" id="me-form">' +
-      ME.map(function (x) { return '<label>' + x[1] + ' ' + (x[0] === 'notes' ? '<textarea data-me="notes" rows="2">' + A.esc(me.notes || '') + '</textarea>' : '<input type="text" data-me="' + x[0] + '" value="' + A.esc(me[x[0]] || '') + '">') + '</label>'; }).join('') + '</div>';
-    el.querySelector('#me-form').onchange = async function (e) { var t = e.target.closest('[data-me]'); if (!t) return; me[t.dataset.me] = t.value.trim(); await A.set('a:me', me); };
-    el.querySelector('#me-print').onclick = function () { sheet(me, frames); };
-  }
-  function sheet(me, frames) {
-    var rows = SD.list().map(function (s) { var f = frames.filter(function (x) { return x.id === s.frame; })[0];
-      return '<tr><td>' + A.esc(s.name) + '</td><td class="ltr">' + A.esc(s.kind === 'flex' ? 'גמיש' : (s.from || '') + '–' + (s.to || '')) + '</td><td>' + A.esc((s.days || []).map(function (d) { return A.DOWS[d]; }).join(' ')) + '</td><td>' + A.esc(f ? f.name + (f.place ? ', ' + f.place : '') + (f.seat ? ' · מקום: ' + f.seat : '') : '') + '</td></tr>'; }).join('');
-    var w = document.createElement('div'); w.className = 'me-sheet print-sheet';
-    w.innerHTML = '<h1>היכן אני לומד</h1><p class="me-n">' + A.esc(me.name || '') + (me.phone ? ' · ' + A.esc(me.phone) : '') + '</p><table class="a-table"><tr><th>סדר</th><th>שעות</th><th>ימים</th><th>מקום</th></tr>' + rows + '</table>' +
-      '<h2>לחירום</h2><p>' + A.esc([me.contact1, me.contact1p].filter(Boolean).join(' — ')) + '<br>' + A.esc([me.contact2, me.contact2p].filter(Boolean).join(' — ')) + '</p>' + (me.notes ? '<p>' + A.esc(me.notes) + '</p>' : '') +
-      '<p class="a-print-foot">' + A.esc(A.foot()) + '</p>';
-    document.body.appendChild(w); document.body.classList.add('is-sheet'); window.print();
-    setTimeout(function () { document.body.classList.remove('is-sheet'); w.remove(); }, 800);
+    var r = await A.dialog('דף חירום — ״היכן אני לומד״', '<div class="a-form"><label>שם בראש הדף <input type="text" id="sh-n" value="' + A.esc(me.name || '') + '"></label>' +
+      [['phone', 'הטלפון שלי', 1], ['idno', 'ת״ז', 0], ['address', 'כתובת', 1], ['contacts', 'אנשי קשר לחירום', 1], ['notes', 'הערות חשובות', 1]].map(function (x) { return '<label class="sd-inl"><input type="checkbox" data-sh="' + x[0] + '"' + (x[2] ? ' checked' : '') + '> ' + x[1] + '</label>'; }).join('') + '</div>', [['ביטול', ''], ['הורדה כקובץ', 'file'], ['הדפסה / PDF', 'print']]);
+    if (!r.v) return; var inc = {}; r.box.querySelectorAll('[data-sh]').forEach(function (x) { inc[x.dataset.sh] = x.checked; });
+    var name = r.box.querySelector('#sh-n').value.trim(); if (name && !me.name) { me.name = name; await A.set('a:me', me); }
+    var rows = SD.list().map(function (s) { var f = frames.filter(function (x) { return x.id === s.frame; })[0] || {};
+      return '<tr><td>' + A.esc(s.name) + '</td><td><span class="ltr">' + hours(s) + '</span></td><td>' + days(s) + '</td><td>' + A.esc([f.name, s.place || f.place].filter(Boolean).join(', ')) + '</td><td>' + A.esc(s.seat || f.seat || '') + '</td><td><span class="ltr">' + A.esc(s.phone || f.phone || '') + '</span></td></tr>'; }).join('');
+    var pair = function (a, b) { return a || b ? '<tr><td>' + A.esc(a || '') + '</td><td><span class="ltr">' + A.esc(b || '') + '</span></td></tr>' : ''; };
+    var h = '<h1>היכן אני לומד</h1><p><b>' + A.esc(name) + '</b>' + (inc.phone && me.phone ? ' · ' + A.esc(me.phone) : '') + (inc.idno && me.idno ? ' · ת״ז ' + A.esc(me.idno) : '') + (inc.address && me.address ? ' · ' + A.esc(me.address) : '') + '</p>' +
+      '<table class="a-table"><tr><th>סדר</th><th>שעות</th><th>ימים</th><th>מקום</th><th>מקום ישיבה</th><th>טלפון</th></tr>' + rows + '</table>' +
+      (frames.length ? '<h2>מסגרות</h2><table class="a-table"><tr><th>מסגרת</th><th>מקום</th><th>אחראי</th><th>טלפון</th></tr>' + frames.map(function (f) { return '<tr><td>' + A.esc(f.name) + '</td><td>' + A.esc(f.place || '') + '</td><td>' + A.esc(f.head || '') + '</td><td><span class="ltr">' + A.esc(f.phone || '') + '</span></td></tr>'; }).join('') + '</table>' : '') +
+      (inc.contacts && (me.contact1 || me.contact2 || me.contact1p || me.contact2p) ? '<h2>לחירום</h2><table class="a-table">' + pair(me.contact1, me.contact1p) + pair(me.contact2, me.contact2p) + '</table>' : '') + (inc.notes && me.notes ? '<p>' + A.esc(me.notes) + '</p>' : '');
+    EX.output(r.v === 'file' ? 'html' : 'print', 'היכן אני לומד' + (name ? ' - ' + name : ''), h);
   }
 
-  A.page({ id: 'frames', title: 'מסגרות', icon: 'building', render: render });
-  A.page({ id: 'me', title: 'פרטים אישיים', icon: 'person', render: renderMe });
-  return { calc: calc };
+  A.page({ id: 'frames', title: 'מסגרות ופרטים', set: ['sedarim', 'view'], exp: ['frames'], render: render });
+  return { calc: calc, sheet: sheet, hours: hours, days: days };
 })();
