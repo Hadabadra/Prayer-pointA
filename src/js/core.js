@@ -7,11 +7,12 @@
      a:sl:YYYY-MM      בואו חשבון — סימוני שעות { 'YYYY-MM-DD': { '<דקה>': '<קטגוריה>' } }
      a:frames          מסגרות (כולל, חבורה, סדר ג׳…)
      a:me              פרטים אישיים (רק במחשב הזה)
-     a:run             טיימר פעיל   a:tl:YYYY-MM  מדידות טיימר */
+     a:run             טיימר פעיל   a:tl:YYYY-MM  מדידות טיימר
+     a:events          אירועים, מבחנים ותזכורות   a:plan  תקופות לימוד   a:money  הכנסות והוצאות */
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.1.0';
+  var VERSION = '0.2.0';
   var cache = {};
   var pages = {}, order = [], cur = null, curOpts = {};
 
@@ -98,9 +99,9 @@ var A = (function () {
     var t = document.createElement('div'); t.className = 'a-toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500);
   }
   // חלונית: כפתורים [[טקסט, ערך], ...]. מחזירה Promise עם הערך והחלונית.
-  function dialog(title, body, buttons, onOpen) {
+  function dialog(title, body, buttons, onOpen, side) {
     return new Promise(function (res) {
-      var bg = document.createElement('div'); bg.className = 'a-dlg-bg';
+      var bg = document.createElement('div'); bg.className = 'a-dlg-bg' + (side ? ' is-side' : '');
       bg.innerHTML = '<div class="a-dlg" role="dialog" aria-modal="true"><div class="a-dlg-h"><b>' + esc(title) + '</b><button type="button" class="a-x" data-v="" aria-label="סגירה">✕</button></div>' +
         '<div class="a-dlg-b">' + body + '</div><div class="a-dlg-f">' + (buttons || [['סגירה', '']]).map(function (b, i) { return '<button type="button" class="a-btn' + (i === (buttons || []).length - 1 && buttons.length > 1 ? ' is-pri' : '') + '" data-v="' + esc(b[1]) + '">' + esc(b[0]) + '</button>'; }).join('') + '</div></div>';
       document.body.appendChild(bg);
@@ -120,18 +121,31 @@ var A = (function () {
   function cleanName(s) { return String(s).replace(/[\\/:*?"<>|]/g, '-'); }
 
   // ------------------------------------------------------------ עמודים
-  // page: { id, title, icon, render(el, opts), settings?() → html, search?: [[מילים, תיאור, selector]] }
-  function page(p) { pages[p.id] = p; if (order.indexOf(p.id) < 0) order.push(p.id); }
-  async function go(id, opts) {
+  // page: { id, title, render(el, opts), set?: [קבוצות הגדרות לחלונית ⚙], exp?: [חלקים מסומנים ביצוא], hidden? }
+  var ORDER = ['home', 'sedarim', 'hesbon', 'goals', 'daily', 'events', 'frames', 'money', 'graphs', 'related', 'settings', 'about'];
+  function page(p) { pages[p.id] = p; if (!p.hidden && order.indexOf(p.id) < 0) { order.push(p.id); order.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); }); } }
+  // כל ציור — אל אלמנט חדש שמחליף את הקודם: בלי מאזינים שנשארים מעמוד אחר ובלי קפיצה לראש העמוד ברענון
+  async function go(id, opts, keep) {
     if (!pages[id]) id = order[0];
     cur = id; curOpts = opts || {};
     document.querySelectorAll('[data-go]').forEach(function (b) { b.classList.toggle('is-on', b.dataset.go === id); });
-    var el = $('main'); el.innerHTML = '<div class="a-loading">טוען…</div>'; el.scrollTop = 0;
+    var old = $('main'), el = document.createElement('main'), y = keep ? window.scrollY : 0; el.className = 'a-main'; el.id = 'main';
     try { await pages[id].render(el, curOpts); } catch (e) { console.error(e); el.innerHTML = '<div class="a-card">אירעה תקלה בעמוד הזה: ' + esc(e && e.message) + '</div>'; }
+    if (cur !== id) return;
+    pageTools(el, pages[id]);
+    ($('main') || old).replaceWith(el); window.scrollTo(0, y);
     if (curOpts.focus) setTimeout(function () { mark(curOpts.focus); }, 30);
     document.dispatchEvent(new CustomEvent('a:page', { detail: id }));
   }
-  function refresh() { return go(cur, Object.assign({}, curOpts, { focus: null })); }
+  // ״⬇ יצוא״ ו״⚙״ בראש כל עמוד
+  function pageTools(el, p) {
+    var h = el.querySelector('.a-head'); if (!h || (!p.exp && !p.set)) return;
+    var t = h.querySelector('.a-tools'); if (!t) { t = document.createElement('div'); t.className = 'a-tools'; h.appendChild(t); }
+    function add(txt, title, f) { var b = document.createElement('button'); b.type = 'button'; b.className = 'a-btn'; b.textContent = txt; b.title = title; b.onclick = function (e) { e.stopPropagation(); f(); }; t.appendChild(b); return b; }
+    if (p.exp) add('⬇ יצוא', 'הדפסה, אקסל או קובץ', function () { window.EX && EX.open(p.exp); }).classList.add('pt-exp');
+    if (p.set) add('⚙', 'ההגדרות של העמוד הזה', function () { window.AW && AW.drawer(p); }).classList.add('pt-set');
+  }
+  function refresh() { return go(cur, Object.assign({}, curOpts, { focus: null }), true); }
   // מסמן ומביא לעין אלמנט — משמש את החיפוש
   function mark(sel) {
     var t = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!t) return false;

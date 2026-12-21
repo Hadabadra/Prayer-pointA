@@ -92,6 +92,6 @@ var HS = (function () {
     if (!wire.up) { wire.up = 1; document.addEventListener('pointerup', async function () { if (!painting) return; painting = false; var key = 'a:sl:' + A.ym(day); await A.set(key, A.peek(key)); A.refresh(); }); }
   }
 
-  A.page({ id: 'hesbon', title: 'בואו חשבון', icon: 'chart', render: render });
+  A.page({ id: 'hesbon', title: 'בואו חשבון', set: ['hesbon', 'cats'], exp: ['hesbon'], render: render });
   return { cats: cats, DEF_CATS: DEF_CATS, totals: totals };
 })();
