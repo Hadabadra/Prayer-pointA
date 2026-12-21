@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "com.otzaria.kollel-tracker",
   "name": "אברך",
-  "version": "0.1.0",
-  "description": "שמירת סדרים, בואו חשבון, טיימר ויעדי לימוד, מסגרות עם חישוב חודשי ודף ״היכן אני לומד״. מאת חד בדרא.",
+  "version": "0.2.0",
+  "description": "שמירת סדרים, בואו חשבון, טיימר ויעדים, מבחנים ואירועים, לימוד יומי, מסגרות ומלגות, גרפים ויצוא לאקסל. מאת חד בדרא.",
   "author": "Hadabadra",
   "entrypoint": "index.html",
   "icon": "icon/icon.png",
@@ -17,7 +17,9 @@
     "ui.feedback",
     "events.subscribe:theme.changed",
     "app.open_url",
-    "plugin.open_other"
+    "plugin.open_other",
+    "published_data.write",
+    "feedback.send_email"
   ],
   "network": {
     "enabled": false,

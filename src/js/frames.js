@@ -3,7 +3,7 @@
 
 var FR = (function () {
   var FIELDS = [['name', 'שם המסגרת'], ['kind', 'סוג (כולל / חבורה / סדר ג׳…)'], ['head', 'ראש הכולל / האחראי'], ['place', 'מקום'], ['seat', 'מקום הישיבה'], ['phone', 'טלפון'], ['learn', 'מה לומדים'], ['plan', 'מה מתוכנן']];
-  var PAY = [['base', 'מלגת בסיס (₪ לחודש)'], ['perHour', 'לשעה (₪)'], ['perSeder', 'לסדר מלא (₪)'], ['lateFine', 'קנס לאיחור (₪)'], ['absentFine', 'קנס לחיסור (₪)'], ['testPay', 'למבחן (₪)']];
+  var PAY = [['base', 'מלגת בסיס (₪ לחודש)'], ['perHour', 'לשעה (₪)'], ['perSeder', 'לסדר מלא (₪)'], ['lateFine', 'קנס לאיחור (₪)'], ['bigFine', 'קנס לאיחור גדול (₪, במקום הרגיל)'], ['absentFine', 'קנס לחיסור (₪)'], ['testPay', 'למבחן (₪)']];
   var PER = [['month', 'לחודש'], ['musar', 'ליום מוסר'], ['hour', 'לשעה'], ['seder', 'לסדר מלא'], ['test', 'למבחן']];
   var anchor = null;
 
@@ -13,7 +13,7 @@ var FR = (function () {
   function calc(f, keys) {
     var ids = SD.list().filter(function (s) { return s.frame === f.id; }).map(function (s) { return s.id; });
     var o = SD.summary(keys, ids.length ? ids : ['__none']), p = f.pay || {}, hand = ((f.tests || {})[A.ym(keys[keys.length - 1])]) || 0, ev = doneTests(f, keys), tests = hand + ev;
-    var money = (+p.base || 0) + (+p.perHour || 0) * o.min / 60 + (+p.perSeder || 0) * o.full - (+p.lateFine || 0) * o.late - (+p.absentFine || 0) * o.abs + (+p.testPay || 0) * tests;
+    var money = (+p.base || 0) + (+p.perHour || 0) * o.min / 60 + (+p.perSeder || 0) * o.full - (+p.lateFine || 0) * (p.bigFine ? o.late - o.big : o.late) - (+p.bigFine || 0) * o.big - (+p.absentFine || 0) * o.abs + (+p.testPay || 0) * tests;
     var ex = (f.extra || []).map(function (x) { var q = x.per === 'musar' ? o.musar : x.per === 'hour' ? o.min / 60 : x.per === 'seder' ? o.full : x.per === 'test' ? tests : 1; return { name: x.name, sum: Math.round((+x.sum || 0) * q) }; });
     ex.forEach(function (x) { money += x.sum; });
     return { o: o, n: ids.length, tests: tests, hand: hand, ev: ev, ex: ex, money: Math.round(money) };

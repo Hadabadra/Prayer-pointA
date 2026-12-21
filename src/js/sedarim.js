@@ -66,14 +66,14 @@ var SD = (function () {
 
   // סיכום תקופה — לשורת הסיכום שמעל הטבלה, למסגרות ולייצוא
   function summary(keys, onlyIds) {
-    var o = { min: 0, days: 0, full: 0, late: 0, part: 0, abs: 0, lateMin: 0, musar: 0, tanad: 0, goals: 0, goalsAll: 0, goalDays: 0 }, today = A.today(), c = conf();
+    var o = { min: 0, days: 0, full: 0, late: 0, big: 0, part: 0, abs: 0, lateMin: 0, musar: 0, tanad: 0, goals: 0, goalsAll: 0, goalDays: 0 }, today = A.today(), c = conf();
     keys.forEach(function (k) {
       if (k > today) return;
       var dm = 0, d = day(k);
       on(k).forEach(function (s) {
         if (onlyIds && onlyIds.indexOf(s.id) < 0) return;
         var st = status(k, s), m = minutes(k, s); dm += m;
-        if (st === 'full') o.full++; else if (st === 'late') { o.late++; o.lateMin += lateBy(k, s); } else if (st === 'part') o.part++; else if (st === 'abs') o.abs++;
+        if (st === 'full') o.full++; else if (st === 'late') { o.late++; o.lateMin += lateBy(k, s); if (c.late && c.late.big && lateBy(k, s) > c.late.big) o.big++; } else if (st === 'part') o.part++; else if (st === 'abs') o.abs++;
         if (rec(k, s.id).tanad) o.tanad++;
       });
       if (!onlyIds) dm += timerMin(k);
@@ -97,7 +97,7 @@ var SD = (function () {
     var c = conf(), g = c.goal && c.goal.daily, past = keys.filter(function (k) { return k <= A.today(); }).length;
     var cell = function (v, l, cls) { return '<div class="sd-sum' + (cls ? ' ' + cls : '') + '"><b>' + v + '</b><span>' + l + '</span></div>'; };
     return '<div class="sd-sums" id="sd-sums">' + cell(A.dur(o.min), 'שעות לימוד') + cell(o.days + '/' + past, 'ימים עם לימוד') + cell(o.full, 'סדרים מלאים', 'is-full') +
-      cell(o.late, 'איחורים' + (o.lateMin ? ' (' + A.dur(o.lateMin) + ')' : ''), 'is-late') + cell(o.part, 'חלקיים', 'is-part') + cell(o.abs, 'חיסורים', 'is-abs') +
+      cell(o.late, 'איחורים' + (o.lateMin ? ' (' + A.dur(o.lateMin) + ')' : '') + (o.big ? ', מהם גדולים: ' + o.big : ''), 'is-late') + cell(o.part, 'חלקיים', 'is-part') + cell(o.abs, 'חיסורים', 'is-abs') +
       (c.marks && c.marks.tanad !== false ? cell(o.tanad, 'תענ״ד') : '') + (c.marks && c.marks.musar !== false ? cell(o.musar, 'ימים עם מוסר') : '') +
       (g ? cell(o.goalDays + '/' + past, 'ימים ביעד (' + A.dur(g) + ')') : '') + (o.goalsAll ? cell(Math.round(100 * o.goals / o.goalsAll) + '%', 'יעדים אישיים ✓') : '') + '</div>';
   }
