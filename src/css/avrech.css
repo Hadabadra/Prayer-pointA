@@ -215,3 +215,6 @@ body[data-nav=top] .a-nav button { width: auto; border: 0; border-radius: var(--
 #a-lock { position: fixed; inset: 0; z-index: 90; background: var(--color-surface); display: flex; align-items: center; justify-content: center; } #a-lock form { display: flex; flex-direction: column; align-items: center; gap: .7em; width: 17em; } #a-lock .art { width: 10em; } #a-lock h2 { margin: 0; font-family: var(--font-main); }
 .set-sd { margin: .3em 0; }
 .print-sheet h1 { font-family: var(--font-main); margin: 0; } .print-sheet h2 { font-size: 1.1em; margin: 1em 0 .4em; } .print-sheet .a-table thead th { position: static; } .print-sheet tr, .print-sheet .a-card { break-inside: avoid; }
+.sd-easy { margin: 0 0 .8em; }
+@media print { .sd-easy { display: none; } }
+[hidden] { display: none !important; }

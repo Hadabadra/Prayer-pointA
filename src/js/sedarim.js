@@ -91,7 +91,7 @@ var SD = (function () {
     var st = status(k, s), m = minutes(k, s), r = rec(k, s.id);
     return '<span class="sd-chip is-' + st + '" title="' + A.esc(s.name + ' — ' + ST[st][1] + (m ? ' · ' + A.dur(m) : '') + (r.why ? ' · ' + r.why : '') + (r.note ? ' · ' + r.note : '')) + '"><b>' + A.esc(short(s.name)) + '</b>' + (st === 'future' ? '' : ST[st][0]) + (r.tanad && conf().marks && conf().marks.tanadBoard !== false ? '<i>ת</i>' : '') + (r.note || r.why ? '<i>✎</i>' : '') + '</span>';
   }
-  function short(n) { n = String(n || '').replace(/^סדר\s+/, ''); return n.length > 6 ? n.slice(0, 6) : n; }
+  function short(n) { n = String(n || '').replace(/^סדר\s+/, '').replace(/\s*\(.*$/, ''); return n.length > 6 ? n.slice(0, 6) : n; }
 
   function sumRow(o, keys) {
     var c = conf(), g = c.goal && c.goal.daily, past = keys.filter(function (k) { return k <= A.today(); }).length;
@@ -130,7 +130,7 @@ var SD = (function () {
       '<button type="button" class="a-btn" data-act="today">היום</button><span class="a-seg" id="sd-mode"><button type="button" data-mode="board" class="' + (mode === 'board' ? 'is-on' : '') + '">לוח</button><button type="button" data-mode="table" class="' + (mode === 'table' ? 'is-on' : '') + '">טבלה</button></span>' +
       (fr.length ? '<select id="sd-frame" title="הצגה לפי מסגרת"><option value="">כל המסגרות</option>' + fr.map(function (f) { return '<option value="' + f.id + '"' + (frameF === f.id ? ' selected' : '') + '>' + A.esc(f.name) + '</option>'; }).join('') + '</select>' : '') +
       '<button type="button" class="a-btn" data-act="add-seder" id="sd-add">＋ סדר</button></div></div>';
-    h += todayBar() + sumRow(o, keys);
+    h += '<p class="sd-easy">לשימוש קל ונוח — רק שמירת סדרים, בלי שאר העמודים: ' + AW.plugLink('com.otzaria.seder-tracker', 'התוסף ״שמירת סדרים״', 'a-btn is-s') + ' <span class="muted">אם אינו מותקן, ייפתח דף ההתקנה בחנות.</span></p>' + todayBar() + sumRow(o, keys);
     if (!list().length) h += '<div class="a-card a-empty">עדיין לא הוגדרו סדרים. <button type="button" class="a-btn is-pri" data-act="add-seder">הוספת סדר ראשון</button> או <button type="button" class="a-link" data-act="wizard">אשף ההגדרה</button></div>';
     else h += mode === 'table' ? table(keys) : board(keys);
     h += '<p class="a-print-foot print-only">' + A.esc(A.foot()) + '</p>';
@@ -271,6 +271,7 @@ var SD = (function () {
   // ------------------------------------------------------------ חיווט
   function wire(el) {
     el.onclick = async function (e) {
+      if (await AW.plugClick(e)) return;
       var t = e.target.closest('[data-act],[data-day],[data-mode],[data-hesbon],[data-row]'); if (!t || t.closest('dialog')) return;
       var c = await A.get('a:conf', {}), mo = A.month(anchor, c.calendar);
       if (t.dataset.mode) { mode = t.dataset.mode; c.sdView = mode; await A.set('a:conf', c); return A.refresh(); }
