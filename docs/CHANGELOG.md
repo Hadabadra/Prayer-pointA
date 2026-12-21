@@ -2,13 +2,21 @@
 
 הרעיון: התוסף ׳שמירת סדרים׳ (https://otzaria.org/plugins/6a99d30f45c872077744587e). מגרסה 0.1.0 התוסף נכתב מחדש מאפס.
 
+## 0.2.2 — י״א טבת תשפ״ז (21.12.2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.2.2/kollel-0.2.2.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.2.2/kollel-standalone-0.2.2.html)
+- **קובץ לישיבה, חבורת ט׳ / י׳ שעות:** לכל קובץ מצורף גיליון ״כללים״ עם כללי החבורה, והטבלה מתחשבת גם בכללים שמשתנים מחודש לחודש: תשרי, חנוכה, ימי הפורים, ניסן, ערב שבועות, י״ז בתמוז, אב ואלול. [#126](https://github.com/Hadabadra/Prayer-pointA/issues/126)
+- מכסה לכל יום ולכל שבוע, חישוב חיסורים גם בשבוע שנחלק בין שני חודשים, ושורת מצב לחודש. הטבלה נבנית מחדש לכל חודש עברי, ואפשר להוריד גם קובץ אחד לכל השנה. [#126](https://github.com/Hadabadra/Prayer-pointA/issues/126)
+- **יומן השינויים:** ליד כל גרסה — קישור לתוסף ולקובץ העצמאי, וקישור ליומן מדף ״אודות״.
+
 ## 0.2.1 — י״א טבת תשפ״ז (21.12.2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.2.1/kollel-0.2.1.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.2.1/kollel-standalone-0.2.1.html)
 - **תוקן:** בלוח הופיע ״(מה״ ליד הסדרים שהועברו מהגרסה הקודמת. התוספת נמחקה מהשמות, והסדרים מסודרים א׳, ב׳, ג׳. [#128](https://github.com/Hadabadra/Prayer-pointA/issues/128)
 - **שמירת סדרים:** קישור לתוסף ״שמירת סדרים״ למי שרוצה שימוש קל ונוח; אם אינו מותקן — נפתח דף ההתקנה.
 - **קובץ לישיבה:** טבלת מעקב של חבורת ט׳ או י׳ שעות — אותן עמודות (בוקר, סדרים א׳–ג׳, צהריים, דרכים, סך הכל), סיכום שבועי, סימון מוסר וחיסורי ימים. מלאה מהרישומים או ריקה. [#126](https://github.com/Hadabadra/Prayer-pointA/issues/126)
 _נארז: C_
 
 ## 0.2.0 — י״א טבת תשפ״ז (21.12.2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.2.0/kollel-0.2.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.2.0/kollel-standalone-0.2.0.html)
 - **עמוד בית:** הסדרים של היום, תזכורות (✕ סוגר עד מחר), הקביעויות היומיות וקיצור לכל עמוד. [#126](https://github.com/Hadabadra/Prayer-pointA/issues/126)
 - **אירועים:** מבחנים עם חומר ותאריך הגשה, שמחות, תזכורות לימוד; חד־פעמי או חוזר (יומי, שבועי, חודשי ושנתי לפי הלוח העברי); סימון ״בוצע״, לוח שמחות, שליחה ללוח השנה של אוצריא, קובץ ICS וייבוא. [#126](https://github.com/Hadabadra/Prayer-pointA/issues/126)
 - **לימוד יומי ותקופות:** קביעויות עם ✓ ורצף; תקופה — מה לומדים, כמה ועד מתי, הקצב הנדרש, כתיבה, סיכום וחזרות, והתראה כשמפגרים. [#126](https://github.com/Hadabadra/Prayer-pointA/issues/126)
@@ -24,7 +32,8 @@ _נארז: C_
 - **תוקן:** כיבוי ״מעקב איחורים״ לא השפיע; לא היה אפשר לערוך סדר קיים אלא דרך החיפוש; כל סימון הקפיץ את העמוד לראשו.
 _נארז: C_
 
-## 0.1.0 — כ״א טבת תשפ״ז (21.12.2026) · [#128](https://github.com/Hadabadra/Prayer-pointA/issues/128)
+## 0.1.0 — י״א טבת תשפ״ז (21.12.2026) · [#128](https://github.com/Hadabadra/Prayer-pointA/issues/128)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.1.0/kollel-0.1.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.1.0/kollel-standalone-0.1.0.html)
 - **נכתב מחדש מאפס:** כל התוסף — קוד, מבנה נתונים ועיצוב — חדש לגמרי. הרעיון לשמירת סדרים: התוסף ׳שמירת סדרים׳ (קישור באודות).
 - **שמירת סדרים:** סדרים קבועים וגמישים ברשימה אחת; לוח חודשי וטבלה; כניסה, יציאה, הפסקה, חיסור וסיבה, תענ״ד והערה לכל סדר; מוסר בוקר וערב; ״📊״ לבואו חשבון של אותו יום.
 - **בחירת טווח ומילוי שעות:** בוחרים ימים בטבלה (או מתאריך עד תאריך) וממלאים כניסה ויציאה, את כל הסדר, או חיסור — בבת אחת.
@@ -41,6 +50,7 @@ _נארז: C_
 _נארז: C_
 
 ## 0.0.9 — 19.12.2026
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.9/kollel-0.0.9.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.9/kollel-standalone-0.0.9.html)
 - **הכיסא לא מתנדנד:** רק פלג הגוף העליון נע קלות קדימה ואחורה, כמו בלימוד; הכיסא והסטנדר נשארים במקומם. [#126](https://github.com/Hadabadra/Prayer-pointA/issues/126)
 - **תוסף ניסיוני:** בפתיחה הראשונה — חלונית שמסבירה שזה תוסף ניסיוני ומבקשת לשמוע מה מיותר ומה חסר, עם שליחת תגובה דרך אוצריא. אפשר לשלוח תגובה בכל עת — ״💬 תגובה״ בתחתית העמוד. [#126](https://github.com/Hadabadra/Prayer-pointA/issues/126)
 - **הודעות בלוח שמירת הסדרים** (טיימר, מבחן, יעד) — ✕ סוגר כל הודעה עד מחר. [#126](https://github.com/Hadabadra/Prayer-pointA/issues/126)
@@ -50,18 +60,22 @@ _נארז: C_
 _נארז: C_
 
 ## 0.0.8 — 19.12.2026
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.8/kollel-0.0.8.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.8/kollel-standalone-0.0.8.html)
 - **תוקן: סדר גמיש** — נוסף עכשיו לאותה רשימת סדרים למעלה (טבלת ״ימי הסדרים ושעותיהם״), כמו סדר רגיל, ולא בקטגוריה נפרדת למטה. מסונכרן בכל העמודים: **בלוח שמירת הסדרים** יש לו מקום למילוי בכל יום (בלוח — כפתור בכל יום, בטבלה — עמודה משלו), ובתפריט ״טיימר״ — ״נכנסתי ל…״ / ״יצאתי״. הפרטים (שעות, מינימום, מקסימום, ימים) — בהרחבה מתחת לרשימה. [#122](https://github.com/Hadabadra/Prayer-pointA/issues/122)
 - **⚙ הגדרות לכל עמוד:** בכל עמוד כפתור ⚙ בסרגל — פותח בחלונית צד רק את ההגדרות של אותו עמוד. [#123](https://github.com/Hadabadra/Prayer-pointA/issues/123)
 - **🔍 חיפוש מהיר** (או Ctrl+K): מחפשים פונקציה או הגדרה — ״גמיש״, ״קנס״, ״גיבוי״, ״טיימר״ — והחיפוש מבין גם צורות קרובות (סדר/סדרים, אות שימוש) ומוביל ישר למקום. [#123](https://github.com/Hadabadra/Prayer-pointA/issues/123)
 - **ציור חדש:** אברך עם כובע, זקן ופאות, יושב על כיסא ליד הסטנדר — **מתנדנד ולומד** בספר הזהוב של אוצריא. גם באייקון. [#124](https://github.com/Hadabadra/Prayer-pointA/issues/124)
 
 ## 0.0.7 — 18.12.2026
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.7/kollel-0.0.7.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.7/kollel-standalone-0.0.7.html)
 - **הוספת סדר:** בחירה בין סדר עם שעות קבועות לסדר גמיש (סדר ג׳, שישי־שבת, או גמיש אחר). [#109](https://github.com/Hadabadra/Prayer-pointA/issues/109)
 
 ## 0.0.6 — 18.12.2026
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.6/kollel-0.0.6.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.6/kollel-standalone-0.0.6.html)
 - **מסך הפתיחה:** הציור הישן הוחלף בציור החדש — אברך עם כובע וחליפה ליד סטנדר, ועליו הספר הזהוב של אוצריא (גם כרקע החלש). [#109](https://github.com/Hadabadra/Prayer-pointA/issues/109)
 
 ## 0.0.5 — 18.12.2026 · [#109](https://github.com/Hadabadra/Prayer-pointA/issues/109)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.5/kollel-0.0.5.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.5/kollel-standalone-0.0.5.html)
 - **מחבר התוסף:** חד בדרא (Hadabadra), על בסיס התוסף ׳שמירת סדרים׳.
 - **דיווח רק דרך GitHub** — כל עוד התוסף אינו בחנות, דיווח דרך אוצריא לא מגיע לאף אחד.
 - **בואו חשבון:** בורר תאריך למעבר לכל יום, ו״📝 מה היה היום״ — הערה חופשית לכל יום. מלוח שמירת הסדרים (לוח וטבלה) — ״📝״ ליד כל יום עובר לבואו חשבון של אותו יום.
@@ -70,10 +84,12 @@ _נארז: C_
 - הסדרים הגמישים בעמוד ״הגדרות סדרים״ — עם הסבר וכפתורי הוספה.
 
 ## 0.0.4 — 18.12.2026 · [#114](https://github.com/Hadabadra/Prayer-pointA/issues/114)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.4/kollel-0.0.4.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.4/kollel-standalone-0.0.4.html)
 - **״מסגרות״** (במקום ״כוללים״): לכל מסגרת — כולל, חבורה, סדר ג׳, שישי־שבת — הפרטים, מקום הישיבה, הסדרים השייכים לה (רגילים וגמישים) וכללי תשלום (מלגת בסיס, לשעה, לסדר מלא, קנסות, למבחן).
 - **חישוב חודשי לכל מסגרת:** זמן לימוד, ימים, סדרים מלאים, איחורים, חיסורים, מבחנים (מזינים בכרטיס) ותשלום משוער; ו**סיכום כולל** לכל המסגרות יחד.
 
 ## 0.0.3 — 18.12.2026 · [#109](https://github.com/Hadabadra/Prayer-pointA/issues/109)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.3/kollel-0.0.3.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.3/kollel-standalone-0.0.3.html)
 - **שם חדש: ״אברך״** (במקום ״כולל״). המזהה לא השתנה, כך שהנתונים נשמרים.
 - **הסרגל העליון:** גדל לגובה התוכן — כשהלשוניות עוברות לשורה שנייה, הקו הזהוב נשאר מתחת לכול ולא חוצה אותן; הלשוניות קומפקטיות יותר.
 - **הסמל הרשמי של אוצריא** (הספר הפתוח בזהב, כמו בשומר המסך) — בסרגל, בדפים ובאייקון התוסף, במקום הציור הקודם.
@@ -81,6 +97,7 @@ _נארז: C_
 - **הגדרות סדרים** — הלשונית חזרה לסרגל, ו**הסדרים הגמישים** מופיעים גם שם ומתעדכנים מיד בהוספה ובמחיקה. תוקנה תקלה שהפילה את עמוד ההגדרות של ההרחבות.
 
 ## 0.0.2 — י״ז טבת תשפ״ז (17.12.2026) · [#106](https://github.com/Hadabadra/Prayer-pointA/issues/106)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.2/kollel-0.0.2.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.0.2/kollel-standalone-0.0.2.html)
 - **שם חדש ומזהה חדש** (`com.otzaria.kollel-tracker`), כדי לא לגעת בתוסף המקורי. מראה מעט שונה (מסגרת זהב, כותרות בכתב ספר, לוגו).
 - **בואו חשבון** — עמוד ראשי: כל שעות היום ברבעי/חצאי שעה (הגדרה), צבע לכל קטגוריה, סימון בגרירה, מילוי אוטומטי של זמני הלימוד מהסדרים, מהטיימר ומהסדרים הגמישים, סיכום היום בפס צבעוני, גרף שבועי לפי קטגוריות, סתירות (״סומן טלפון בזמן סדר״, ״סומן לימוד בלי הגעה״), הצעות והתראות; ציטוט חז״ל (בבא בתרא עח ע״ב).
 - **סדרים גמישים**: טווח שעות (גם אחרי חצות), מינימום ומקסימום, רישום שעות או כמות בלבד, בלי איחורים (סדר ג׳, שישי־שבת).
@@ -98,6 +115,7 @@ _נארז: C_
 - שם הקובץ שיורד כולל את תאריכי ההתחלה והסוף של התקופה המוצגת.
 
 ## 0.0.1 (לשעבר ״שמירת סדרים״ 3.0.0 המורחב)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/seder-v3.0.0/shmirat-sedarim-3.0.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/seder-v3.0.0/shmirat-sedarim-standalone-3.0.0.html)
 16.12.2026
 כל הרחבה מופעלת לבד בהגדרות ← ״הרחבות״. מה שלא הופעל אינו מופיע במסך הראשי, והעיצוב המקורי נשמר.
 - **טווח תאריכים חופשי** לתצוגה ולסיכום: מתאריך עד תאריך (עד שנתיים), לפי הלוח העברי או הלועזי; בכל יום מוצגים שני התאריכים.
