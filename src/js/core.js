@@ -106,7 +106,7 @@ var A = (function () {
   function uid(p) { return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
   function toast(msg, kind) {
     if (has()) { call(kind === 'error' ? 'ui.showError' : kind === 'ok' ? 'ui.showSuccess' : 'ui.showMessage', { message: msg }); return; }
-    var t = document.createElement('div'); t.className = 'a-toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500);
+    document.querySelectorAll('.a-toast').forEach(function (x) { x.remove(); }); var t = document.createElement('div'); t.className = 'a-toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500);
   }
   // חלונית: כפתורים [[טקסט, ערך], ...]. מחזירה Promise עם הערך והחלונית.
   function dialog(title, body, buttons, onOpen, side) {

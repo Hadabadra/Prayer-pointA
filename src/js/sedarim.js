@@ -177,7 +177,7 @@ var SD = (function () {
       if (s.kind === 'flex') { st = minutes(k, s) ? A.dur(minutes(k, s)) : 'גמיש'; b = isFull(k, s) ? '' : '<button type="button" class="a-btn is-s' + (r.open ? ' is-pri' : '') + '" data-act="flex-toggle" data-id="' + s.id + '">' + (r.open ? 'יצאתי' : 'נכנסתי') + '</button>'; }
       else {
         // שעות הסדר מופיעות פעם אחת; שעות בפועל — רק כשהן שונות מהן
-        st = '<span class="ltr">' + A.esc(s.from || '') + '–' + A.esc(s.to || '') + '</span>' + (r.abs ? ' <span class="sd-chip is-abs">' + A.esc(MK.st('abs')[1]) + '</span>' : isFull(k, s) ? ' <span class="sd-chip is-full">' + IC('check') + A.esc(MK.st('full')[1]) + '</span>' : r.in ? ' <span class="sd-real">בפועל <span class="ltr">' + r.in + '–' + (r.out || '…') + '</span></span>' : '');
+        st = '<span class="ltr">' + A.esc(s.from || '') + '–' + A.esc(s.to || '') + '</span>' + (r.abs ? ' <span class="sd-chip is-abs">' + A.esc(MK.st('abs')[1]) + '</span>' : isFull(k, s) ? ' <span class="sd-chip is-full">' + IC('check') + A.esc(MK.st('full')[1]) + '</span>' : r.in ? ' <span class="sd-real">' + (r.out ? 'בפועל <span class="ltr">' + r.in + '–' + r.out + '</span>' : 'מ־' + r.in) + '</span>' : '');
         if (!r.abs && !r.in) b = '<button type="button" class="a-btn is-s is-pri" data-act="in" data-id="' + s.id + '">נכנסתי</button>' + (ask ? ' <button type="button" class="a-link" data-act="at-in" data-id="' + s.id + '">בשעה…</button>' : '');
         else if (r.in && !r.out && !r.abs) b = '<button type="button" class="a-btn is-s is-pri" data-act="out" data-id="' + s.id + '">יצאתי</button>' + (ask ? ' <button type="button" class="a-link" data-act="at-out" data-id="' + s.id + '">בשעה…</button>' : '');
       }
@@ -189,7 +189,7 @@ var SD = (function () {
   }
 
   async function render(el, opts) {
-    var c = conf(); if (opts && opts.day) anchor = opts.day;
+    var c = conf(); if (opts && opts.day) { anchor = opts.day; delete opts.day; }
     mode = mode || c.sdView || 'board';
     var mo = period(), v = V(), all = mo.keys, keys = v.days ? all.filter(function (k) { return v.days.indexOf(A.wd(k)) >= 0; }) : all;
     await load(all.concat([A.today()])); for (var i = 0, ms = A.yms(all); i < ms.length; i++) await A.get('a:tl:' + ms[i], {});

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>אברך</title>
   <link rel="stylesheet" href="css/avrech.css">
+  <link rel="stylesheet" href="css/skin.css">
 </head>
 <body>
   <header class="a-top">
@@ -12,29 +13,39 @@
     <b class="a-name">אברך</b>
     <span class="a-today" id="a-today"></span>
     <span class="a-sp"></span>
-    <button type="button" class="a-tbtn" id="a-timer" title="טיימר לימוד"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 9v4l2.5 2M10 2h4M12 2v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span></span></button>
-    <button type="button" class="a-tbtn" id="a-search" title="חיפוש (Ctrl+K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <button type="button" class="a-tbtn" id="a-timer" title="טיימר לימוד" aria-label="טיימר לימוד"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM12 9v4l2.8 1.8M9.8 3h4.4"/></svg><span></span></button>
+    <button type="button" class="a-find" id="a-search" title="חיפוש פונקציה (Ctrl+K)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l4.8 4.8"/></svg><span>חיפוש פונקציה</span></button>
   </header>
   <div class="a-shell">
     <nav class="a-nav" id="a-nav" aria-label="עמודים"></nav>
     <main class="a-main" id="main"></main>
   </div>
+  <script src="js/theme.js"></script>
+  <script src="js/channel.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/core.js"></script>
+  <script src="js/pick.js"></script>
+  <script src="js/clock.js"></script>
+  <script src="js/files.js"></script>
   <script src="js/art.js"></script>
   <script src="js/marks.js"></script>
   <script src="js/sedarim.js"></script>
   <script src="js/hesbon.js"></script>
   <script src="js/frames.js"></script>
+  <script src="js/study.js"></script>
   <script src="js/plan.js"></script>
+  <script src="js/kolel-data.js"></script>
+  <script src="js/kolel.js"></script>
   <script src="js/export.js"></script>
+  <script src="js/ol.js"></script>
   <script src="js/extras.js"></script>
+  <script src="js/remind.js"></script>
   <script src="js/changelog.js"></script>
   <script src="js/misc.js"></script>
   <script>
     (function () {
-      function theme(t) { try { var c = t && (t.colors || t.theme || t); if (!c || typeof c !== 'object') return; Object.keys(c).forEach(function (k) { if (typeof c[k] === 'string') document.documentElement.style.setProperty(k.indexOf('--') === 0 ? k : '--color-' + k.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); }), c[k]); }); } catch (e) {} }
-      function start() { AW.boot(); }
-      if (window.Otzaria && Otzaria.on && !window.AVRECH_STANDALONE) { Otzaria.on('plugin.boot', function (d) { theme(d && d.theme); start(); start = function () {}; }); Otzaria.on('theme.changed', theme); setTimeout(function () { start(); start = function () {}; }, 1500); }
+      var up = false; function start() { if (up) return; up = true; PK.init(); AW.boot(); }
+      if (window.Otzaria && Otzaria.on && !window.AVRECH_STANDALONE) { Otzaria.on('plugin.boot', function (d) { applyTheme(d && d.theme); start(); }); Otzaria.on('theme.changed', function (t) { applyTheme((t && t.theme) || t); }); setTimeout(start, 1500); }
       else start();
     })();
   </script>

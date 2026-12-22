@@ -11,12 +11,6 @@
   "sdkVersion": "1.x",
   "stability": "stable",
   "permissions": [
-    "app.info.read",
-    "plugin.storage.read",
-    "plugin.storage.write",
-    "ui.feedback",
-    "notifications.send",
-    "events.subscribe:theme.changed",
     "events.subscribe:navigation.changed",
     "app.open_url",
     "app.run_on_startup",

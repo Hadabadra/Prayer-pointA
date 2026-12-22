@@ -20,7 +20,7 @@ window.AVRECH_STANDALONE = true;
         if (m === 'storage.set') { localStorage.setItem(P + p.key, JSON.stringify(p.value)); return ok(true); }
         if (m === 'storage.remove') { localStorage.removeItem(P + p.key); return ok(true); }
         if (m === 'storage.list') { var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf(P) === 0) ks.push(k.slice(P.length)); } return ok(ks); }
-        if (/^ui\.show(Message|Success|Error)$/.test(m)) { var t = document.createElement('div'); t.className = 'a-toast'; t.textContent = p.message || ''; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); return ok(true); }
+        if (/^ui\.show(Message|Success|Error)$/.test(m)) { document.querySelectorAll('.a-toast').forEach(function (x) { x.remove(); }); var t = document.createElement('div'); t.className = 'a-toast'; t.textContent = p.message || ''; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); return ok(true); }
         if (m === 'app.openUrl') { window.open(p.url, '_blank', 'noopener'); return ok(true); }
       } catch (e) { return Promise.resolve({ success: false, error: String(e) }); }
       return Promise.resolve({ success: false, error: 'standalone' });
@@ -33,6 +33,8 @@ html = re.sub(r'<link rel="stylesheet" href="([^"]+)">', css, html)
 def js(m): return '<script>' + (src / m.group(1)).read_text(encoding='utf-8').replace('</script', '<\\/script') + '</script>'
 html = re.sub(r'<script src="([^"]+)"></script>', js, html)
 icon = base64.b64encode((src / 'icon' / 'icon.png').read_bytes()).decode()
+ol = base64.b64encode((src / 'icon' / 'ol.png').read_bytes()).decode()
+html = html.replace('src="icon/ol.png"', 'src="data:image/png;base64,' + ol + '"')
 html = html.replace('src="icon/icon.png"', 'src="data:image/png;base64,' + icon + '"')
 i = html.find('<body>') + len('<body>'); html = html[:i] + '\n<script>' + SHIM + '</script>' + html[i:]
 out.write_text(html, encoding='utf-8')

@@ -2,32 +2,21 @@
 'use strict';
 
 var AW = (function () {
-  var REL_BASE = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/';
-  var REPO = 'https://github.com/Hadabadra/Prayer-pointA';
-  var IDEA = 'https://otzaria.org/plugins/6a99d30f45c872077744587e';
-  A.foot = function () { return 'הופק בתוסף ״אברך״ · © כל הזכויות שמורות · הורדה לאוצריא: ' + REL_BASE + 'kollel.otzplugin · קוד וגרסאות: ' + REPO; };
+  var REL_BASE = A.REL, REPO = A.REPO, IDEA = A.IDEA;
 
   function dflt() {
-    return { v: 4, sedarim: [], calendar: 'hebrew', dayStart: 0, late: { on: true, grace: 5 }, goal: { daily: 0, timerCounts: true }, goals: [],
-      marks: { tanad: true, musar: true }, hesbon: { slot: 30, from: '05:00', to: '01:00' }, cats: [], home: 'home', nav: 'auto', chart: { kind: 'bar' }, backup: { auto: 'weekly', last: '' }, wizardDone: false };
+    return { v: 5, sedarim: [], calendar: 'hebrew', dayStart: 0, late: { on: true, grace: 5 }, goal: { daily: 0, timerCounts: true }, goals: [],
+      marks: { tanad: true, musar: true }, hesbon: { slot: 30, from: '05:00', to: '01:00' }, cats: [], home: 'home', nav: 'auto', chart: { kind: 'bar' }, backup: { auto: 'daily', last: '' }, wizardDone: false };
   }
 
   // ------------------------------------------------------------ טיימר
-  function elapsed(r) { return r ? (r.acc || 0) + (r.at ? Date.now() - r.at : 0) : 0; }
+  var elapsed = TM.elapsed;
   function clock(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 3600) + ':' + A.pad(Math.floor(s / 60) % 60) + ':' + A.pad(s % 60); }
   async function timer(act) {
-    var r = await A.get('a:run', null);
-    if (act === 'start') r = { at: Date.now(), acc: 0, day: A.today(), s: A.hhmm(A.nowMin()) };
-    else if (act === 'pause' && r && r.at) { r.acc = elapsed(r); r.at = 0; }
-    else if (act === 'resume' && r && !r.at) r.at = Date.now();
-    else if ((act === 'stop' || act === 'save') && r) {
-      var m = Math.round(elapsed(r) / 60000);
-      if (m >= 1) { var key = 'a:tl:' + A.ym(r.day), all = await A.get(key, {}); (all[r.day] = all[r.day] || []).push({ s: r.s, e: A.hhmm(A.nowMin()), m: m }); await A.set(key, all); A.toast('נשמרו ' + A.dur(m) + ' לימוד', 'ok'); }
-      r = act === 'save' ? { at: Date.now(), acc: 0, day: A.today(), s: A.hhmm(A.nowMin()) } : null;
-    }
-    await A.set('a:run', r); tick(); if (/^(home|sedarim|hesbon|goals)$/.test(A.cur())) A.refresh();
+    var x = await TM.op(act); if (act === 'stop' || act === 'save') A.toast(x.saved ? 'נשמרו ' + A.dur(x.saved) + ' לימוד' : 'פחות מדקה, לא נשמר', x.saved ? 'ok' : '');
+    tick(); if (/^(home|sedarim|hesbon|goals)$/.test(A.cur())) A.refresh();
   }
-  function timerBtns() { var r = A.peek('a:run'), b = function (a, t, p) { return '<button type="button" class="a-btn' + (p ? ' is-pri' : '') + '" data-tm="' + a + '">' + t + '</button>'; }; return !r ? b('start', '▶ התחלה', 1) : (r.at ? b('pause', '⏸ השהיה') : b('resume', '▶ המשך', 1)) + b('save', '💾 שמירה וממשיך') + b('stop', '⏹ עצירה ושמירה'); }
+  function timerBtns() { var r = A.peek('a:run'), b = function (a, t, p) { return '<button type="button" class="a-btn' + (p ? ' is-pri' : '') + '" data-tm="' + a + '">' + t + '</button>'; }; return !r ? b('start', 'התחלה', 1) : (r.at ? b('pause', 'השהיה') : b('resume', 'המשך', 1)) + b('save', 'שמירה וממשיך') + b('stop', 'עצירה ושמירה'); }
   function tick(el) {
     var big = el && el.querySelector ? el.querySelector('#gl-clock') : A.$('gl-clock'), r0 = A.peek('a:run'); if (big) big.textContent = r0 ? clock(elapsed(r0)) + (r0.at ? '' : ' — מושהה') : '0:00:00';
     var r = A.peek('a:run'), b = A.$('a-timer'); if (!b) return;
@@ -38,7 +27,7 @@ var AW = (function () {
     var r = await A.get('a:run', null), tl = (await A.get('a:tl:' + A.ym(A.today()), {}))[A.today()] || [];
     var btn = function (a, t, pri) { return '<button type="button" class="a-btn' + (pri ? ' is-pri' : '') + '" data-v="' + a + '">' + t + '</button>'; };
     var b = '<p class="a-big">' + (r ? clock(elapsed(r)) + (r.at ? ' — פועל' : ' — מושהה') : 'הטיימר לא פועל') + '</p><p>' +
-      (!r ? btn('start', '▶ התחלה', 1) : (r.at ? btn('pause', '⏸ השהיה') : btn('resume', '▶ המשך', 1)) + btn('save', '💾 שמירה וממשיך') + btn('stop', '⏹ עצירה ושמירה')) + '</p>' +
+      (!r ? btn('start', 'התחלה', 1) : (r.at ? btn('pause', 'השהיה') : btn('resume', 'המשך', 1)) + btn('save', 'שמירה וממשיך') + btn('stop', 'עצירה ושמירה')) + '</p>' +
       (tl.length ? '<p class="muted">היום: ' + tl.map(function (x) { return x.s + '–' + x.e + ' (' + A.dur(x.m) + ')'; }).join(' · ') + '</p>' : '') + '<p class="muted">הזמן נספר ביעד היומי ובבואו חשבון.</p>';
     var res = await A.dialog('טיימר לימוד', b, [['סגירה', '']]); if (res.v) timer(res.v);
   }
@@ -81,16 +70,18 @@ var AW = (function () {
     ['סיכום יום צבעוני', 'שורת הסיכום של היום', 'hesbon', '#hs-sum'], ['הערה ליום מה היה', 'הערה ליום', 'hesbon', '#hs-note'],
     ['מסגרות כולל חבורה מלגה תשלום קנס מוסר', 'מסגרות ותשלום', 'frames', '#fr-add'], ['פרטים אישיים שם טלפון תז', 'פרטים אישיים', 'frames', '#me-box'], ['דף חירום היכן אני לומד הדפסה מקום ישיבה', 'דף חירום', 'frames', '#me-print'],
     ['משימה מטלה קובץ קישור', 'הוספת משימה', 'tasks', '#tk-add'], ['דרגות איחור קל כבד קנס', 'דרגות איחור', 'settings', '#set-grades'], ['מייל שליחת סיכום דוא״ל', 'שליחת הסיכום במייל', 'graphs', '#gr-mail'], ['השוואה לתקופה קודמת חודש שעבר', 'השוואה לתקופה הקודמת', 'graphs', '#gr-cmp'], ['דיווח כתובת טופס כולל', 'דיווח למסגרת', 'frames', '#main'], ['אירוע מבחן שמחה חתונה תזכורת הוספה', 'הוספת אירוע', 'events', '#ev-add'], ['אירועים קרובים מבחנים הגשה', 'האירועים הקרובים', 'events', '#ev-up'], ['לוח שמחות', 'לוח שמחות', 'events', '#ev-sim'], ['ייבוא אירועים עיון ההלכה', 'ייבוא אירועים', 'events', '#ev-imp'],
-    ['קביעות לימוד יומי דף הלכה לשקוד', 'הקביעויות היומיות', 'daily', '#dl-goals'], ['תקופה זמן קצב חזרות כתיבה סיכום', 'תקופות לימוד', 'daily', '#dl-plan'],
+    ['קביעות לימוד יומי דף הלכה לשקוד', 'הקביעויות היומיות', 'daily', '#dl-goals'], ['תכנון תקופה זמן קצב חזרות כתיבה סיכום מסכת חלוקה', 'תכנון תקופת לימוד', 'plan', '#st-add'],
     ['טיימר היסטוריה מדידות', 'היסטוריית הטיימר', 'goals', '#gl-hist'], ['יעד יומי התקדמות', 'היעד היומי', 'goals', '#gl-goal'], ['חשבון כספי הכנסה הוצאה מעשר', 'חשבון כספי', 'money', '#mn-add'], ['גרף גרפים קווים עמודות סיכום', 'סיכום וגרפים', 'graphs', '#gr-parts'],
-    ['יצוא הדפסה אקסל קובץ', 'יצוא והדפסה', '__exp', ''], ['נוכחות ישיבה אקסל ריק', 'קובץ נוכחות לישיבה', '__yes', ''], ['תגובה הצעה דיווח', 'שליחת תגובה', '__fb', ''], ['סיסמה נעילה', 'סיסמה', 'settings', '#set-lock'], ['תפריט לשוניות צד למעלה', 'מקום התפריט', 'settings', '#set-nav'], ['רשימת סדרים עריכה מחיקה', 'רשימת הסדרים', 'settings', '#set-sedarim'], ['מיון לפי מסגרת', 'מיון הסדרים', 'settings', '#set-sort'],
-    ['תוספים קשורים חנות', 'תוספים קשורים', 'related', '#rel-top'], ['אודות מטרה קרדיט', 'אודות', 'about', '#ab-top'],
+    ['יצוא הדפסה אקסל קובץ', 'יצוא והדפסה', '__exp', ''], ['נוכחות אקסל ריק כניסה יציאה', 'קובץ נוכחות', '__yes', ''], ['מקבלי עול תורה אקסל טבלת מעקב חבורה ט י שעות ישיבה', 'האקסל של מקבלי עול תורה', 'ol', '#ol-xl'], ['כללים חבורה עול תורה', 'כללי החבורה', 'ol', '#ol-rules'], ['דיווח שעות נדרים פלוס עול תורה', 'דיווח השעות לחבורה', 'ol', '#ol-rep'], ['כולל חיפוש מאגר ליבו חפץ רשימה', 'חיפוש כולל', 'kolel', '#ko-find'], ['הוספת כולל שליחת פרטים', 'הוספת כולל', 'kolel', '#ko-add'], ['איפוס מחיקת נתונים התחלה מחדש', 'איפוס נתונים', 'settings', '#set-reset'], ['תיקיית גיבוי', 'תיקיית הגיבוי', 'settings', '#set-backup'], ['קטגוריה חדשה הוספה זמן שנמרח', 'הוספת קטגוריה', 'hesbon', '#hs-newcat'], ['סתירות שימו לב הצעות', 'סתירות והצעות', 'settings', '#set-show'], ['תזכורות מגש המערכת סרגל קורא', 'תזכורות במחשב', 'settings', '#set-auto'], ['מייל משרד הכולל', 'המייל של משרד הכולל', 'frames', '#main'], ['תגובה הצעה דיווח', 'שליחת תגובה', '__fb', ''], ['סיסמה נעילה', 'סיסמה', 'settings', '#set-lock'], ['תפריט לשוניות צד למעלה', 'מקום התפריט', 'settings', '#set-nav'], ['רשימת סדרים עריכה מחיקה', 'רשימת הסדרים', 'settings', '#set-sedarim'], ['מיון לפי מסגרת', 'מיון הסדרים', 'settings', '#set-sort'],
+    ['תוספים קשורים חנות', 'תוספים קשורים', 'related', '#rel-top'], ['אודות מטרה', 'אודות', 'about', '#ab-top'], ['זכויות קרדיט הרעיון שמירת סדרים', 'הרעיון והזכויות', 'about', '#ab-idea'],
     ['לוח עברי לועזי חודש עברי', 'סוג הלוח', 'settings', '#set-cal'], ['מעבר יום חצות', 'מתי מתחלף היום', 'settings', '#set-daystart'],
     ['איחור דקות חסד', 'איחורים', 'settings', '#set-late'], ['יעד יומי שעות', 'יעד יומי', 'settings', '#set-goal'], ['יעדים אישיים לימוד יומי וי', 'יעדים אישיים', 'settings', '#set-goals'],
     ['תענד מוסר בוקר ערב סימונים סימון חדש שם שעה', 'הסימונים: מוסר, תענ״ד ועוד', 'settings', '#set-marks'], ['טווח תאריכים תצוגה שבוע חודש שנה להציג', 'טווח התצוגה', 'settings', '#set-sdview'], ['מה להציג סינון ימים סדרים תצוגה שמורה', 'מה להציג', 'sedarim', '#sd-viewbtn'], ['הסתרה הצגה אופציונלי פרטים', 'מה מוצג — הסתרת פרטים', 'settings', '#set-show'], ['סימנים שמות איחור מלא חלקי חיסור', 'שמות וסימנים של מצבים', 'settings', '#set-state'], ['עמודים תפריט הסתרת עמוד שינוי שם', 'העמודים בתפריט', 'settings', '#set-pages'], ['כניסה אוטומטית התראה ירידה', 'רישום אוטומטי והתראות', 'settings', '#set-auto'], ['יעד לכל יום בשבוע שישי', 'יעד לכל יום בשבוע', 'settings', '#set-gweek'], ['סיכום לכל סדר', 'סיכום לכל סדר', 'sedarim', '#sd-per'], ['יומן שינויים גרסאות מה חדש הורדה', 'יומן השינויים', 'about', '#ab-log'], ['משבצות רבע חצי שעה טווח שעות', 'בואו חשבון — משבצות', 'settings', '#set-hesbon'],
     ['קטגוריות צבעים', 'קטגוריות', 'settings', '#set-cats'], ['גיבוי שחזור הורדה קובץ', 'גיבוי ושחזור', 'settings', '#set-backup'], ['ייבוא גרסה קודמת נתונים ישנים', 'ייבוא', 'settings', '#set-import'],
     ['אשף הגדרה ראשונה', 'אשף ההגדרה', 'settings', '#set-wizard'], ['עמוד פתיחה ראשי', 'עמוד הפתיחה', 'settings', '#set-start'], ['טיימר שעון עצר', 'טיימר', '__timer', '']
   ];
+  // המקור של כל תוצאה, בסוגריים: באיזה עמוד הפונקציה נמצאת
+  function where(it) { var p = it[2]; return A.pages[p] ? A.titleOf(p) : { __seder: 'שמירת סדרים', __exp: 'כפתור ״יצוא״ בכל עמוד', __yes: 'יצוא ← קובץ נוכחות', __fb: 'אודות', __timer: 'הסרגל העליון' }[p] || ''; }
   function norm(s) { return String(s || '').replace(/[\u0591-\u05C7״׳"'.,:()\-–—]/g, '').replace(/[ךםןףץ]/g, function (c) { return { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }[c]; }).toLowerCase(); }
   function stem(w) { return w.replace(/^(ה|ו|ב|ל|מ|ש|כ)(?=..)/, '').replace(/(ים|ות|ה)$/, ''); }
   function find(q) {
@@ -108,9 +99,9 @@ var AW = (function () {
     await A.go(it[2], { focus: it[3] });
   }
   async function searchBox() {
-    var r = A.dialog('חיפוש באברך', '<input type="search" id="q" placeholder="למשל: גמיש, קנס, גיבוי, טיימר, תענ״ד…" autocomplete="off"><div id="qr" class="aw-res"></div>', [['סגירה', '']], function (box) {
+    var r = A.dialog('חיפוש באברך', '<input type="search" id="q" class="q-in" placeholder="למשל: גמיש, קנס, גיבוי, טיימר, תענ״ד…" autocomplete="off"><div id="qr" class="aw-res"></div>', [['סגירה', '']], function (box) {
       var q = box.querySelector('#q'), out = box.querySelector('#qr'), res = [];
-      q.addEventListener('input', function () { res = find(q.value); out.innerHTML = res.map(function (it, i) { return '<button type="button" class="aw-hit" data-i="' + i + '"><b>' + A.esc(it[1]) + '</b><small>' + A.esc((A.pages[it[2]] || {}).title || (it[2] === '__seder' ? 'שמירת סדרים' : '')) + '</small></button>'; }).join('') || (q.value ? '<p class="muted">לא נמצא.</p>' : ''); });
+      q.addEventListener('input', function () { res = find(q.value); out.innerHTML = res.map(function (it, i) { return '<button type="button" class="aw-hit" data-i="' + i + '"><b>' + A.esc(it[1]) + '</b> <small>(' + A.esc(where(it)) + ')</small></button>'; }).join('') || (q.value ? '<p class="muted">לא נמצא.</p>' : ''); });
       q.addEventListener('keydown', function (e) { if (e.key === 'Enter' && res[0]) { box.closest('.a-dlg-bg').remove(); jump(res[0]); } });
       out.addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (!b) return; e.stopPropagation(); box.closest('.a-dlg-bg').remove(); jump(res[+b.dataset.i]); });
     });
@@ -148,17 +139,21 @@ var AW = (function () {
       part('בואו חשבון', 'כל שעות היום במשבצות: הלימוד מתמלא מעצמו מהסדרים ומהטיימר, ושאר היום מסמנים. ״בואו ונחשב חשבונו של עולם״ — לראות לאן הולך הזמן.') +
       part('טיימר', 'מדידת לימוד מחוץ לסדרים — התחלה, השהיה, שמירה. נספר ביעד היומי.') +
       part('מסגרות', 'הפרטים של כל כולל או חבורה, הסדרים השייכים אליהם, וחישוב חודשי משוער של מלגה וקנסות.') +
-      part('לימוד יומי ותקופות', 'קביעויות יומיות עם ✓ ורצף, ותקופות: מה לומדים, כמה ועד מתי, הקצב, כתיבה, סיכום וחזרות — עם התראה כשמפגרים.') +
+      part('לימוד יומי', 'קביעויות יומיות עם סימון ורצף.') +
+      part('תכנון', 'תקופת לימוד בשם: בוחרים מסכת או ספר מאוצריא, או קובץ, ומקבלים חלוקה לחודשים, לשבועות ולימים, עם יעדי כתיבה, חזרות ותזכורת.') +
+      part('מקבלי עול תורה', 'הטבלה החודשית של חבורת ט׳ או י׳ שעות, נבנית מהרישומים ולפי הכללים של כל חודש: הורדת אקסל, הכללים, דיווח ומייל. העמוד אינו פרסום רשמי של החבורה.') +
+      part('כוללים', 'הכוללים ששמרתם, מאגר מפניות המשתמשים, והדרך ל״מקום שליבו חפץ״.') +
       part('אירועים', 'מבחנים (עם חומר ותאריך הגשה), שמחות ותזכורות לימוד: תזכורת בעמוד הבית, שליחה ללוח השנה, וסימון ״בוצע״.') +
       part('חשבון כספי', 'הכנסות והוצאות של החודש, ורישום מלגה בלחיצה לפי החישוב המשוער.') +
       part('סיכום, גרפים ויצוא', 'גרפים בעמודות או בקווים; ומכל עמוד — הדפסה, אקסל או קובץ, לפי טווח. גם קובץ נוכחות לישיבה, מלא או ריק, וטבלת מעקב של חבורת ט׳ או י׳ שעות עם הכללים של כל חודש.') +
       part('פרטים אישיים', 'דף ״היכן אני לומד״ להדפסה, עם זמני הסדרים וטלפונים לחירום. נשמר רק במחשב.') +
-      part('חיפוש', '🔍 או Ctrl+K — מחפשים הגדרה או פעולה, והחיפוש קופץ בדיוק למקום ומסמן אותו.') + '</div>' +
-      '<div class="a-card"><p><b>הרעיון:</b> התוסף <a href="#" data-url="' + IDEA + '">׳שמירת סדרים׳</a>. ״אברך״ נכתב מחדש מאפס, בעיצוב ובקוד משלו.</p>' +
+      part('חיפוש', 'בסרגל העליון או Ctrl+K: מחפשים הגדרה או פעולה, והחיפוש קופץ בדיוק למקום ומסמן אותו.') + '</div>' +
+      '<div class="a-card" id="ab-idea"><h3>הרעיון והזכויות</h3><p>הרעיון של שמירת הסדרים הוא של יוצר התוסף ' + plugLink('com.otzaria.seder-tracker', '״שמירת סדרים״') + ', תוסף יפה, נוח ומדויק. מי שצריך שמירת סדרים בלבד, בלי כל התוספות שכאן, מוזמן להשתמש בתוסף שלו, וזו גם ההמלצה שלנו.</p>' +
+      '<p>״אברך״ נבנה תחילה לשימוש אישי, למי שנזקק לעוד כמה כלים סביב הסדרים. הוא נכתב מחדש, והזכויות בו שמורות גם ליוצר ״שמירת סדרים״, כבעל הרעיון. תודתנו והערכתנו נתונות לו.</p></div><div class="a-card">' +
       '<p>מפתח: חד בדרא (Hadabadra). הקוד נכתב בעזרת Claude (בינה מלאכותית). © כל הזכויות שמורות.</p>' +
       '<p>הורדה: <a href="#" data-url="' + REL_BASE + 'kollel.otzplugin">לאוצריא</a> · <a href="#" data-url="' + REL_BASE + 'kollel-standalone.html">קובץ עצמאי (גם בלי אוצריא)</a> · <a href="#" data-url="' + REPO + '/tree/%D7%9B%D7%95%D7%9C%D7%9C">קוד המקור</a> · <a href="#" data-url="' + REPO + '/issues/new?labels=kollel">דיווח והצעות</a> · <a href="#" data-url="' + REPO + '/blob/%D7%9B%D7%95%D7%9C%D7%9C/docs/CHANGELOG.md">יומן השינויים ב־GitHub</a></p>' +
-      '<p class="muted">תוסף ניסיוני — <button type="button" class="a-link" data-fb="1">💬 שליחת תגובה: מה חסר ומה מיותר</button></p></div>' + logHtml();
-    el.onclick = function (e) { if (e.target.closest('[data-fb]')) return feedback(); var a = e.target.closest('[data-url]'); if (a) { e.preventDefault(); A.openUrl(a.dataset.url); } };
+      '<p class="muted">תוסף ניסיוני — <button type="button" class="a-link" data-fb="1">שליחת תגובה: מה חסר ומה מיותר</button></p></div>' + logHtml();
+    el.onclick = async function (e) { if (await plugClick(e)) return; if (e.target.closest('[data-fb]')) return feedback(); var a = e.target.closest('[data-url]'); if (a) { e.preventDefault(); A.openUrl(a.dataset.url); } };
   }
 
   // ------------------------------------------------------------ הגדרות: קבוצות. עמוד ההגדרות מציג את כולן, ו־⚙ בכל עמוד — רק את שלו
@@ -170,7 +165,7 @@ var AW = (function () {
       s: function (c, el) { c.calendar = Q(el, 's-cal').value; c.dayStart = +Q(el, 's-ds').value; } },
     view: { t: 'תצוגה', h: function (c) { return '<label id="set-start">עמוד הפתיחה ' + sel('s-home', c.home || 'home', A.order.filter(function (i) { return i !== 'about' && i !== 'settings'; }).map(function (i) { return [i, A.pages[i].title]; })) + '</label><label id="set-nav">התפריט ' + sel('s-nav', c.nav || 'auto', [['auto', 'לפי רוחב המסך'], ['side', 'בצד'], ['top', 'למעלה']]) + '</label><label id="set-sort">סדר הסדרים בלוח ובטבלה ' + sel('s-sort', c.sdSort || '', [['', 'כמו ברשימה'], ['frame', 'לפי מסגרות']]) + '</label>'; },
       s: function (c, el) { c.home = Q(el, 's-home').value; c.nav = Q(el, 's-nav').value; c.sdSort = Q(el, 's-sort').value; } },
-    sedarim: { t: 'הסדרים שלי', h: function () { return '<div id="set-sedarim">' + (SD.list().map(function (s) { return '<p class="set-sd"><b>' + A.esc(s.name) + '</b> <span class="ltr">' + FR.hours(s) + '</span> · ' + FR.days(s) + (s.until ? ' · עד ' + A.esc(A.heb(s.until)) : '') + ' <button type="button" class="a-btn is-s" data-s="seder" data-id="' + s.id + '">עריכה</button></p>'; }).join('') || '<p class="muted">אין עדיין סדרים.</p>') + '<button type="button" class="a-btn" data-s="seder">＋ סדר — קבוע או גמיש</button></div>'; } },
+    sedarim: { t: 'הסדרים שלי', h: function () { return '<div id="set-sedarim">' + (SD.list().map(function (s) { return '<p class="set-sd"><b>' + A.esc(s.name) + '</b> <span class="ltr">' + FR.hours(s) + '</span> · ' + FR.days(s) + (s.until ? ' · עד ' + A.esc(A.heb(s.until)) : '') + ' <button type="button" class="a-btn is-s" data-s="seder" data-id="' + s.id + '">עריכה</button></p>'; }).join('') || '<p class="muted">אין עדיין סדרים.</p>') + '<button type="button" class="a-btn" data-s="seder">הוספת סדר, קבוע או גמיש</button></div>'; } },
     track: { t: 'איחורים', h: function (c) { return '<label id="set-late">' + chk('s-lo', !c.late || c.late.on !== false, 'מעקב איחורים') + ' איחור אחרי <input type="number" min="0" id="s-lg" value="' + ((c.late && c.late.grace) || 0) + '"> דקות · איחור גדול אחרי <input type="number" min="0" id="s-lb" value="' + ((c.late && c.late.big) || '') + '" placeholder="בלי"> דקות</label><div id="set-grades"><label class="sd-inl">' + chk('s-gr', !!(c.late && c.late.gOn), 'דרגות איחור') + '</label><p class="muted">כל דרגה חלה מהדקה שנרשמה ועד הדרגה הבאה. קנס (לא חובה) בא במקום קנס האיחור הרגיל בחישוב המלגה.</p>' + [0, 1, 2, 3].map(function (i) { var g = ((c.late && c.late.grades) || [])[i] || {}; return '<div class="mk-r"><label>מ־ <input type="number" min="0" class="mk-n" data-gm="' + i + '" value="' + (g.m == null ? '' : g.m) + '"> דקות</label><label>שם <input type="text" maxlength="20" data-gn="' + i + '" value="' + A.esc(g.n || '') + '" placeholder="' + ['איחור קל', 'איחור בינוני', 'איחור כבד', ''][i] + '"></label><label>קנס (₪) <input type="number" min="0" class="mk-n" data-gf="' + i + '" value="' + (g.f || '') + '"></label></div>'; }).join('') + '</div>'; }, s: function (c, el) { c.late = { big: +Q(el, 's-lb').value || 0, on: Q(el, 's-lo').checked, grace: +Q(el, 's-lg').value || 0 , gOn: Q(el, 's-gr').checked, grades: [0, 1, 2, 3].map(function (i) { var g = function (a) { return el.querySelector('[data-' + a + '="' + i + '"]'); }; return g('gm').value === '' ? null : { m: +g('gm').value, n: g('gn').value.trim() || g('gn').placeholder || 'דרגה ' + (i + 1), f: +g('gf').value || 0 }; }).filter(Boolean).sort(function (a, b) { return a.m - b.m; }) }; } },
     sdview: { t: 'שמירת סדרים — התצוגה', h: function (c) { var v = c.sdV || {}; return '<div id="set-sdview"><label>להציג ' + sel('s-vk', v.kind || 'month', SD.KINDS) + '</label><span id="s-vc"' + (v.kind === 'custom' ? '' : ' hidden') + '><label>מתאריך <input type="date" id="s-vf" value="' + (v.from || A.add(A.today(), -29)) + '"></label> <label>עד <input type="date" id="s-vt" value="' + (v.to || A.today()) + '"></label></span> <label>צורה ' + sel('s-vm', c.sdView || 'board', [['board', 'לוח'], ['table', 'טבלה']]) + '</label><p class="muted">בחירת סדרים וימים להצגה, ושמירה כתצוגה בשם — בכפתור ״מה להציג…״ בעמוד.</p></div>'; },
       s: function (c, el) { var a = Q(el, 's-vf').value, b = Q(el, 's-vt').value; if (a > b) { var q = a; a = b; b = q; } if (A.num(b) - A.num(a) > 750) b = A.add(a, 750); c.sdV = Object.assign({}, c.sdV, { kind: Q(el, 's-vk').value, from: a, to: b }); c.sdView = Q(el, 's-vm').value; Q(el, 's-vc').hidden = c.sdV.kind !== 'custom'; SD.resetMode(); } },
@@ -178,8 +173,8 @@ var AW = (function () {
         var i = function (k, t) { return '<label class="sd-inl"><input type="checkbox" data-m="' + k + '"' + (m[k] ? ' checked' : '') + '> ' + t + '</label>'; };
         return '<div class="mk-r" data-mk0="' + m.id + '">' + i('on', 'פעיל') + '<label>שם <input type="text" data-m="name" maxlength="30" value="' + A.esc(m.name) + '"></label><label>סימון <input type="text" data-m="sign" maxlength="3" class="mk-s" value="' + A.esc(m.sign || '') + '"></label><label>שעה <input type="time" data-m="time" value="' + A.esc(m.time || '') + '"></label><label>דקות <input type="number" min="0" max="600" data-m="min" class="mk-n" value="' + (m.min || '') + '"></label>' +
           (/^(am|pm|tanad)$/.test(m.id) ? '<span class="muted">' + (m.per === 'seder' ? 'לכל סדר' : 'ליום') + '</span>' : '<select data-m="per">' + PL.opts([['day', 'ליום'], ['seder', 'לכל סדר']], m.per || 'day') + '</select>') + i('board', 'בלוח') + i('sum', 'בסיכום') + i('count', 'נספר') +
-          (/^(am|pm|tanad)$/.test(m.id) ? '' : '<button type="button" class="a-x" data-s="mk-del" data-id="' + m.id + '" title="מחיקה">✕</button>') +
-          (m.per === 'seder' && SD.list().length ? '<div class="mk-sd muted">בסדרים: ' + SD.list().map(function (s) { return '<label class="sd-inl"><input type="checkbox" data-ms0="' + s.id + '"' + (MK.inSeder(m, s) ? ' checked' : '') + '> ' + A.esc(s.name) + '</label>'; }).join(' ') + '</div>' : '') + '</div>'; }).join('') + '<button type="button" class="a-btn is-s" data-s="mk-add">＋ סימון חדש</button></div>'; },
+          (/^(am|pm|tanad)$/.test(m.id) ? '' : '<button type="button" class="a-x" data-s="mk-del" data-id="' + m.id + '" title="מחיקה">' + IC('x') + '</button>') +
+          (m.per === 'seder' && SD.list().length ? '<div class="mk-sd muted">בסדרים: ' + SD.list().map(function (s) { return '<label class="sd-inl"><input type="checkbox" data-ms0="' + s.id + '"' + (MK.inSeder(m, s) ? ' checked' : '') + '> ' + A.esc(s.name) + '</label>'; }).join(' ') + '</div>' : '') + '</div>'; }).join('') + '<button type="button" class="a-btn is-s" data-s="mk-add">סימון חדש</button></div>'; },
       s: function (c, el) { c.mk = MK.defs().map(function (m) { var r = el.querySelector('[data-mk0="' + m.id + '"]'); if (!r) return m; var o = Object.assign({}, m); r.querySelectorAll('[data-m]').forEach(function (x) { var k = x.dataset.m; o[k] = x.type === 'checkbox' ? x.checked : k === 'min' ? +x.value || 0 : x.value.trim(); }); o.name = o.name || m.name;
         var sd = [].slice.call(r.querySelectorAll('[data-ms0]')); if (sd.length) { if (m.id === 'tanad') sd.forEach(function (x) { c.sedarim.forEach(function (s) { if (s.id === x.dataset.ms0) s.tanad = x.checked; }); }); else o.sids = sd.every(function (x) { return x.checked; }) ? null : sd.filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.ms0; }); }
         return o; }); } },
@@ -189,14 +184,18 @@ var AW = (function () {
       s: function (c, el) { c.st = {}; el.querySelectorAll('[data-ss]').forEach(function (x) { var k = x.dataset.ss, n = el.querySelector('[data-sn="' + k + '"]').value.trim(); c.st[k] = { s: x.value.trim(), n: n || MK.STD[k][1] }; }); } },
     pages: { t: 'העמודים בתפריט', h: function () { return '<div id="set-pages">' + A.order.map(function (id) { return '<label><input type="checkbox" data-po="' + id + '"' + (A.hidden(id) ? '' : ' checked') + (id === 'settings' ? ' disabled' : '') + '> <input type="text" maxlength="24" data-pn="' + id + '" value="' + A.esc(A.titleOf(id)) + '"></label>'; }).join('') + '<p class="muted">עמוד מוסתר לא מופיע בתפריט ובעמוד הבית; הנתונים שלו נשמרים, והחיפוש עדיין מגיע אליו.</p></div>'; },
       s: function (c, el) { c.pg = {}; el.querySelectorAll('[data-po]').forEach(function (x) { var id = x.dataset.po, n = el.querySelector('[data-pn="' + id + '"]').value.trim(), o = {}; if (!x.checked) o.off = true; if (n && n !== A.pages[id].title) o.name = n; if (o.off || o.name) c.pg[id] = o; }); if ((c.pg[c.home] || {}).off) c.home = 'sedarim'; } },
-    auto: { t: 'רישום אוטומטי והתראות', h: function (c) { return '<div id="set-auto">' + chk('s-ai', c.autoIn, 'לרשום כניסה לבד כשהתוסף נפתח בזמן סדר') + '<br>' + chk('s-rm', c.remind !== false, 'להתריע בעמוד הבית כשסדר התחיל ולא נרשמה כניסה') + '<br>' + chk('s-dc', c.decline !== false, 'להתריע כשזמן הלימוד יורד שלושה שבועות ברצף') + '</div>'; }, s: function (c, el) { c.autoIn = Q(el, 's-ai').checked; c.remind = Q(el, 's-rm').checked; c.decline = Q(el, 's-dc').checked; } },
+    auto: { t: 'רישום אוטומטי ותזכורות', h: function (c) { return '<div id="set-auto">' + chk('s-ai', c.autoIn !== false, 'לרשום כניסה לבד כשאוצריא נפתחת בזמן סדר, ולשאול אם התחלת קודם') + '<br>' + chk('s-rm', c.remind !== false, 'להזכיר כשסדר התחיל ולא נרשמה כניסה') + '<br>' + chk('s-dc', c.decline !== false, 'להתריע כשזמן הלימוד יורד שלושה שבועות ברצף') + '<br>' + chk('s-sy', c.sys !== false, 'תזכורות במחשב לאירועים, למשימות ולתכנון') + '<br>' + chk('s-nb', !c.nobar, 'כפתור הטיימר בסרגל הקורא של אוצריא') + '<p class="muted">רישום בפתיחת אוצריא והתזכורות צריכים אישור חד־פעמי: בהגדרות של אוצריא, תוספים, ״אברך״, הרשאות: ״הפעלה ברקע״ ו״התראות מערכת״.</p></div>'; },
+      s: function (c, el) { c.autoIn = Q(el, 's-ai').checked; c.remind = Q(el, 's-rm').checked; c.decline = Q(el, 's-dc').checked; c.sys = Q(el, 's-sy').checked; c.nobar = !Q(el, 's-nb').checked; A.set('a:noremind', !c.remind); A.set('a:nobar', c.nobar); } },
     goal: { t: 'יעדים', h: function (c) { return '<label id="set-goal">יעד לימוד יומי (שעות) <input type="number" min="0" step="0.5" id="s-gd" value="' + ((c.goal && c.goal.daily) ? c.goal.daily / 60 : '') + '"></label><p id="set-gweek">יעד שונה לכל יום (שעות, ריק — כמו היעד היומי): ' + A.DOWS.map(function (d, i) { var w = c.goal && c.goal.week && c.goal.week[i]; return '<label class="sd-inl">' + d + ' <input type="number" class="mk-n" min="0" max="24" step="0.5" data-gw="' + i + '" value="' + (w == null ? '' : w / 60) + '"></label>'; }).join(' ') + '</p>' + chk('s-gt', !c.goal || c.goal.timerCounts !== false, 'הטיימר נספר ביעד') + '<label id="set-goals">קביעויות יומיות — שורה לכל אחת <textarea id="s-gl" rows="3">' + A.esc((c.goals || []).map(function (g) { return g.text; }).join('\n')) + '</textarea></label>'; },
       s: function (c, el) { c.goal = { daily: Math.round((+Q(el, 's-gd').value || 0) * 60), timerCounts: Q(el, 's-gt').checked, week: [].slice.call(el.querySelectorAll('[data-gw]')).map(function (x) { return x.value === '' ? null : Math.round(+x.value * 60); }) }; var old = c.goals || []; c.goals = Q(el, 's-gl').value.split(/\n+/).map(function (t) { return t.trim(); }).filter(Boolean).map(function (t) { return old.filter(function (g) { return g.text === t; })[0] || { id: A.uid('g'), text: t }; }); } },
     hesbon: { t: 'בואו חשבון', h: function (c) { var h = c.hesbon || {}; return '<label id="set-hesbon">משבצת ' + sel('s-sl', h.slot || 30, [[15, 'רבע שעה'], [30, 'חצי שעה'], [60, 'שעה']]) + ' משעה <input type="time" id="s-hf" value="' + (h.from || '05:00') + '"> עד <input type="time" id="s-ht" value="' + (h.to || '01:00') + '"></label>'; }, s: function (c, el) { c.hesbon = { slot: +Q(el, 's-sl').value, from: Q(el, 's-hf').value || '05:00', to: Q(el, 's-ht').value || '01:00' }; } },
-    cats: { t: 'קטגוריות של בואו חשבון', h: function () { return '<div id="set-cats" class="set-cats">' + HS.cats().map(function (k, i) { return '<span class="set-cat"><input type="color" data-ci="' + i + '" value="' + k.color + '"><input type="text" data-cn="' + i + '" value="' + A.esc(k.name) + '"></span>'; }).join('') + '</div>'; }, s: function (c, el) { c.cats = HS.cats().map(function (k, i) { return Object.assign({}, k, { color: el.querySelector('[data-ci="' + i + '"]').value, name: el.querySelector('[data-cn="' + i + '"]').value.trim() || k.name }); }); } },
+    cats: { t: 'קטגוריות של בואו חשבון', h: function () { return '<div id="set-cats" class="set-cats">' + HS.cats().map(function (k, i) { return '<div class="set-cat"><input type="color" data-ci="' + i + '" value="' + k.color + '"><input type="text" maxlength="24" data-cn="' + i + '" value="' + A.esc(k.name) + '"><label class="sd-inl"><input type="checkbox" data-cs="' + i + '"' + (k.study ? ' checked' : '') + '> לימוד</label><label class="sd-inl"><input type="checkbox" data-cw="' + i + '"' + (k.waste ? ' checked' : '') + '> בזבוז</label>' + (k.id === 'study' ? '' : '<button type="button" class="a-x" data-s="cat-del" data-id="' + k.id + '" title="מחיקת הקטגוריה">' + IC('x') + '</button>') + '</div>'; }).join('') + '<button type="button" class="a-btn is-s" data-s="cat-add">הוספת קטגוריה</button></div>'; },
+      s: function (c, el) { c.cats = HS.cats().map(function (k, i) { var g = function (a) { return el.querySelector('[data-' + a + '="' + i + '"]'); }; return g('cn') ? Object.assign({}, k, { color: g('ci').value, name: g('cn').value.trim() || k.name, study: g('cs').checked || undefined, waste: g('cw').checked || undefined }) : k; }); } },
     chart: { t: 'מה מופיע בסיכום', h: function (c) { var on = PL.partsOn(); return '<div id="set-chart"><label>גרף ' + sel('s-ck', (c.chart || {}).kind || 'bar', [['bar', 'עמודות'], ['line', 'קווים']]) + '</label>' + PL.PARTS.map(function (p) { return '<label><input type="checkbox" data-cp="' + p[0] + '"' + (on.indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + p[1] + '</label>'; }).join('') + '</div>'; }, s: function (c, el) { var p = {}; el.querySelectorAll('[data-cp]').forEach(function (x) { p[x.dataset.cp] = x.checked; }); c.chart = { kind: Q(el, 's-ck').value, parts: p }; } },
     lock: { t: 'סיסמה בכניסה (לא חובה)', h: function (c) { return '<p id="set-lock">' + (c.lock ? 'מוגדרת סיסמה. <button type="button" class="a-btn is-s" data-s="unlock">ביטול הסיסמה</button>' : '<button type="button" class="a-btn is-s" data-s="lock">הגדרת סיסמה</button>') + '</p><p class="muted">מסתירה את התוסף מעיני אחרים במחשב. הנתונים עצמם אינם מוצפנים.</p>'; } },
-    data: { t: 'גיבוי, ייבוא ואשף', s: function (c, el) { c.backup = Object.assign({}, c.backup, { auto: Q(el, 's-bk').value }); }, h: function (c) { return '<p id="set-backup"><button type="button" class="a-btn" data-s="dl">⬇ הורדת גיבוי</button> <label class="a-btn">⬆ שחזור מקובץ<input type="file" id="s-up" accept=".json" hidden></label></p><p id="set-auto-bk"><label>גיבוי אוטומטי בתוך התוסף ' + sel('s-bk', (c.backup || {}).auto || 'weekly', [['off', 'כבוי'], ['daily', 'כל יום'], ['weekly', 'כל שבוע'], ['monthly', 'כל חודש']]) + '</label> <button type="button" class="a-btn is-s" data-s="bk-now">גיבוי עכשיו</button> <span id="bk-l"></span></p><p id="set-import"><button type="button" class="a-btn" data-s="import">ייבוא נתונים מגרסה קודמת</button> <span class="muted">בואו חשבון, מסגרות, פרטים ורישומי הסדרים מהגרסאות 0.0.x.</span></p><p id="set-wizard"><button type="button" class="a-btn" data-s="wizard">פתיחת אשף ההגדרה</button></p>'; } }
+    data: { t: 'גיבוי, איפוס וייבוא', s: function (c, el) { c.backup = Object.assign({}, c.backup, { auto: Q(el, 's-bk').value }); }, h: function (c) { var b = c.backup || {}; return '<div id="set-backup"><label>גיבוי אוטומטי ' + sel('s-bk', b.auto || 'daily', [['daily', 'כל יום'], ['weekly', 'כל שבוע'], ['monthly', 'כל חודש'], ['off', 'כבוי']]) + '</label><p class="f-src"><button type="button" class="a-btn is-pri" data-s="bk-dir">' + IC('folder') + 'פתיחת תיקיית הגיבוי</button> <button type="button" class="a-btn" data-s="bk-now">גיבוי עכשיו</button> <button type="button" class="a-btn" data-s="dl">הורדת גיבוי לקובץ</button> <label class="a-btn">שחזור מקובץ<input type="file" id="s-up" accept=".json" hidden></label></p>' +
+        (FL.can() ? '<p class="f-src"><button type="button" class="a-btn is-s" data-s="bk-file">' + (b.file ? 'שינוי קובץ הגיבוי במחשב' : 'שמירת הגיבוי גם בקובץ קבוע במחשב') + '</button> <span class="muted">' + (b.file ? 'מתעדכן לבד: ' + A.esc(b.file.name) : 'בוחרים מקום פעם אחת, והקובץ מתעדכן לבד עם כל גיבוי.') + '</span>' + (b.file ? ' <button type="button" class="a-link" data-s="bk-nofile">ביטול</button>' : '') + '</p>' : '') + '</div>' +
+        '<div id="set-reset"><p class="f-src"><button type="button" class="a-btn is-danger" data-s="reset">איפוס נתונים…</button> <button type="button" class="a-btn is-s" data-s="bk-undo">' + IC('undo') + 'ביטול השחזור או האיפוס האחרון</button></p></div><p id="set-import"><button type="button" class="a-btn is-s" data-s="import">ייבוא נתונים מגרסה 0.0.x</button></p><p id="set-wizard"><button type="button" class="a-btn is-s" data-s="wizard">פתיחת אשף ההגדרה</button></p>'; } }
   };
   var ALL = ['view', 'pages', 'cal', 'sedarim', 'sdview', 'marks', 'show', 'state', 'track', 'goal', 'auto', 'hesbon', 'cats', 'chart', 'lock', 'data'];
   function setHtml(c, ks) { return ks.map(function (k) { return '<section class="a-card a-form" data-set="' + k + '"><h3>' + SET[k].t + '</h3>' + SET[k].h(c) + '</section>'; }).join(''); }
@@ -210,16 +209,23 @@ var AW = (function () {
       if (a === 'mk-add' || a === 'mk-del') { var g0 = b.closest('[data-set]'), c0 = await A.get('a:conf', dflt()); SET.marks.s(c0, g0);
         if (a === 'mk-add') c0.mk.push({ id: A.uid('m'), name: 'סימון חדש', sign: '', time: '', min: 0, per: 'day', on: true, board: true, sum: true }); else { if (!(await A.confirm('מחיקת סימון', 'למחוק את הסימון? מה שכבר סומן לא יוצג יותר.'))) return; c0.mk = c0.mk.filter(function (x) { return x.id !== b.dataset.id; }); }
         await A.set('a:conf', c0); redo(g0); if (a === 'mk-add') { var ni = g0.querySelectorAll('[data-m="name"]'); ni = ni[ni.length - 1]; ni.focus(); ni.select(); } return; }
-      if (a === 'bk-now') { await snapshot(); A.toast('הגיבוי נשמר', 'ok'); return bkList(b.closest('[data-set]')); }
-      if (a === 'bk-get') { var sn = await A.get('b:' + b.dataset.id); return restoreObj(sn); }
+      if (a === 'cat-add' || a === 'cat-del') { var g1 = b.closest('[data-set]'), c1 = await A.get('a:conf', dflt()); SET.cats.s(c1, g1);
+        if (a === 'cat-add') c1.cats.push({ id: A.uid('c'), name: 'קטגוריה חדשה', color: '#3a6ea5' }); else { if (!(await A.confirm('מחיקת קטגוריה', 'למחוק את הקטגוריה? משבצות שכבר סומנו בה יופיעו כלא מסומנות.'))) return; c1.cats = c1.cats.filter(function (x) { return x.id !== b.dataset.id; }); }
+        await A.set('a:conf', c1); redo(g1); if (a === 'cat-add') { var nc = g1.querySelectorAll('[data-cn]'); nc = nc[nc.length - 1]; nc.focus(); nc.select(); } return; }
+      if (a === 'bk-now') { await snapshot(); return A.toast('הגיבוי נשמר', 'ok'); }
+      if (a === 'bk-dir') { if (close) close(); return bkDir(); }
+      if (a === 'bk-undo') { var un = await A.get('b:undo', null); if (!un) return A.toast('אין שחזור או איפוס לבטל', 'error'); if (close) close(); return restoreObj(un, true); }
+      if (a === 'bk-nofile') { var c2 = await A.get('a:conf'); delete c2.backup.file; await A.set('a:conf', c2); return redo(b.closest('[data-set]')); }
+      if (a === 'bk-file') { var w = await FL.write('אברך - גיבוי', 'json', JSON.stringify(await dump())); if (!w) return A.toast('הקובץ לא נשמר', 'error'); if (!w.token) return A.toast('נשמר עותק אחד. במכשיר הזה אי אפשר לעדכן אותו לבד', ''); var c3 = await A.get('a:conf'); c3.backup = Object.assign({}, c3.backup, { file: w }); await A.set('a:conf', c3); A.toast('הגיבוי יישמר גם בקובץ ' + w.name, 'ok'); return redo(b.closest('[data-set]')); }
+      if (a === 'reset') { if (close) close(); return reset(); }
       if (close) close(); if (a === 'wizard') return wizard(); if (a === 'seder') return SD.sederDialog(b.dataset.id ? SD.byId(b.dataset.id) : null);
       if (a === 'lock') return setLock(); if (a === 'unlock') { var c = await A.get('a:conf'); if (await askPass('ביטול הסיסמה', c.lock)) { delete c.lock; await A.set('a:conf', c); A.toast('הסיסמה בוטלה', 'ok'); A.refresh(); } } };
   }
-  async function renderSettings(el) { el.innerHTML = '<div class="a-head"><h2>הגדרות</h2></div>' + setHtml(await A.get('a:conf', dflt()), ALL); wireSet(el); bkList(el); }
+  async function renderSettings(el) { el.innerHTML = '<div class="a-head"><h2>הגדרות</h2></div>' + setHtml(await A.get('a:conf', dflt()), ALL); wireSet(el); }
   async function drawer(p) { var box0, r = await A.dialog('הגדרות — ' + p.title, setHtml(await A.get('a:conf', dflt()), p.set), [['כל ההגדרות', 'all'], ['סגירה', '']], function (box) { box0 = box; wireSet(box.querySelector('.a-dlg-b'), function () { box.closest('.a-dlg-bg').remove(); }); }, true); if (r.v === 'all') return A.go('settings'); A.refresh(); }
   function applyNav() {
     document.body.dataset.nav = (A.peek('a:conf') || {}).nav || 'auto'; var nav = A.$('a-nav'); if (!nav) return;
-    nav.innerHTML = A.order.filter(function (id) { return !A.hidden(id); }).map(function (id) { return '<button type="button" data-go="' + id + '" class="' + (A.cur() === id ? 'is-on' : '') + '">' + A.esc(A.titleOf(id)) + '</button>'; }).join('');
+    nav.innerHTML = A.order.filter(function (id) { return !A.hidden(id); }).map(function (id) { return '<button type="button" data-go="' + id + '" class="' + (A.cur() === id ? 'is-on' : '') + '">' + (id === 'ol' ? '<img class="ic" src="icon/ol.png" alt="">' : IC(id)) + '<span>' + A.esc(A.titleOf(id)) + '</span></button>'; }).join('');
   }
 
   // ------------------------------------------------------------ סיסמה
@@ -241,12 +247,14 @@ var AW = (function () {
   }
 
   // ------------------------------------------------------------ תגובה (תוסף ניסיוני)
-  async function sendFb(text) {
-    text = String(text || '').trim(); if (!text) return A.toast('לא נכתבה תגובה', 'error'); var det = 'תגובה על התוסף ״אברך״ ' + A.VERSION + ':\n' + text, ok = false;
-    if (A.has() && !window.AVRECH_STANDALONE) try { var r = await Otzaria.call('feedback.report', { details: det, reportType: 'suggestion' }), v = r && r.data !== undefined ? r.data : r; if (v === 'cancelled') return; ok = !!r && r.success !== false && !r.error; } catch (e) {}
-    if (ok) A.toast('תודה! התגובה נשלחה.', 'ok'); else A.openUrl(REPO + '/issues/new?labels=kollel&title=' + encodeURIComponent('אברך — תגובה') + '&body=' + encodeURIComponent(det));
+  // store — דרך אוצריא, והדיווח עובר למפתח ומשם ל-GitHub. github — פנייה ב-GitHub, כי דיווח על תוסף שאינו בחנות לא מגיע לאף אחד
+  function viaStore() { return window.AVRECH_CHANNEL === 'store' && A.has() && !window.AVRECH_STANDALONE; }
+  async function sendFb(text, title) {
+    text = String(text || '').trim(); if (!text) return A.toast('לא נכתבה תגובה', 'error'); var det = 'אברך ' + A.VERSION + '\n' + text;
+    if (viaStore()) { var r = await A.raw('feedback.report', { details: det, reportType: 'other' }); if (r.data === 'cancelled') return; if (r.ok) return A.toast(r.data === 'queued' ? 'התגובה תישלח כשיהיה חיבור' : 'תודה! התגובה נשלחה.', 'ok'); }
+    A.openUrl(REPO + '/issues/new?labels=kollel&title=' + encodeURIComponent('[אברך] ' + (title || 'תגובה')) + '&body=' + encodeURIComponent(det));
   }
-  function fbBody(intro) { return (intro ? '<p><b>זהו תוסף ניסיוני.</b> נשמח לשמוע מה מיותר, מה חסר ומה לא ברור.</p>' : '') + '<label>התגובה<br><textarea id="fb-t" rows="5" maxlength="3000" class="fb-t" placeholder="חסר לי… / מיותר בעיניי… / לא הבנתי איך…"></textarea></label><p class="muted">נשלחת דרך אוצריא; כשאי אפשר — נפתח דף פנייה ב־GitHub (ציבורי, בלי פרטים אישיים).</p>'; }
+  function fbBody(intro) { return (intro ? '<p><b>זהו תוסף ניסיוני.</b> נשמח לשמוע מה מיותר, מה חסר ומה לא ברור.</p>' : '') + '<label class="fb-l">התגובה<textarea id="fb-t" rows="5" maxlength="3000" class="fb-t" placeholder="חסר לי… / מיותר בעיניי… / לא הבנתי איך…"></textarea></label><p class="muted">' + (viaStore() ? 'נשלחת דרך אוצריא.' : 'נפתח דף פנייה ב־GitHub עם מה שכתבת. הדף ציבורי, ולכן לא כותבים בו פרטים אישיים.') + '</p>'; }
   async function feedback() { var r = await A.dialog('תגובה על ״אברך״', fbBody(false), [['ביטול', ''], ['שליחה', 'ok']]); if (r.v === 'ok') sendFb(r.box.querySelector('#fb-t').value); }
   async function expNotice() { if (await A.get('a:exp', 0)) return; await A.set('a:exp', 1); var r = await A.dialog('תוסף ניסיוני', fbBody(true), [['שליחת תגובה', 'send'], ['הבנתי', 'ok']]); if (r.v === 'send') sendFb(r.box.querySelector('#fb-t').value); }
 
@@ -256,15 +264,37 @@ var AW = (function () {
     if (!o || !o.data) return A.toast('הקובץ אינו גיבוי של ״אברך״', 'error');
     return restoreObj(o);
   }
-  // גיבויים בתוך אחסון התוסף: b:<תאריך>, נשמרים ארבעת האחרונים
+  // גיבויים בתוך אחסון התוסף: b:<תאריך>, נשמרים שבעת האחרונים. b:undo — המצב שלפני שחזור או איפוס
   async function snaps() { return (await A.keys()).filter(function (k) { return /^b:\d{4}-\d{2}-\d{2}$/.test(k); }).sort().reverse(); }
-  async function snapshot() { await A.set('b:' + A.today(), await dump()); var l = await snaps(); for (var i = 4; i < l.length; i++) await A.del(l[i]); var c = await A.get('a:conf'); c.backup = Object.assign({ auto: 'weekly' }, c.backup, { last: A.today() }); await A.set('a:conf', c); }
-  async function autoBackup() { var b = (A.peek('a:conf') || {}).backup || {}, n = { daily: 1, weekly: 7, monthly: 30 }[b.auto || 'weekly']; if (n && (!b.last || A.num(A.today()) - A.num(b.last) >= n)) await snapshot(); }
-  async function bkList(el) { var e = el && el.querySelector('#bk-l'); if (!e) return; var l = await snaps(); e.innerHTML = l.length ? 'שמורים: ' + l.map(function (k) { return '<button type="button" class="a-link" data-s="bk-get" data-id="' + k.slice(2) + '" title="שחזור">' + A.esc(A.heb(k.slice(2))) + '</button>'; }).join(' · ') : '<span class="muted">עוד אין גיבוי.</span>'; }
-  async function restoreObj(o) {
+  async function snapshot() {
+    var d = await dump(); await A.set('b:' + A.today(), d); var l = await snaps(); for (var i = 7; i < l.length; i++) await A.del(l[i]);
+    var c = await A.get('a:conf'); c.backup = Object.assign({ auto: 'daily' }, c.backup, { last: A.today() });
+    if (c.backup.file && FL.can()) { var w = await FL.write(c.backup.file.name, 'json', JSON.stringify(d), c.backup.file.token); c.backup.fileErr = !w || undefined; }
+    await A.set('a:conf', c);
+  }
+  async function autoBackup() { var b = (A.peek('a:conf') || {}).backup || {}, n = { daily: 1, weekly: 7, monthly: 30 }[b.auto || 'daily']; if (n && (!b.last || A.num(A.today()) - A.num(b.last) >= n)) await snapshot(); }
+  // ״תיקיית הגיבוי״: כל הגיבויים השמורים, עם שחזור, הורדה ומחיקה
+  async function bkDir() {
+    var l = await snaps(), c = await A.get('a:conf'), rows = []; for (var i = 0; i < l.length; i++) { var s = await A.get(l[i]); rows.push('<div class="bk-r">' + IC('file') + '<span><b>' + A.esc(A.dayTitle(l[i].slice(2))) + '</b><small>גרסה ' + A.esc((s && s.v) || '') + ' · ' + Math.max(1, Math.round(JSON.stringify(s || {}).length / 1024)) + ' KB</small></span><button type="button" class="a-btn is-s" data-v="r|' + l[i] + '">שחזור</button><button type="button" class="a-btn is-s" data-v="d|' + l[i] + '">הורדה</button><button type="button" class="a-x" data-v="x|' + l[i] + '" title="מחיקה">' + IC('x') + '</button></div>'); }
+    var f = (c.backup || {}).file, r = await A.dialog('תיקיית הגיבוי', (rows.join('') || '<p class="muted">עוד אין גיבוי.</p>') + '<p class="muted">הגיבויים נשמרים בתוך האחסון של התוסף, שבעת הימים האחרונים.' + (f ? ' עותק נוסף במחשב: ' + A.esc(f.name) + ((c.backup || {}).fileErr ? ' (העדכון האחרון שלו נכשל)' : '') + '.' : '') + '</p>', [['סגירה', ''], ['גיבוי עכשיו', 'now']]);
+    if (r.v === 'now') { await snapshot(); A.toast('הגיבוי נשמר', 'ok'); return bkDir(); } var p = r.v.split('|'); if (p.length < 2) return; var o = await A.get(p[1]);
+    if (p[0] === 'r') return restoreObj(o); if (p[0] === 'd') { A.download('אברך - גיבוי ' + p[1].slice(2) + '.json', JSON.stringify(o), 'application/json'); return bkDir(); }
+    if (await A.confirm('מחיקת גיבוי', 'למחוק את הגיבוי הזה?')) await A.del(p[1]); return bkDir();
+  }
+  async function wipe(re) { var ks = await A.keys(); for (var i = 0; i < ks.length; i++) if (re.test(ks[i])) await A.del(ks[i]); }
+  async function restoreObj(o, undo) {
     if (!o || !o.data) return;
-    if (!(await A.confirm('שחזור', 'השחזור מחליף את הנתונים הנוכחיים. להמשיך?'))) return;
-    for (var k in o.data) if (/^a:/.test(k)) await A.set(k, o.data[k]); applyNav(); A.toast('שוחזר', 'ok'); A.go('sedarim');
+    if (!(await A.confirm(undo ? 'ביטול הפעולה האחרונה' : 'שחזור', undo ? 'להחזיר את הנתונים למצב שהיה לפני השחזור או האיפוס האחרון?' : 'השחזור מחליף את הנתונים הנוכחיים. אפשר יהיה לבטל אותו. להמשיך?'))) return;
+    var now = await dump(); await wipe(/^a:/); for (var k in o.data) if (/^a:/.test(k)) await A.set(k, o.data[k]); await A.set('b:undo', now); applyNav(); A.toast('הנתונים שוחזרו', 'ok'); A.go('home');
+  }
+  var GROUPS = [['rec', 'רישומי הסדרים, הטיימר וההערות', /^a:(d|tl):|^a:(run|ask|asked)$/], ['hes', 'סימוני בואו חשבון', /^a:sl:/], ['todo', 'תכנון, משימות ואירועים', /^a:(plan|tasks|events|hide)$/], ['money', 'חשבון כספי', /^a:money$/], ['who', 'מסגרות, כוללים ופרטים אישיים', /^a:(frames|me|kol)$/], ['conf', 'הסדרים, היעדים וכל ההגדרות', /^a:(conf|exp|noremind|nobar)$/]];
+  async function reset() {
+    var r = await A.dialog('איפוס נתונים', '<p>מה למחוק? לפני האיפוס נשמר גיבוי, ואפשר לבטל את האיפוס בהגדרות.</p><div class="rs-l">' + GROUPS.map(function (g) { return '<label class="sd-inl"><input type="checkbox" class="sw" data-rs="' + g[0] + '"> ' + g[1] + '</label>'; }).join('') + '</div>', [['ביטול', ''], ['איפוס', 'ok']]); if (r.v !== 'ok') return;
+    var on = [].slice.call(r.box.querySelectorAll('[data-rs]:checked')).map(function (x) { return x.dataset.rs; }); if (!on.length) return A.toast('לא נבחר מה לאפס', 'error');
+    var L = GROUPS.filter(function (g) { return on.indexOf(g[0]) >= 0; }); if (!(await A.confirm('איפוס נתונים', 'יימחקו: ' + L.map(function (g) { return g[1]; }).join('; ') + '. להמשיך?'))) return;
+    var now = await dump(), bk = ((await A.get('a:conf')) || {}).backup; for (var i = 0; i < L.length; i++) await wipe(L[i][2]);
+    if (on.indexOf('conf') >= 0) await A.set('a:conf', Object.assign(dflt(), { migrated: true, wizardDone: true, backup: bk })); await A.set('b:undo', now);
+    applyNav(); tick(); A.toast('הנתונים אופסו', 'ok'); await A.go('home'); if (on.indexOf('conf') >= 0) wizard();
   }
 
   // ------------------------------------------------------------ העברה מגרסאות 0.0.x
@@ -303,6 +333,8 @@ var AW = (function () {
     // 0.2.1: הסדרים שהועברו מ-0.0.x — בלי התוספת בשם, ובסדר א׳, ב׳, ג׳
     if (c.v < 4) { var old = (c.sedarim || []).filter(function (s) { return /^old-/.test(s.id); }).sort(function (a, b) { return a.id < b.id ? -1 : 1; }); (c.sedarim || []).forEach(function (s) { s.name = String(s.name || '').replace(/\s*\(מהגרסה הקודמת\)/, ''); });
       c.sedarim = (c.sedarim || []).map(function (s) { return /^old-/.test(s.id) ? old.shift() : s; }); c.v = 4; await A.set('a:conf', c); }
+    // 0.4.0: גיבוי יומי, רישום כניסה אוטומטי, והקטגוריה ״זמן שנמרח״ גם למי שכבר שינה את הקטגוריות
+    if (c.v < 5) { c.backup = Object.assign({}, c.backup); if (!c.backup.auto || c.backup.auto === 'weekly') c.backup.auto = 'daily'; delete c.autoIn; if (c.cats && c.cats.length && !c.cats.some(function (x) { return x.id === 'smear'; })) c.cats.push(HS.DEF_CATS.filter(function (x) { return x.id === 'smear'; })[0]); c.v = 5; await A.set('a:conf', c); }
     applyNav(); await lockGate();
     var nav = A.$('a-nav');
     nav.onclick = function (e) { var b = e.target.closest('[data-go]'); if (b) A.go(b.dataset.go); };
@@ -311,8 +343,11 @@ var AW = (function () {
     document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'ל')) { e.preventDefault(); searchBox(); } });
     await A.get('a:run', null); setInterval(function () { tick(); }, 1000); tick();
     A.on('plugin.page_opened', function (d) { var v = d && d.param && d.param.view; if (v && A.pages[v] && !A.$('a-lock')) A.go(v); });
-    await A.get('a:frames', []); await A.get('a:events', []); await SD.autoIn(); await A.go(A.hidden(c.home || 'home') ? 'sedarim' : c.home || 'home'); autoBackup();
-    if (fresh || (!c.wizardDone && !c.sedarim.length)) wizard(); else expNotice();
+    // לחיצה על הודעה ממופע הרקע, וחזרה ללשונית אחרי שהוא כתב לאחסון
+    A.on('ui.messageClicked', async function (d) { if (!d || !d.payload || !d.payload.ask || A.$('a-lock')) return; A.fresh(); await A.get('a:conf'); await A.get('a:frames', []); SD.askIn(); });
+    A.on('plugin.resumed', async function () { if (document.querySelector('.a-dlg-bg') || A.$('a-lock')) return; A.fresh(); await A.get('a:conf', dflt()); await A.get('a:run', null); await A.get('a:frames', []); await A.get('a:events', []); A.refresh(); if (await A.get('a:ask', null)) SD.askIn(); });
+    await A.get('a:frames', []); await A.get('a:events', []); await SD.autoIn(); await A.go(A.hidden(c.home || 'home') ? 'sedarim' : c.home || 'home'); autoBackup(); RM.later();
+    if (fresh || (!c.wizardDone && !c.sedarim.length)) wizard(); else { if (await A.get('a:ask', null)) await SD.askIn(); expNotice(); }
   }
-  return { boot: boot, wizard: wizard, timer: timer, timerBtns: timerBtns, tick: tick, running: function () { var r = A.peek('a:run'); return !!(r && r.at); }, find: find, drawer: drawer, feedback: feedback, plugLink: plugLink, plugClick: plugClick };
+  return { boot: boot, wizard: wizard, timer: timer, timerBtns: timerBtns, tick: tick, running: function () { var r = A.peek('a:run'); return !!(r && r.at); }, find: find, drawer: drawer, feedback: feedback, sendFb: sendFb, plugLink: plugLink, plugClick: plugClick };
 })();

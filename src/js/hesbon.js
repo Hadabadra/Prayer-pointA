@@ -65,7 +65,7 @@ var HS = (function () {
   }
 
   async function render(el, opts) {
-    if (opts && opts.day) day = opts.day; day = day || A.today();
+    if (opts && opts.day) { day = opts.day; delete opts.day; } day = day || A.today();
     var wk = A.range(A.add(day, -6), day);
     await SD.load(wk); for (var i = 0, ms = A.yms(wk); i < ms.length; i++) { await A.get('a:sl:' + ms[i], {}); await A.get('a:tl:' + ms[i], {}); }
     var t = totals(day), study = 0, waste = 0; cats().forEach(function (c) { if (c.study) study += t[c.id] || 0; if (c.waste) waste += t[c.id] || 0; });
