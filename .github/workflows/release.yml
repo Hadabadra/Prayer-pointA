@@ -1,5 +1,5 @@
 name: כולל — Release (קובץ התקנה + קובץ עצמאי)
-# רץ בכל דחיפה לענף כולל שמשנה את src/. לא מפרסם לחנות (התוסף עדיין ניסיוני).
+# רץ בכל דחיפה לענף כולל שמשנה את src/. הפרסום לחנות: external-store.yml שב-KLI-MULON (פעמיים בשבוע, או ידנית).
 on:
   push:
     branches: ['כולל']
@@ -30,6 +30,6 @@ jobs:
           python3 tools/standalone.py src "kollel-standalone-$V.html"
           cp "kollel-$V.otzplugin" kollel.otzplugin
           cp "kollel-standalone-$V.html" kollel-standalone.html
-          gh release view "kollel-v$V" >/dev/null 2>&1 || gh release create "kollel-v$V" "kollel-$V.otzplugin" "kollel-standalone-$V.html" --target "כולל" --latest=false -t "אברך $V" -n "ראו docs/CHANGELOG.md בענף כולל. הרעיון: התוסף ׳שמירת סדרים׳ (https://otzaria.org/plugins/6a99d30f45c872077744587e)."
+          gh release view "kollel-v$V" >/dev/null 2>&1 || gh release create "kollel-v$V" "kollel-$V.otzplugin" "kollel-standalone-$V.html" --target "כולל" --latest=false -t "אברך $V" -n "בחנות של אוצריא: https://otzaria.org/plugins/6b2a1d67e9e3c241d56ad703 . מה חדש: docs/CHANGELOG.md בענף כולל. הרעיון: התוסף ׳שמירת סדרים׳ (https://otzaria.org/plugins/6a99d30f45c872077744587e)."
           gh release view kollel-latest >/dev/null 2>&1 || gh release create kollel-latest --target "כולל" --latest=false -t "אברך — הגרסה העדכנית" -n "קישורים קבועים: kollel.otzplugin (התקנה באוצריא) ו-kollel-standalone.html (קובץ עצמאי, בלי אוצריא)."
           gh release upload kollel-latest kollel.otzplugin kollel-standalone.html --clobber

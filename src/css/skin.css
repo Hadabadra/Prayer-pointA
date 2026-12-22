@@ -95,3 +95,10 @@ body[data-nav=top] .a-nav { background: var(--surface-panel); position: static; 
 @media print { * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } body { background: none; } .pk-pop { display: none; } }
 .print-sheet { background: var(--color-surface); max-width: 62em; margin: 0 auto; user-select: text; } .print-sheet h1 { font-family: var(--font-ui); } .a-print-foot { border-top: 1px solid var(--color-outline-variant); padding-top: .7em; } .a-print-foot a { color: var(--color-primary); }
 .fr-h .a-btn ~ .a-btn { margin-inline-start: 0; }
+
+/* 0.5.0 — מקבלי עול תורה בעמוד הבית */
+.hm-ol { flex: none; border: 0; background: none; padding: 0; cursor: pointer; border-radius: var(--radius); } .hm-ol img { display: block; width: 7.6em; height: auto; } .hm-ol:hover { opacity: .85; }
+.ol-home { display: grid; gap: .55em; margin-bottom: 1em; } .ol-home p { margin: 0; } .ol-hh { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; }
+.ol-b { display: grid; grid-template-columns: 4.5em minmax(4em, 1fr) 10em; gap: .8em; align-items: center; } .ol-b .sd-goal-bar { width: auto; } .ol-b small { font-weight: 400; color: var(--color-on-surface-variant); } .ol-hb { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; padding-top: .3em; }
+.ol-un { margin-inline-start: auto; font-size: var(--text-sm); } .aw-ol { display: flex; align-items: center; gap: .8em; } .aw-ol img { width: 4em; height: auto; }
+@media (max-width: 46em) { .hm-ol img { width: 4.6em; } .hm-top { flex-wrap: wrap; } .hm-hi { flex-basis: 100%; } .ol-b { grid-template-columns: 3.6em 1fr 8.6em; gap: .5em; } }

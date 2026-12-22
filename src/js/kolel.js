@@ -17,7 +17,7 @@ var KO = (function () {
     var i = l.findIndex(function (x) { return x.id === o.id; }); if (i >= 0) l[i] = o; else l.push(o); await A.set('a:kol', l); A.refresh(); if (r.v === 'send') send(o);
   }
   async function send(k) {
-    var t = 'כולל למאגר:\n' + F.filter(function (x) { return k[x[0]]; }).map(function (x) { return x[1] + ': ' + k[x[0]]; }).join('\n');
+    var t = F.filter(function (x) { return k[x[0]]; }).map(function (x) { return x[1] + ': ' + k[x[0]]; }).join('\n');
     if (!(await A.confirm('שליחה למאגר', 'הפרטים יפורסמו לכולם. שולחים רק פרטים שהכולל עצמו מפרסם, בלי טלפון פרטי של אדם. לשלוח?'))) return; AW.sendFb(t, 'כולל: ' + k.name);
   }
   async function render(el) {

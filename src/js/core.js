@@ -13,7 +13,7 @@
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.4.0';
+  var VERSION = '0.5.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
@@ -136,7 +136,7 @@ var A = (function () {
 
   // ------------------------------------------------------------ עמודים
   // page: { id, title, render(el, opts), set?: [קבוצות הגדרות לחלונית ⚙], exp?: [חלקים מסומנים ביצוא], hidden? }
-  var ORDER = ['home', 'sedarim', 'hesbon', 'goals', 'daily', 'plan', 'tasks', 'events', 'ol', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
+  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'goals', 'daily', 'plan', 'tasks', 'events', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
   function page(p) { pages[p.id] = p; if (!p.hidden && order.indexOf(p.id) < 0) { order.push(p.id); order.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); }); } }
   // כל ציור — אל אלמנט חדש שמחליף את הקודם: בלי מאזינים שנשארים מעמוד אחר ובלי קפיצה לראש העמוד ברענון
   async function go(id, opts, keep) {
@@ -175,13 +175,13 @@ var A = (function () {
   }
 
   // קישורי ההורדה והקרדיט — בכל קובץ שיוצא מהתוסף, כקישורים לחיצים
-  var REL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/', REPO = 'https://github.com/Hadabadra/Prayer-pointA', IDEA = 'https://otzaria.org/plugins/6a99d30f45c872077744587e';
-  var CREDIT = 'הופק בתוסף ״אברך״ · © כל הזכויות שמורות', LINKS = [['הורדת התוסף לאוצריא', REL + 'kollel.otzplugin'], ['קובץ עצמאי, בלי אוצריא', REL + 'kollel-standalone.html'], ['כל הגרסאות ב־GitHub', REPO + '/blob/%D7%9B%D7%95%D7%9C%D7%9C/docs/CHANGELOG.md']];
+  var REL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/', REPO = 'https://github.com/Hadabadra/Prayer-pointA', IDEA = 'https://otzaria.org/plugins/6a99d30f45c872077744587e', STORE = 'https://otzaria.org/plugins/6b2a1d67e9e3c241d56ad703';
+  var CREDIT = 'הופק בתוסף ״אברך״ · © כל הזכויות שמורות', LINKS = [['התוסף בחנות של אוצריא', STORE], ['הורדה מ־GitHub', REL + 'kollel.otzplugin'], ['קובץ עצמאי, בלי אוצריא', REL + 'kollel-standalone.html'], ['כל הגרסאות ב־GitHub', REPO + '/blob/%D7%9B%D7%95%D7%9C%D7%9C/docs/CHANGELOG.md']];
   function foot() { return CREDIT + '\n' + LINKS.map(function (l) { return l[0] + ': ' + l[1]; }).join('\n'); }
   function footHtml() { return '<p class="a-print-foot">' + esc(CREDIT) + ' · ' + LINKS.map(function (l) { return '<a href="' + l[1] + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>'; }).join(' · ') + '</p>'; }
 
   return {
-    raw: raw, fresh: fresh, onSet: onSet, copy: copy, REL: REL, REPO: REPO, IDEA: IDEA, CREDIT: CREDIT, LINKS: LINKS, foot: foot, footHtml: footHtml,
+    raw: raw, fresh: fresh, onSet: onSet, copy: copy, REL: REL, REPO: REPO, IDEA: IDEA, STORE: STORE, CREDIT: CREDIT, LINKS: LINKS, foot: foot, footHtml: footHtml,
     VERSION: VERSION, call: call, on: on, has: has, get: get, peek: peek, set: set, del: del, keys: keys,
     keyOf: keyOf, today: today, num: num, fromNum: fromNum, add: add, range: range, wd: wd, DOW: DOW, DOWS: DOWS,
     hebParts: hebParts, gem: gem, heb: heb, greg: greg, dayTitle: dayTitle, month: month, ym: ym, yms: yms,
