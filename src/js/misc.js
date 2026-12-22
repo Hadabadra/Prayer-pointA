@@ -74,7 +74,7 @@ var AW = (function () {
     ['משימה מטלה קובץ קישור', 'הוספת משימה', 'tasks', '#tk-add'], ['דרגות איחור קל כבד קנס', 'דרגות איחור', 'settings', '#set-grades'], ['מייל שליחת סיכום דוא״ל', 'שליחת הסיכום במייל', 'graphs', '#gr-mail'], ['השוואה לתקופה קודמת חודש שעבר', 'השוואה לתקופה הקודמת', 'graphs', '#gr-cmp'], ['דיווח כתובת טופס כולל', 'דיווח למסגרת', 'frames', '#main'], ['אירוע מבחן שמחה חתונה תזכורת הוספה', 'הוספת אירוע', 'events', '#ev-add'], ['אירועים קרובים מבחנים הגשה', 'האירועים הקרובים', 'events', '#ev-up'], ['לוח שמחות', 'לוח שמחות', 'events', '#ev-sim'], ['ייבוא אירועים עיון ההלכה', 'ייבוא אירועים', 'events', '#ev-imp'],
     ['קביעות לימוד יומי דף הלכה לשקוד', 'הקביעויות היומיות', 'daily', '#dl-goals'], ['תכנון תקופה זמן קצב חזרות כתיבה סיכום מסכת חלוקה', 'תכנון תקופת לימוד', 'plan', '#st-add'],
     ['טיימר היסטוריה מדידות', 'היסטוריית הטיימר', 'goals', '#gl-hist'], ['יעד יומי התקדמות', 'היעד היומי', 'goals', '#gl-goal'], ['חשבון כספי הכנסה הוצאה מעשר', 'חשבון כספי', 'money', '#mn-add'], ['גרף גרפים קווים עמודות סיכום', 'סיכום וגרפים', 'graphs', '#gr-parts'],
-    ['יצוא הדפסה אקסל קובץ', 'יצוא והדפסה', '__exp', ''], ['נוכחות אקסל ריק כניסה יציאה', 'קובץ נוכחות', '__yes', ''], ['מקבלי עול תורה אקסל טבלת מעקב חבורה ט י שעות ישיבה', 'האקסל של מקבלי עול תורה', 'ol', '#ol-xl'], ['כללים חבורה עול תורה', 'כללי החבורה', 'ol', '#ol-rules'], ['דיווחתי סימון דיווח החודש', 'סימון שדיווחתי', 'ol', 'label:has(#ol-sent)'], ['דיווח שעות נדרים פלוס עול תורה', 'דיווח השעות לחבורה', 'ol', '#ol-rep'], ['כולל חיפוש מאגר ליבו חפץ רשימה', 'חיפוש כולל', 'kolel', '#ko-find'], ['הוספת כולל שליחת פרטים', 'הוספת כולל', 'kolel', '#ko-add'], ['איפוס מחיקת נתונים התחלה מחדש', 'איפוס נתונים', 'settings', '#set-reset'], ['תיקיית גיבוי', 'תיקיית הגיבוי', 'settings', '#set-backup'], ['קטגוריה חדשה הוספה זמן שנמרח', 'הוספת קטגוריה', 'hesbon', '#hs-newcat'], ['סתירות שימו לב הצעות', 'סתירות והצעות', 'settings', '#set-show'], ['תזכורות מגש המערכת סרגל קורא', 'תזכורות במחשב', 'settings', '#set-auto'], ['מייל משרד הכולל', 'המייל של משרד הכולל', 'frames', '#main'], ['תגובה הצעה דיווח', 'שליחת תגובה', '__fb', ''], ['סיסמה נעילה', 'סיסמה', 'settings', '#set-lock'], ['תפריט לשוניות צד למעלה', 'מקום התפריט', 'settings', '#set-nav'], ['רשימת סדרים עריכה מחיקה', 'רשימת הסדרים', 'settings', '#set-sedarim'], ['מיון לפי מסגרת', 'מיון הסדרים', 'settings', '#set-sort'],
+    ['יצוא הדפסה אקסל קובץ', 'יצוא והדפסה', '__exp', ''], ['נוכחות אקסל ריק כניסה יציאה', 'קובץ נוכחות', '__yes', ''], ['מקבלי עול תורה אקסל טבלת מעקב חבורה ט י שעות ישיבה', 'האקסל של מקבלי עול תורה', 'ol', '#ol-xl'], ['כללים חבורה עול תורה', 'כללי החבורה', 'ol', '#ol-rules'], ['ייבוא אקסל וורד טבלה עול תורה חבורה', 'ייבוא טבלת השעות מאקסל', 'ol', '#ol-im'], ['עריכה ישירה בטבלה שעות ידני', 'כתיבת שעות ישר בטבלה', 'ol', '.ol-t'], ['דיווחתי סימון דיווח החודש', 'סימון שדיווחתי', 'ol', 'label:has(#ol-sent)'], ['דיווח שעות נדרים פלוס עול תורה', 'דיווח השעות לחבורה', 'ol', '#ol-rep'], ['כולל חיפוש מאגר ליבו חפץ רשימה', 'חיפוש כולל', 'kolel', '#ko-find'], ['הוספת כולל שליחת פרטים', 'הוספת כולל', 'kolel', '#ko-add'], ['איפוס מחיקת נתונים התחלה מחדש', 'איפוס נתונים', 'settings', '#set-reset'], ['תיקיית גיבוי', 'תיקיית הגיבוי', 'settings', '#set-backup'], ['קטגוריה חדשה הוספה זמן שנמרח', 'הוספת קטגוריה', 'hesbon', '#hs-newcat'], ['סתירות שימו לב הצעות', 'סתירות והצעות', 'settings', '#set-show'], ['תזכורות מגש המערכת סרגל קורא', 'תזכורות במחשב', 'settings', '#set-auto'], ['מייל משרד הכולל', 'המייל של משרד הכולל', 'frames', '#main'], ['תגובה הצעה דיווח', 'שליחת תגובה', '__fb', ''], ['סיסמה נעילה', 'סיסמה', 'settings', '#set-lock'], ['תפריט לשוניות צד למעלה', 'מקום התפריט', 'settings', '#set-nav'], ['רשימת סדרים עריכה מחיקה', 'רשימת הסדרים', 'settings', '#set-sedarim'], ['מיון לפי מסגרת', 'מיון הסדרים', 'settings', '#set-sort'],
     ['תוספים קשורים חנות', 'תוספים קשורים', 'related', '#rel-top'], ['אודות מטרה', 'אודות', 'about', '#ab-top'], ['זכויות קרדיט הרעיון שמירת סדרים', 'הרעיון והזכויות', 'about', '#ab-idea'],
     ['לוח עברי לועזי חודש עברי', 'סוג הלוח', 'settings', '#set-cal'], ['מעבר יום חצות', 'מתי מתחלף היום', 'settings', '#set-daystart'],
     ['איחור דקות חסד', 'איחורים', 'settings', '#set-late'], ['יעד יומי שעות', 'יעד יומי', 'settings', '#set-goal'], ['יעדים אישיים לימוד יומי וי', 'יעדים אישיים', 'settings', '#set-goals'],
@@ -137,7 +137,7 @@ var AW = (function () {
     var part = function (t, d) { return '<div class="ab-part"><b>' + t + '</b><p>' + d + '</p></div>'; };
     el.innerHTML = '<div class="a-head" id="ab-top"><h2>אודות ״אברך״</h2><span class="muted">גרסה ' + A.VERSION + '</span></div><div class="a-card">' +
       part('בואו חשבון', 'כל שעות היום במשבצות: הלימוד מתמלא מעצמו מהסדרים ומהטיימר, ושאר היום מסמנים. ״בואו ונחשב חשבונו של עולם״ — לראות לאן הולך הזמן.') +
-      part('מקבלי עול תורה', 'הטבלה החודשית של חבורת ט׳ או י׳ שעות, נבנית מהרישומים ולפי הכללים של כל חודש: הורדת אקסל, הכללים, דיווח ומייל. העמוד אינו פרסום רשמי של החבורה.') +
+      part('מקבלי עול תורה', 'הטבלה החודשית של חבורת ט׳ או י׳ שעות, נבנית מהרישומים ולפי הכללים של כל חודש: כתיבה ישירה בטבלה, ייבוא והורדה של אקסל, הכללים, דיווח ומייל. בשיתוף החבורה; הדף החודשי שלה הוא הקובע.') +
       part('שמירת סדרים', 'רישום כניסה ויציאה לכל סדר, חיסורים וסיבתם, תענ״ד ומוסר, ובחירת טווח ימים למילוי שעות בבת אחת. בראש הטבלה — שורת סיכום של החודש. המטרה: לדעת בדיוק כמה למדתי ולשמור על הסדרים.') +
       part('היום ויעדים', 'כפתורי ״נכנסתי / יצאתי״, יעד לימוד יומי ויעדים אישיים שמסמנים ✓ כל יום — כדי שהקביעות היומית לא תישכח.') +
       part('טיימר', 'מדידת לימוד מחוץ לסדרים — התחלה, השהיה, שמירה. נספר ביעד היומי.') +
@@ -152,7 +152,7 @@ var AW = (function () {
       part('חיפוש', 'בסרגל העליון או Ctrl+K: מחפשים הגדרה או פעולה, והחיפוש קופץ בדיוק למקום ומסמן אותו.') + '</div>' +
       '<div class="a-card" id="ab-idea"><h3>הרעיון והזכויות</h3><p>הרעיון של שמירת הסדרים הוא של יוצר התוסף ' + plugLink('com.otzaria.seder-tracker', '״שמירת סדרים״') + ', תוסף יפה, נוח ומדויק. מי שצריך שמירת סדרים בלבד, בלי כל התוספות שכאן, מוזמן להשתמש בתוסף שלו, וזו גם ההמלצה שלנו.</p>' +
       '<p>״אברך״ נבנה תחילה לשימוש אישי, למי שנזקק לעוד כמה כלים סביב הסדרים. הוא נכתב מחדש, והזכויות בו שמורות גם ליוצר ״שמירת סדרים״, כבעל הרעיון. תודתנו והערכתנו נתונות לו.</p></div><div class="a-card">' +
-      '<p>מפתח: חד בדרא (Hadabadra). הקוד נכתב בעזרת Claude (בינה מלאכותית). © כל הזכויות שמורות.</p>' +
+      '<p class="aw-ol"><img src="icon/ol.png" alt=""><b>בשיתוף חבורת מקבלי עול תורה</b></p><p>מאת: חד בדרא (Hadabadra). הקוד נכתב בעזרת Claude (בינה מלאכותית). © כל הזכויות שמורות.</p>' +
       '<p>הורדה: <a href="#" data-url="' + A.STORE + '">דף התוסף בחנות של אוצריא</a> · <a href="#" data-url="' + REL_BASE + 'kollel.otzplugin">הגרסה האחרונה מ־GitHub</a> · <a href="#" data-url="' + REL_BASE + 'kollel-standalone.html">קובץ עצמאי (גם בלי אוצריא)</a> · <a href="#" data-url="' + REPO + '/tree/%D7%9B%D7%95%D7%9C%D7%9C">קוד המקור</a> · <button type="button" class="a-link" data-fb="1">דיווח והצעות דרך אוצריא</button> · <a href="#" data-url="' + REPO + '/issues?q=label%3Akollel">הפניות ב־GitHub</a> · <a href="#" data-url="' + REPO + '/blob/%D7%9B%D7%95%D7%9C%D7%9C/docs/CHANGELOG.md">יומן השינויים ב־GitHub</a></p>' +
       '<p class="muted">כל גרסה יוצאת מיד ב־GitHub. לחנות של אוצריא עולה עדכון פעמיים בשבוע, אם יש חדש; שינוי גדול או תיקון דחוף עולה מיד.</p>' +
       '<p class="muted">תוסף ניסיוני — <button type="button" class="a-link" data-fb="1">שליחת תגובה: מה חסר ומה מיותר</button></p></div>' + logHtml();
@@ -328,6 +328,16 @@ var AW = (function () {
   A.page({ id: 'about', title: 'אודות', icon: 'info', render: renderAbout });
   A.page({ id: 'settings', title: 'הגדרות', icon: 'gear', render: renderSettings });
 
+  // עמוד הכניסה: נסגר מעצמו אחרי שלוש שניות, בלחיצה או במקש. אפשר לכבות בהגדרות
+  function splash() {
+    return new Promise(function (res) {
+      if (!MK.show('splash')) return res();
+      var x = document.createElement('div'), t; x.id = 'a-splash'; x.setAttribute('role', 'dialog'); x.setAttribute('aria-label', 'אברך');
+      x.innerHTML = '<div class="sp-in"><img src="icon/ol.png" alt="חבורת מקבלי עול תורה"><h1>אברך</h1><p class="sp-t">טבלת השעות, בואו חשבון ותכנון לימוד</p><p class="sp-by">מאת: חד בדרא<br><b>בשיתוף חבורת מקבלי עול תורה</b></p><button type="button" class="a-btn is-pri">כניסה</button><p class="muted">גרסה ' + A.VERSION + '</p></div>';
+      var end = function () { clearTimeout(t); document.removeEventListener('keydown', end, true); if (x.parentNode) x.remove(); res(); };
+      x.addEventListener('click', end); document.addEventListener('keydown', end, true); document.body.appendChild(x); t = setTimeout(end, 3000); x.end = end;
+    });
+  }
   async function boot() {
     var c = await A.get('a:conf', null), fresh = !c;
     if (!c) { c = dflt(); await A.set('a:conf', c); }
@@ -338,19 +348,19 @@ var AW = (function () {
       c.sedarim = (c.sedarim || []).map(function (s) { return /^old-/.test(s.id) ? old.shift() : s; }); c.v = 4; await A.set('a:conf', c); }
     // 0.4.0: גיבוי יומי, רישום כניסה אוטומטי, והקטגוריה ״זמן שנמרח״ גם למי שכבר שינה את הקטגוריות
     if (c.v < 5) { c.backup = Object.assign({}, c.backup); if (!c.backup.auto || c.backup.auto === 'weekly') c.backup.auto = 'daily'; delete c.autoIn; if (c.cats && c.cats.length && !c.cats.some(function (x) { return x.id === 'smear'; })) c.cats.push(HS.DEF_CATS.filter(function (x) { return x.id === 'smear'; })[0]); c.v = 5; await A.set('a:conf', c); }
-    applyNav(); await lockGate();
+    applyNav(); await lockGate(); var sp = splash();
     var nav = A.$('a-nav');
     nav.onclick = function (e) { var b = e.target.closest('[data-go]'); if (b) A.go(b.dataset.go); };
     A.$('a-today').textContent = A.dayTitle(A.today());
     A.$('a-search').onclick = searchBox; A.$('a-timer').onclick = timerMenu;
     document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'ל')) { e.preventDefault(); searchBox(); } });
     await A.get('a:run', null); setInterval(function () { tick(); }, 1000); tick();
-    A.on('plugin.page_opened', function (d) { var v = d && d.param && d.param.view; if (v && A.pages[v] && !A.$('a-lock')) A.go(v); });
+    A.on('plugin.page_opened', function (d) { var v = d && d.param && d.param.view; if (v && A.pages[v] && !A.$('a-lock')) { if (A.$('a-splash')) A.$('a-splash').end(); A.go(v); } });
     // לחיצה על הודעה ממופע הרקע, וחזרה ללשונית אחרי שהוא כתב לאחסון
     A.on('ui.messageClicked', async function (d) { if (!d || !d.payload || !d.payload.ask || A.$('a-lock')) return; A.fresh(); await A.get('a:conf'); await A.get('a:frames', []); SD.askIn(); });
     A.on('plugin.resumed', async function () { if (document.querySelector('.a-dlg-bg') || A.$('a-lock')) return; A.fresh(); await A.get('a:conf', dflt()); await A.get('a:run', null); await A.get('a:frames', []); await A.get('a:events', []); A.refresh(); if (await A.get('a:ask', null)) SD.askIn(); });
     await A.get('a:frames', []); await A.get('a:events', []); await SD.autoIn(); await A.go(A.hidden(c.home || 'home') ? 'sedarim' : c.home || 'home'); autoBackup(); RM.later();
-    if (fresh || (!c.wizardDone && !c.sedarim.length)) wizard(); else { if (await A.get('a:ask', null)) await SD.askIn(); expNotice(); }
+    await sp; if (fresh || (!c.wizardDone && !c.sedarim.length)) wizard(); else { if (await A.get('a:ask', null)) await SD.askIn(); expNotice(); }
   }
   return { boot: boot, wizard: wizard, timer: timer, timerBtns: timerBtns, tick: tick, running: function () { var r = A.peek('a:run'); return !!(r && r.at); }, find: find, applyNav: applyNav, drawer: drawer, feedback: feedback, sendFb: sendFb, plugLink: plugLink, plugClick: plugClick };
 })();

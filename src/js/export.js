@@ -111,7 +111,10 @@ var EX = (function () {
   }
   // טבלת המעקב של חבורת ט׳ / י׳ שעות: אותן עמודות, מכסה לכל יום ושבוע, וחיסורי ימים לפי הכללים שלהם — כולל הכללים שמשתנים מחודש לחודש
   var HC = ['בוקר', 'סדר א׳', 'סדר ב׳', 'סדר ג׳', 'צהריים', 'דרכים'];
-  function hourCols(k) {
+  // מה שנכתב ידנית בטבלה או יובא מקובץ (day.ol = { עמודה: דקות }) גובר על החישוב מהסדרים
+  function hourCols(k) { var o = hourCalc(k), x = SD.day(k).ol; return x ? o.map(function (v, i) { return x[i] != null ? x[i] : v; }) : o; }
+  function hAdj(k) { return SD.day(k).ol ? hSum(k) - hourCalc(k).reduce(function (a, b) { return a + b; }, 0) : 0; }
+  function hourCalc(k) {
     var o = [0, 0, 0, 0, 0, 0], at = function (t) { var m = A.toMin(t); return m == null ? 1 : m < 300 ? 3 : m < 540 ? 0 : m < 780 ? 1 : m < 930 ? 4 : m < 1140 ? 2 : 3; };
     SD.on(k).forEach(function (s) { var n = String(s.name || ''), m = n.match(/(?:^|\s)([אבג])['׳]?(?:\s|$)/), r = SD.rec(k, s.id); o[m ? 'אבג'.indexOf(m[1]) + 1 : /בוקר/.test(n) ? 0 : /צהר/.test(n) ? 4 : at(r.in || s.from)] += SD.minutes(k, s); });
     var d0 = SD.day(k), act = SD.on(k); MK.defs().forEach(function (m) { if (m.on && m.count && m.min) o[m.time ? at(m.time) : 1] += MK.times(d0, m, act) * m.min; }); (d0.ex || []).forEach(function (x) { if (x.c && x.m) o[x.t ? at(x.t) : 1] += x.m; });
@@ -153,7 +156,7 @@ var EX = (function () {
     keys = hKeys(keys);
     var rows = [plain('טבלת מעקב — חבורת ' + A.gem(q) + ' שעות — ' + o.label), plain('שם האברך: ' + (o.name || '____________') + '     טלפון: ' + (o.phone || '____________') + '     הכולל: ' + (o.title || '____________')),
       ['תאריך בחודש', 'יום בשבוע'].concat(HC, ['סך הכל', 'מוסר (לסמן V)', 'מכסה', 'חיסורי ימים'])], heads = [2], sums = [], miss = [], mv = 0, all = 0, pool = sp.off || 0, gr = [], mR = [];
-    var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); }, h2 = function (x) { return Math.round(x / 0.6) / 100; }, hrs = function (k) { return o.blank ? 0 : sum(hourCols(k)); }, r2 = function (x) { return Math.round(x * 100) / 100; };
+    var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); }, h2 = function (x) { return Math.round(x / 60 * 1e4) / 1e4; }, hrs = function (k) { return o.blank ? 0 : sum(hourCols(k)); }, r2 = function (x) { return Math.round(x * 100) / 100; };
     var dq = function (k) { var h = A.hebParts(k).d, w = A.wd(k); return w > 4 || (sp.half === h && hMon(k) === m) ? q / 2 : q; }, sd = function (k) { var h = A.hebParts(k).d; return sp.off && h >= sp.days[0] && h <= sp.days[1]; };
     var line = function (t, i, k, l) { heads.push(rows.length); rows.push([t, '', '', '', '', '', '', '', i, '', k, l]); };
     // תענית אסתר מוקדמת לי״א כשי״ג בשבת; הימים שמותר לחסר בהם: התענית, י״ד וט״ו
@@ -161,7 +164,7 @@ var EX = (function () {
     function week(w, tot) {
       var S = rows.length + 1, cells = [];
       w.forEach(function (k) { var c = o.blank ? HC.map(function () { return 0; }) : hourCols(k), R = rows.length + 1, mu = SD.day(k).musar || {}, v = !o.blank && (mu.am || mu.pm), h = A.hebParts(k); if (v) mv++; mR.push(R);
-        rows.push([A.gem(h.d) + (hMon(k) !== m ? ' ' + h.m : '') + (isOff(k) || (sp.half === h.d) ? ' *' : ''), A.DOW[A.wd(k)]].concat(c.map(function (x) { return x ? dd(x) : { blank: 1 }; }), [{ f: 'SUM(C' + R + ':H' + R + ')*24', x: h2(sum(c)) }, v ? 'V' : '', tot ? '' : dq(k), '']));
+        rows.push([A.gem(h.d) + (hMon(k) !== m ? ' ' + h.m : '') + (isOff(k) || (sp.half === h.d) ? ' *' : ''), A.DOW[A.wd(k)]].concat(c.map(function (x) { return x ? dd(x) : { blank: 1 }; }), [{ f: 'SUM(C' + R + ':H' + R + ')*24', x: h2(sum(c)) }, v ? 'V' : '', tot ? '' : dq(k), ''])); rows[R - 1].k = k;
         if (isOff(k)) cells.push([R, dq(k), h2(sum(c))]); });
       var E = rows.length, R = E + 1, t = h2(sum(w.map(hrs))), I = { f: 'SUM(I' + S + ':I' + E + ')', x: t, b: 1 }; sums.push(R); all += t;
       if (tot) return line('סיכום שעות שבועי', I, '', '');
@@ -216,5 +219,5 @@ var EX = (function () {
     if (yt !== 'io') return hFile({ q: yt === 'h9' ? 9 : 10, year: mv === 'year', month: mv === 'year' ? t : mv, blank: bl, name: nm, phone: me.phone, title: (f || fr[0] || {}).name });
     var mo = A.month(mv, c.calendar); await SD.load(mo.keys); save('נוכחות ' + mo.label + (bl ? ' - ריק' : '') + '.xlsx', xlsx([yRows(mo.keys, { name: nm, title: f ? f.name : '', frame: f && f.id, label: mo.label, blank: bl, quota: +PL.val(x, '#y-q') || +PL.val(x, '#y-o') || 8 })]));
   }
-  return { open: open, run: run, output: output, xlsx: xlsx, yRows: yRows, hRows: hRows, hRules: hRules, hSpec: hSpec, hYear: hYear, tables: tables, yeshiva: yeshiva, hFile: hFile, hSum: hSum };
+  return { open: open, run: run, output: output, xlsx: xlsx, yRows: yRows, hRows: hRows, hRules: hRules, hSpec: hSpec, hAdj: hAdj, hMon: hMon, hKeys: hKeys, hourCalc: hourCalc, hYear: hYear, tables: tables, yeshiva: yeshiva, hFile: hFile, hSum: hSum };
 })();

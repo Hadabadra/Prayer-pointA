@@ -69,7 +69,7 @@ var SD = (function () {
     return 'full';
   }
   function timerMin(k) { var t = ((A.peek('a:tl:' + A.ym(k)) || {})[k]) || []; return t.reduce(function (a, x) { return a + (x.m || 0); }, 0); }
-  function dayMin(k) { return on(k).reduce(function (a, s) { return a + minutes(k, s); }, 0) + (conf().goal && conf().goal.timerCounts === false ? 0 : timerMin(k)) + MK.minutes(day(k), on(k)); }
+  function dayMin(k) { return on(k).reduce(function (a, s) { return a + minutes(k, s); }, 0) + (conf().goal && conf().goal.timerCounts === false ? 0 : timerMin(k)) + MK.minutes(day(k), on(k)) + (window.EX ? EX.hAdj(k) : 0); }
   function lateBy(k, s) { s = eff(k, s); var r = rec(k, s.id); if (!r.in || !s.from) return 0; var l = A.toMin(r.in) - A.toMin(s.from); if (l < -180) l += 1440; return Math.max(0, l); }
 
   // דרגות איחור (conf.late.grades: [{ m: מ־כמה דקות, n: שם, f: קנס }]) — מהקטנה לגדולה
@@ -88,7 +88,7 @@ var SD = (function () {
       });
       var act = on(k).filter(function (s) { return !onlyIds || onlyIds.indexOf(s.id) >= 0; });
       MK.defs().forEach(function (m) { if (m.on) o.mk[m.id] = (o.mk[m.id] || 0) + MK.times(d, m, act); }); o.tanad = o.mk.tanad || 0; o.ex += (d.ex || []).length;
-      if (!onlyIds) dm += timerMin(k) + MK.minutes(d, act);
+      if (!onlyIds) dm += timerMin(k) + MK.minutes(d, act) + (window.EX ? EX.hAdj(k) : 0);
       o.min += dm; if (dm) o.days++;
       if (d.musar && (d.musar.am || d.musar.pm)) o.musar++;
       var gs = c.goals || []; if (gs.length) { o.goalsAll += gs.length; gs.forEach(function (g) { if (d.g && d.g[g.id]) o.goals++; }); }
