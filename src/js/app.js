@@ -3,7 +3,7 @@
   "use strict";
   const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
   const O = window.Otzaria, B = window.SR_BOOK; let TXT = window.SR_TEXT || [];
-  const VERSION = "3.11.0";
+  const VERSION = "3.12.0";
   const SA_URL = "https://github.com/Hadabadra/Prayer-pointA/releases/download/brachat-v" + VERSION + "/brachat-hamazon-standalone-" + VERSION + ".html";
   /* 3.9.0 (#103): קישור קבוע לקובץ העצמאי העדכני ביותר (נכס brachat-latest, מתעדכן בכל שחרור ב-store.yml),
      ועמוד הדיווח בחנות — הדרך היחידה לפניות על התוסף עצמו */
@@ -45,10 +45,20 @@
   const TOK = { primary: "primary", onPrimary: "on-primary", surface: "surface", onSurface: "on-surface", onSurfaceVariant: "on-surface-variant",
     surfaceContainerLow: "surface-container-low", surfaceContainer: "surface-container", surfaceContainerHigh: "surface-container-high",
     surfaceContainerHighest: "surface-container-highest", outline: "outline", outlineVariant: "outline-variant" };
-  function theme(t) {
-    const c = t && (t.colorScheme || t); if (!c || typeof c !== "object") return; const st = document.documentElement.style;
-    for (const [k, v] of Object.entries(TOK)) if (typeof c[k] === "string" && c[k]) st.setProperty("--color-" + v, c[k]);
-    if (c.primary) st.setProperty("--color-primary-subtle", "color-mix(in srgb, " + c.primary + " 13%, transparent)");
+  /* 3.12.0 (#138): כהה או בהיר — לפי הצבעים שאוצריא שולחת, או לפי בחירת המשתמש; אף פעם לא לפי מצב המחשב */
+  let lastTheme = null;
+  function isDark(col) {
+    const m = String(col || "").match(/^#([0-9a-f]{6})([0-9a-f]{2})?$/i); let r;
+    if (m) r = [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)); else { r = (String(col).match(/[\d.]+/g) || []).slice(0, 3).map(Number); if (r.length < 3) return false; }
+    return (r[0] * 299 + r[1] * 587 + r[2] * 114) / 1000 < 128;
+  }
+  function theme(t) { if (t) lastTheme = t; look(); }
+  function look() {
+    const t = lastTheme || {}, c = t.colorScheme || t, st = document.documentElement.style, want = ST.look || "otz";
+    const otz = isDark(c.surface), dark = want === "otz" ? otz : want === "dark", use = dark === otz;
+    document.documentElement.classList.toggle("dark", dark);
+    for (const [k, v] of Object.entries(TOK)) if (use && typeof c[k] === "string" && c[k]) st.setProperty("--color-" + v, c[k]); else st.removeProperty("--color-" + v);
+    if (use && c.primary) st.setProperty("--color-primary-subtle", "color-mix(in srgb, " + c.primary + " 13%, transparent)"); else st.removeProperty("--color-primary-subtle");
     const ty = t.typography || {};
     if (ty.fontFamily) st.setProperty("--font-main", `'${ty.fontFamily}', 'FrankRuhlCLM', 'David', serif`);
     if (ty.uiFontFamily) st.setProperty("--font-ui", `'${ty.uiFontFamily}', 'Rubik', system-ui, sans-serif`);
@@ -166,6 +176,8 @@
     if (!ST.navHint) { ST.navHint = 1; save(); setTimeout(() => toast("לדפדוף: לחיצה על החץ בצד ימין או שמאל של הדף, או מקשי החיצים"), 900); }
     io = new IntersectionObserver(es => es.forEach(e => { const n = +e.target.dataset.p; if (e.isIntersecting) { near.add(n); render(n); } else near.delete(n); }), { root: view(), rootMargin: "500px 0px" });
   }
+  /* התאמת הגודל לאופן הקריאה: בדפדוף — עמוד שלם במסך, בגלילה — לרוחב */
+  const applyMode = () => { if (ST.mode !== "scroll" && ST.fit === "width") ST.fit = "page"; if (ST.mode === "scroll" && ST.fit === "page") ST.fit = "width"; };
   let io = null, sizeKey = "";
   function layout() {
     const app = $("#app"); app.classList.toggle("flip", ST.mode !== "scroll"); app.classList.toggle("spread", ST.mode === "spread"); app.classList.toggle("night", !!ST.night); app.classList.toggle("tilt", !!ST.tilt);
@@ -174,6 +186,7 @@
     $("#zLbl").textContent = Math.round(w / 6) + "%";
     $$("#menuView [data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === ST.mode));
     $$("#menuView [data-fit]").forEach(b => b.classList.toggle("on", b.dataset.fit === ST.fit));
+    { const b = $("#bSpread"), on = ST.mode === "spread"; b.classList.toggle("on", on); b.title = on ? "חזרה לתצוגה הקודמת" : "שני עמודים זה מול זה, עם דפדוף"; }
     $("#bNight span").textContent = ST.night ? "מצב יום" : "מצב לילה"; { const t = $("#bTilt"); if (t) t.classList.toggle("on", !!ST.tilt); }
   }
   /* תור רינדור: העמודים המוצגים קודם, עד שני רינדורים במקביל; שכבת הטקסט (לחיפוש ולסימון) — אחר כך, בזמן פנוי */
@@ -352,9 +365,18 @@
     m.style.top = (r.bottom + 4) + "px"; m.style.left = Math.max(6, Math.min(r.left, innerWidth - m.offsetWidth - 6)) + "px";
   }
   /* 3.11.0 (#110): אודות, הגדרות ויצירת קשר עם המכון — חלון אחד עם לשוניות, מסמל ״אודות״ */
-  function infoTabs(on) { return `<nav class="itabs">${[["about", "אודות"], ["set", "הגדרות"], ["contact", "יצירת קשר עם המכון"]].map(([k, t]) => `<button data-itab="${k}" class="${k === on ? "on" : ""}">${t}</button>`).join("")}</nav>`; }
-  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-itab]"); if (!b) return; e.preventDefault(); const k = b.dataset.itab; if (k === "about") about(); else if (k === "set") settingsDlg(); else contact(); });
-  function dlg(html) { $("#dBody").innerHTML = html; SRIcons($("#dBody")); $("#dlg").classList.remove("hid"); }
+  /* 3.12.0 (#139): עמוד אחד — הגדרות, יצירת קשר ואודות, כל חלק במסגרת משלו */
+  function info(focus) {
+    dlg(`<header class="ihead"><h2>הגדרות, יצירת קשר ואודות</h2><nav class="inav">${[["set", "הגדרות"], ["contact", "יצירת קשר עם המכון"], ["about", "אודות התוסף"]].map(([k, t]) => `<button data-isec="${k}">${t}</button>`).join("")}</nav></header>
+      <section class="icard" id="i-set"><h2>${SRIcon("gear")}הגדרות</h2>${settingsHtml()}</section>
+      <section class="icard" id="i-contact"><h2>${SRIcon("mail")}יצירת קשר עם המכון</h2>${contactHtml()}</section>
+      <section class="icard" id="i-about"><h2>${SRIcon("info")}אודות התוסף</h2>${aboutHtml()}</section>`);
+    $("#dBody").parentElement.classList.add("info");
+    wireSettings(); wireContact(); wireAbout(); const box = $("#dBody").parentElement; box.scrollTop = 0;
+    if (focus && focus !== "set") $("#i-" + focus).scrollIntoView({ block: "start" });
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-isec]"); if (b) $("#i-" + b.dataset.isec).scrollIntoView({ block: "start", behavior: "smooth" }); });
+  function dlg(html) { $("#dBody").parentElement.classList.remove("info"); $("#dBody").innerHTML = html; SRIcons($("#dBody")); $("#dlg").classList.remove("hid"); }
   const closeDlg = () => { $("#dlg").classList.add("hid"); document.body.classList.remove("printing"); $("#printArea").innerHTML = ""; };
   /* 3.4.0 — פתיחה בצופה PDF (com.chadbedera.pdfviewer, plugin.openOther + plugin.open_other): הספר או המהדורה
      הפתוחים נשלחים כ-dataUrl, בעמוד הנוכחי. הצופה מקבל { name, dataUrl, page }. לא מותקן — דף התוסף בחנות. */
@@ -409,8 +431,8 @@
     } catch (e) { out.innerHTML = `לא הצלחתי לבדוק (אין חיבור?). אפשר להוריד ישירות: <a href="${esc(SA_LATEST)}" data-url="${esc(SA_LATEST)}">הגרסה העדכנית</a>`; }
   }
 
-  function contact(prefill) {
-    dlg(infoTabs("contact") + `<img class="dlogo" src="img/makhon.png" alt=""><h2>המחבר ויצירת קשר</h2>
+  function contactHtml() {
+    return `<img class="dlogo" src="img/makhon.png" alt="">
       <p>${esc(B.publisher)} · ${esc(B.author)}<br><span class="small">${esc(B.dedication)}</span></p>
       <p class="small">המכון ישמח לקבל תיקונים, הערות והוספות.</p>
       <p class="small srnotice">⚠️ <b>פניות על התוסף עצמו</b> (תקלות, כפתורים, תצוגה) — <b>רק דרך עמוד התוסף בחנות התוספים של אוצריא</b>, ולא בטופס הזה ולא במייל של המכון: <a href="${esc(STORE_PAGE)}" data-url="${esc(STORE_PAGE)}">לשליחת דיווח בעמוד התוסף ↗</a> (גוללים ל״דיווח״).${window.SR_STANDALONE ? "" : " אפשר גם מתוך אוצריא: ״שליחת דיווח למפתח״."}</p>
@@ -420,10 +442,11 @@
       <div class="seg" id="cType"><label><input type="radio" name="ct" value="תיקון" checked>תיקון</label><label><input type="radio" name="ct" value="הערה">הערה</label><label><input type="radio" name="ct" value="הוספה">הוספה</label><label><input type="radio" name="ct" value="שאלה">שאלה</label><label><input type="radio" name="ct" value="אחר">אחר</label></div>
       <label for="cName">שם (רשות)</label><input type="text" id="cName">
       <label for="cFrom">מייל לחזרה (רשות)</label><input type="email" id="cFrom" dir="ltr">
-      <label for="cMsg">ההודעה</label><textarea id="cMsg">${esc(prefill || "")}</textarea>
+      <label for="cMsg">ההודעה</label><textarea id="cMsg"></textarea>
       <label style="display:flex;gap:.4em;align-items:center"><input type="checkbox" id="cRef" checked> לצרף את מראה המקום: ${esc(ref(cur))}</label>
-      <div class="acts"><button class="btn" id="cCancel">ביטול</button><button class="btn pri" id="cSend">${SRIcon("send")}שליחה</button></div>`);
-    $("#cCancel").onclick = closeDlg;
+      <div class="acts"><button class="btn pri" id="cSend">${SRIcon("send")}שליחה</button></div>`;
+  }
+  function wireContact() {
     $("#cMailto").onclick = () => call("app.openUrl", { url: "mailto:" + B.email + "?subject=" + encodeURIComponent("שיח רינה — פנייה") });
     $("#cSend").onclick = async () => {
       const msg = $("#cMsg").value.trim(); if (!msg) { $("#cMsg").focus(); return toast("נא לכתוב הודעה"); }
@@ -446,7 +469,7 @@
   let CRASHED = false;
   async function onCrash(msg, stack) {
     if (CRASHED || ST.crashRep === false) return; CRASHED = true;
-    const c = await call("ui.showConfirm", { title: "ברכת המזון – אירעה שגיאה", content: "לשלוח למפתחת דיווח קריסה (הודעת השגיאה והגרסה, בלי מידע אישי)? אפשר לכבות הצעה זו בחלון \"אודות\"." });
+    const c = await call("ui.showConfirm", { title: "ברכת המזון – אירעה שגיאה", content: "לשלוח למפתחת דיווח קריסה (הודעת השגיאה והגרסה, בלי מידע אישי)? אפשר לכבות הצעה זו בהגדרות." });
     if (!(c && c.success && c.data && c.data.confirmed) && !(c && c.confirmed)) return;
     call("feedback.report", { reportType: "crash", details: (String(msg) + "\n" + String(stack || "") + "\nגרסה " + VERSION).slice(0, 5000) });
   }
@@ -469,26 +492,35 @@
     else if (a === "page") enter(Math.max(1, Math.min(N, +ST.openPage || 1)));
     else welcome(true);
   }
-  function settingsDlg() {
+  function settingsHtml() {
     const eds = EDS(), pers = ST.personal || [], cur0 = ST.ed || "r4";
     const opt = (v, t, dis) => `<option value="${esc(v)}" ${cur0 === v ? "selected" : ""} ${dis ? "disabled" : ""}>${esc(t)}</option>`;
-    dlg(infoTabs("set") + `<h2>הגדרות</h2>
-      <h3>מהדורה</h3>
+    return `<div class="igrid"><div><h3>מראה</h3>
+      <p><select id="sLook">${[["otz", window.SR_STANDALONE ? "רגיל (בהיר)" : "כמו באוצריא"], ["light", "בהיר תמיד"], ["dark", "כהה תמיד"]].filter(([v]) => !(window.SR_STANDALONE && v === "light")).map(([v, t]) => `<option value="${v}" ${(ST.look || "otz") === v ? "selected" : ""}>${t}</option>`).join("")}</select></p>
+      <p><label><input type="checkbox" id="sNight" ${ST.night ? "checked" : ""}> גם דפי הספר בצבעים הפוכים (מצב לילה)</label></p></div>
+      <div><h3>שמות הקודש בדף</h3><p><select id="aDn">${[...(window.SR_STANDALONE ? [] : [["otzaria","לפי הגדרות אוצריא"]]),["asIs","ככתבם (כמו במקור)"],["hehApostrophe","ה'"],["kufKuf","יקוק"],["doubleYod","יי"],["daletDalet","ידוד"]].map(([v, t]) => `<option value="${v}" ${ST.dn === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></p><p class="small">הספר מוצג כ-PDF מקורי, ולכן השם מוסתר במסכה על הדף (מיקום מקורב). חל גם בהדפסה.</p></div>
+      <div><h3>מהדורה</h3>
       <p><select id="sEd" style="max-width:100%">${eds.map(e => opt(e.id, e.title + (e.file ? "" : " — בקרוב"), !e.file)).join("")}${pers.length ? '<optgroup label="הברכונים שלי">' + pers.map(p => opt(p.id, p.title)).join("") + "</optgroup>" : ""}</select></p>
       <p class="small">תוכן העניינים, "ברכת המזון היום", "שכחתי" והכפתורים המהירים מותאמים למהדורה המובנית. בכל מהדורה אחרת יש חיפוש, סימניות, הערות והסתרת שמות, ולכל מהדורה עמוד וסימניות משלה.</p>
-      <h3>ברכון אישי</h3>
+      </div><div><h3>ברכון אישי</h3>
       <p>אפשר להוסיף כל ברכון בקובץ PDF (למשל של המשפחה או של המוסד). הקובץ נשמר במחשב הזה בלבד ולא נשלח לשום מקום.</p>
       <div class="crow"><button id="sAddP" class="pri">הוספת ברכון (PDF)…</button><input type="file" id="sFile" accept="application/pdf,.pdf" class="hid"></div>
       ${pers.length ? '<div id="sPers">' + pers.map(p => `<div class="crow"><b>${esc(p.title)}</b><span class="sp"></span><small>${(p.size / 1048576).toFixed(1)}MB</small><button data-pdel="${esc(p.id)}">מחיקה</button></div>`).join("") + "</div>" : ""}
-      <h3>בפתיחת התוסף</h3>
+      </div><div><h3>בפתיחת התוסף</h3>
       <p><select id="sOpen">${[["welcome", "מסך הפתיחה"], ["last", "המקום שבו הפסקתי"], ["bentch", "ברכת המזון"], ["page", "תמיד בעמוד מסוים"]].map(([v, t]) => `<option value="${v}" ${ST.openAt === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       <label id="sPgL" class="${ST.openAt === "page" ? "" : "hid"}" style="margin-inline-start:.5em">עמוד: <input id="sPg" style="width:4em" value="${esc(heb(+ST.openPage || 24))}"> <button id="sPgCur" class="lnk">העמוד הנוכחי (${heb(cur)})</button></label></p>
       <p><label><input type="checkbox" id="sAlertCb" ${ST.dayAlert !== false ? "checked" : ""}> התראה בפתיחה כשיש תוספות בברכת המזון (ראש חודש, חנוכה, מועדים ועוד)</label></p>
-      <p><label><input type="checkbox" id="sAuto" ${ST.welcomeAuto !== false ? "checked" : ""}> מסך הפתיחה נכנס לבד לספר אחרי 4 שניות</label></p>`);
+      <p><label><input type="checkbox" id="sAuto" ${ST.welcomeAuto !== false ? "checked" : ""}> מסך הפתיחה נכנס לבד לספר אחרי 4 שניות</label></p>
+      <p data-ot><label ><input type="checkbox" id="aCrash" ${ST.crashRep !== false ? "checked" : ""}> הצעה לשלוח דיווח קריסה באישורי</label></p></div></div>
+      <div id="aBtnsCard" data-ot></div>`;
+  }
+  function wireSettings() {
+    $("#sLook").onchange = e => { ST.look = e.target.value; save(); look(); };
+    $("#sNight").onchange = e => { ST.night = e.target.checked; save(); layout(); };
     const sEd = $("#sEd"); sEd.onchange = async () => { closeDlg(); if (await setEdition(sEd.value)) welcome(false); };
     $("#sAddP").onclick = () => $("#sFile").click();
     $("#sFile").onchange = e => { const f = e.target.files && e.target.files[0]; closeDlg(); addPersonal(f); };
-    $$("[data-pdel]").forEach(b => b.onclick = async () => { await delPersonal(b.dataset.pdel); settingsDlg(); toast("הברכון נמחק"); });
+    $$("[data-pdel]").forEach(b => b.onclick = async () => { await delPersonal(b.dataset.pdel); info("set"); toast("הברכון נמחק"); });
     const sOpen = $("#sOpen"), sPg = $("#sPg");
     $("#sAlertCb").onchange = e => { ST.dayAlert = e.target.checked; save(); };
     $("#sAuto").onchange = e => { ST.welcomeAuto = e.target.checked; save(); };
@@ -497,32 +529,31 @@
     sPg.onchange = () => setPg(parseHeb(sPg.value));
     $("#sPgCur").onclick = () => setPg(cur);
   }
-  function about() {
-    dlg(infoTabs("about") + `<img class="dlogo" src="img/makhon.png" alt=""><h2>${esc(B.title)}</h2>
+  function aboutHtml() {
+    return `<h3>${esc(B.title)}</h3>
       <p>${esc(B.edition)}<br>${esc(B.publisher)} · ${esc(B.author)}</p>
       <h3>${window.SR_STANDALONE ? "על הקובץ" : "התוסף"}</h3>
       <p>גרסה ${VERSION}. הספר מוצג כקובץ ה-PDF המקורי, בלי שום שינוי. החיפוש נעשה על שכבת טקסט נפרדת שהופקה מהקובץ.</p>
       <p class="small">טביעת האצבע (SHA-256) של הקובץ${window.SR_STANDALONE ? "" : " שבתוסף"}: <code id="aSha">${esc(window.SR_PDF_SHA || "")}</code> <span id="aShaOk"></span></p>
-      <p><label style="display:flex;gap:.4em;align-items:center;flex-wrap:wrap">שמות הקודש בדף: <select id="aDn">${[...(window.SR_STANDALONE ? [] : [["otzaria","לפי הגדרות אוצריא"]]),["asIs","ככתבם (כמו במקור)"],["hehApostrophe","ה'"],["kufKuf","יקוק"],["doubleYod","יי"],["daletDalet","ידוד"]].map(([v, t]) => `<option value="${v}" ${ST.dn === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label><small>הספר מוצג כ-PDF מקורי, ולכן השם מוסתר במסכה על הדף (מיקום מקורב). חל גם בהדפסה.</small></p>
-      <div id="aBtnsCard" data-ot></div>
-      <p data-ot><label style="display:flex;gap:.4em;align-items:center"><input type="checkbox" id="aCrash" ${ST.crashRep !== false ? "checked" : ""}> הצעה לשלוח דיווח קריסה באישורי</label></p>
       <details data-ot class="whatsnew"><summary><b>מה חדש — יומן השינויים</b></summary>
-      <ul data-ot><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>3.11.0</b> — אודות, הגדרות ויצירת קשר עם המכון בחלון אחד עם לשוניות, מסמל ״אודות״; יומן השינויים סגור עד שפותחים; חלון רחב יותר.</li><li><b>3.10.0</b> — באודות ובשורת ״כל הזכויות שמורות״: על התוסף — למפתח התוסף; על הברכון — מכון עמודי שש (<a href="https://github.com/Hadabadra/Prayer-pointA/issues/107" data-url="https://github.com/Hadabadra/Prayer-pointA/issues/107">#107</a>).</li><li><b>3.9.0</b> — פניות על התוסף — רק דרך עמוד התוסף בחנות, עם קישור ישיר לדיווח; קישור קבוע להורדת הקובץ העצמאי העדכני ביותר; בקובץ העצמאי — כפתור ״בדיקת עדכונים״ (<a href="https://github.com/Hadabadra/Prayer-pointA/issues/103" data-url="https://github.com/Hadabadra/Prayer-pointA/issues/103">#103</a>).</li><li><b>3.8.0</b> — חיצי דפדוף גלויים בצדי הדף והסבר חד-פעמי (<a href="https://github.com/Hadabadra/Prayer-pointA/issues/99" data-url="https://github.com/Hadabadra/Prayer-pointA/issues/99">#99</a>); באודות: למה ולאן פונים — על הממשק בלבד, לא על נוסח הברכון; "כל הזכויות שמורות" גם בתוסף עצמו (<a href="https://github.com/Hadabadra/Prayer-pointA/issues/98" data-url="https://github.com/Hadabadra/Prayer-pointA/issues/98">#98</a>).</li><li><b>3.7.2</b> — בעמוד הפתיחה: כפתור ״הורדת ברכת המזון כקובץ עצמאי״ (<a href="https://github.com/Hadabadra/Prayer-pointA/issues/89" data-url="https://github.com/Hadabadra/Prayer-pointA/issues/89">#89</a>).</li><li><b>3.7.1</b> — הקובץ העצמאי (לפתיחה בדפדפן) בלי שום חיבור לאוצריא: שליחת הודעה למכון דרך תוכנת הדואר, בלי קישורי חנות, דיווח קריסה ו״לפי הגדרות אוצריא״ (<a href="https://github.com/Hadabadra/Prayer-pointA/issues/88" data-url="https://github.com/Hadabadra/Prayer-pointA/issues/88">#88</a>).</li><li><b>3.7.0</b> — התראה בפתיחה כשיש תוספות בברכת המזון, סימון בסרגל, תצוגת "ספר מוטה", והורדת הקובץ העצמאי (נפתח בכל דפדפן).</li><li><b>3.6.0</b> — עמוד הכניסה מוצג בעמוד מלא ולא נחתך, ונכנס לבד לספר אחרי 4 שניות (אפשר לכבות בהגדרות).</li><li><b>3.5.0</b> — בעמוד הפתיחה: קישורים לתוספים "סידורון" ו"כיוון תפילה" (לא מותקן — דף התוסף בחנות). תוקן הקישור לקוד המקור.</li><li><b>3.4.0</b> — כפתור "פתיחה בצופה PDF" בסרגל: הספר נפתח בתוסף "צופה PDF+OCR" בעמוד הנוכחי (לא מותקן — דף התוסף בחנות).</li><li><b>3.3.1</b> — כל ייצוא והדפסה נושאים "כל הזכויות שמורות" וקישור להורדת התוסף בחנות ובגיטהאב.</li><li><b>3.3.0</b> — מדף "ספרי המכון" בעמוד הפתיחה: כל ספר שהמכון ישלח יופיע שם, ייפתח באותו קורא ויירשם בספריית אוצריא בקטגוריה שלו</li><li><b>3.2.0</b> — הסתרת השמות תוקנה בכל הספר (גם "הודו לה'", "אלקינו" בברכת רחם ובברכת הגפן); בחירת מהדורה; הוספת ברכון אישי ב-PDF; בחירת עמוד שבו התוסף נפתח.</li><li><b>3.1.0</b> — הסתרת "אלקינו" בכל מקום ובלי ריבוע שחור; בחיפוש השם מוצג כפי שנבחר.</li><li><b>3.0.0</b> — <b>בוחרים אילו כפתורים יופיעו באוצריא:</b> כרטיס עם מתג גלולה לכל כפתור (כאן למעלה). אפשר לאשר את ההרשאות ולהשאיר רק חלק מהכפתורים.</li><li><b>2.1.0</b> — הסתרת שמות הקודש בדף (לפי הגדרות אוצריא או לפי בחירה כאן) במסכה, גם בהדפסה; הדפסה בלי דף סיום כפול; הדפסה, מראה מקום ואודות ככפתורים נפרדים בסרגל; סרגל צפוף יותר; "מה חדש" אחרי עדכון והסתרת כפתורים באוצריא. הפיתוח מושהה עד כמאי 2027.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>2.0.0</b> — גרסה יציבה. פועל במלואו ללא אינטרנט. נוסף דיווח קריסה של אוצריא (רק באישורך, פעם אחת בהפעלה, עם מתג כאן). הפיתוח מושהה עד כמאי 2027.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.3</b> — דפדוף שני עמודים (כיוון הפיכה כמו בספר עברי): הפיכת עלה תלת-ממדית כמו ספר אמיתי, עם צל ואנימציה מלאה.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.2</b> — קישור החנות לחיץ; קישור GitHub הוסר; "ברכה במסך מלא" הועבר לסרגל (ליד "שכחתי").</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.1</b> — הדפסה/שמירה כ-PDF מוגבלת ל-${MAXP} עמודים בכל פעם (נוסף: הספר המלא בחנות התוספים); בתחילת כל מסמך מיוצא מופיעים קישור לחנות, סמל המכון ופרטי יצירת קשר; קישור החנות עודכן בדף האודות.</li><li><b>1.3.0</b> — שם התוסף הוחלף ל"ברכת המזון" (שיהיה ברור מה הוא); מותאם לאוצריא 0.9.98.3: כפתור "פתח בברכת המזון" בטאב החיפוש אחרי כל חיפוש, תיבת החיפוש בדיאלוג חד-פעמית (לא נשארת מסומנת), כפתור סינון "ספרי התוסף בלבד / ספרי הספרייה בלבד" באיתור הספרים, וחזרה לאותו עמוד כשאוצריא טוענת מחדש את הלשונית.</li><li><b>1.2.0</b> — כפתור "שכחתי" בסרגל; עיצוב חדש: סרגל שקוף מעט עם קבוצות כפתורים, אייקונים חדשים, אנימציות עדינות ומעברים חלקים.</li><li><b>1.1.0</b> — "ברכת המזון היום" לפי הלוח העברי (שבת, ראש חודש, חגים, חנוכה ופורים) עם קפיצה לתוספות; סעודת ברית ושבע ברכות; "שכחתי…"; ברכה במסך מלא; הערות אישיות לעמוד; טקסט מסומן — חיפוש בספריית אוצריא או העתקה עם מראה מקום; טעינה מהירה בהרבה.</li><li><b>1.0.0</b> — מהדורה ראשונה: עמוד כניסה, תוכן עניינים מקוצר ומורחב, כפתורים מהירים, חיפוש בספר ומתוך מסך החיפוש של אוצריא, הספר באיתור הספרים בספרייה, דפדוף כספר (דף בודד או שני עמודים), מצב לילה, סימניות, זכירת המקום, הדפסה ושמירה כ-PDF, העתקת מראה מקום ושליחת הודעה למכון.</li></ul></details>
+      <ul data-ot><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>3.12.0</b> — המראה הולך לפי אוצריא ולא לפי מצב המחשב, ואפשר לבחור בהיר או כהה בהגדרות; הגדרות, יצירת קשר ואודות בעמוד אחד, כל חלק במסגרת; כפתור מהיר בסרגל לשני עמודים עם דפדוף.</li><li><b>3.11.0</b> — אודות, הגדרות ויצירת קשר עם המכון בחלון אחד עם לשוניות, מסמל ״אודות״; יומן השינויים סגור עד שפותחים; חלון רחב יותר.</li><li><b>3.10.0</b> — באודות ובשורת ״כל הזכויות שמורות״: על התוסף — למפתח התוסף; על הברכון — מכון עמודי שש (<a href="https://github.com/Hadabadra/Prayer-pointA/issues/107" data-url="https://github.com/Hadabadra/Prayer-pointA/issues/107">#107</a>).</li><li><b>3.9.0</b> — פניות על התוסף — רק דרך עמוד התוסף בחנות, עם קישור ישיר לדיווח; קישור קבוע להורדת הקובץ העצמאי העדכני ביותר; בקובץ העצמאי — כפתור ״בדיקת עדכונים״ (<a href="https://github.com/Hadabadra/Prayer-pointA/issues/103" data-url="https://github.com/Hadabadra/Prayer-pointA/issues/103">#103</a>).</li><li><b>3.8.0</b> — חיצי דפדוף גלויים בצדי הדף והסבר חד-פעמי (<a href="https://github.com/Hadabadra/Prayer-pointA/issues/99" data-url="https://github.com/Hadabadra/Prayer-pointA/issues/99">#99</a>); באודות: למה ולאן פונים — על הממשק בלבד, לא על נוסח הברכון; "כל הזכויות שמורות" גם בתוסף עצמו (<a href="https://github.com/Hadabadra/Prayer-pointA/issues/98" data-url="https://github.com/Hadabadra/Prayer-pointA/issues/98">#98</a>).</li><li><b>3.7.2</b> — בעמוד הפתיחה: כפתור ״הורדת ברכת המזון כקובץ עצמאי״ (<a href="https://github.com/Hadabadra/Prayer-pointA/issues/89" data-url="https://github.com/Hadabadra/Prayer-pointA/issues/89">#89</a>).</li><li><b>3.7.1</b> — הקובץ העצמאי (לפתיחה בדפדפן) בלי שום חיבור לאוצריא: שליחת הודעה למכון דרך תוכנת הדואר, בלי קישורי חנות, דיווח קריסה ו״לפי הגדרות אוצריא״ (<a href="https://github.com/Hadabadra/Prayer-pointA/issues/88" data-url="https://github.com/Hadabadra/Prayer-pointA/issues/88">#88</a>).</li><li><b>3.7.0</b> — התראה בפתיחה כשיש תוספות בברכת המזון, סימון בסרגל, תצוגת "ספר מוטה", והורדת הקובץ העצמאי (נפתח בכל דפדפן).</li><li><b>3.6.0</b> — עמוד הכניסה מוצג בעמוד מלא ולא נחתך, ונכנס לבד לספר אחרי 4 שניות (אפשר לכבות בהגדרות).</li><li><b>3.5.0</b> — בעמוד הפתיחה: קישורים לתוספים "סידורון" ו"כיוון תפילה" (לא מותקן — דף התוסף בחנות). תוקן הקישור לקוד המקור.</li><li><b>3.4.0</b> — כפתור "פתיחה בצופה PDF" בסרגל: הספר נפתח בתוסף "צופה PDF+OCR" בעמוד הנוכחי (לא מותקן — דף התוסף בחנות).</li><li><b>3.3.1</b> — כל ייצוא והדפסה נושאים "כל הזכויות שמורות" וקישור להורדת התוסף בחנות ובגיטהאב.</li><li><b>3.3.0</b> — מדף "ספרי המכון" בעמוד הפתיחה: כל ספר שהמכון ישלח יופיע שם, ייפתח באותו קורא ויירשם בספריית אוצריא בקטגוריה שלו</li><li><b>3.2.0</b> — הסתרת השמות תוקנה בכל הספר (גם "הודו לה'", "אלקינו" בברכת רחם ובברכת הגפן); בחירת מהדורה; הוספת ברכון אישי ב-PDF; בחירת עמוד שבו התוסף נפתח.</li><li><b>3.1.0</b> — הסתרת "אלקינו" בכל מקום ובלי ריבוע שחור; בחיפוש השם מוצג כפי שנבחר.</li><li><b>3.0.0</b> — <b>בוחרים אילו כפתורים יופיעו באוצריא:</b> כרטיס עם מתג גלולה לכל כפתור (כאן למעלה). אפשר לאשר את ההרשאות ולהשאיר רק חלק מהכפתורים.</li><li><b>2.1.0</b> — הסתרת שמות הקודש בדף (לפי הגדרות אוצריא או לפי בחירה כאן) במסכה, גם בהדפסה; הדפסה בלי דף סיום כפול; הדפסה, מראה מקום ואודות ככפתורים נפרדים בסרגל; סרגל צפוף יותר; "מה חדש" אחרי עדכון והסתרת כפתורים באוצריא. הפיתוח מושהה עד כמאי 2027.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>2.0.0</b> — גרסה יציבה. פועל במלואו ללא אינטרנט. נוסף דיווח קריסה של אוצריא (רק באישורך, פעם אחת בהפעלה, עם מתג כאן). הפיתוח מושהה עד כמאי 2027.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.3</b> — דפדוף שני עמודים (כיוון הפיכה כמו בספר עברי): הפיכת עלה תלת-ממדית כמו ספר אמיתי, עם צל ואנימציה מלאה.</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.2</b> — קישור החנות לחיץ; קישור GitHub הוסר; "ברכה במסך מלא" הועבר לסרגל (ליד "שכחתי").</li><li style="background:var(--color-primary-subtle);border-radius:.4em;padding:.2em .5em"><b>1.3.1</b> — הדפסה/שמירה כ-PDF מוגבלת ל-${MAXP} עמודים בכל פעם (נוסף: הספר המלא בחנות התוספים); בתחילת כל מסמך מיוצא מופיעים קישור לחנות, סמל המכון ופרטי יצירת קשר; קישור החנות עודכן בדף האודות.</li><li><b>1.3.0</b> — שם התוסף הוחלף ל"ברכת המזון" (שיהיה ברור מה הוא); מותאם לאוצריא 0.9.98.3: כפתור "פתח בברכת המזון" בטאב החיפוש אחרי כל חיפוש, תיבת החיפוש בדיאלוג חד-פעמית (לא נשארת מסומנת), כפתור סינון "ספרי התוסף בלבד / ספרי הספרייה בלבד" באיתור הספרים, וחזרה לאותו עמוד כשאוצריא טוענת מחדש את הלשונית.</li><li><b>1.2.0</b> — כפתור "שכחתי" בסרגל; עיצוב חדש: סרגל שקוף מעט עם קבוצות כפתורים, אייקונים חדשים, אנימציות עדינות ומעברים חלקים.</li><li><b>1.1.0</b> — "ברכת המזון היום" לפי הלוח העברי (שבת, ראש חודש, חגים, חנוכה ופורים) עם קפיצה לתוספות; סעודת ברית ושבע ברכות; "שכחתי…"; ברכה במסך מלא; הערות אישיות לעמוד; טקסט מסומן — חיפוש בספריית אוצריא או העתקה עם מראה מקום; טעינה מהירה בהרבה.</li><li><b>1.0.0</b> — מהדורה ראשונה: עמוד כניסה, תוכן עניינים מקוצר ומורחב, כפתורים מהירים, חיפוש בספר ומתוך מסך החיפוש של אוצריא, הספר באיתור הספרים בספרייה, דפדוף כספר (דף בודד או שני עמודים), מצב לילה, סימניות, זכירת המקום, הדפסה ושמירה כ-PDF, העתקת מראה מקום ושליחת הודעה למכון.</li></ul></details>
       <h3 data-ot>הורדה ועדכונים</h3>
       <p data-ot class="sdl"><b>קובץ עצמאי</b> — נפתח בכל דפדפן, בלי אוצריא: <a href="${esc(SA_LATEST)}" data-url="${esc(SA_LATEST)}">הורדה ישירה של הגרסה העדכנית ביותר</a> <span class="small">(הקישור קבוע ותמיד מוריד את האחרונה)</span></p>
       ${window.SR_STANDALONE ? `<h3>עדכונים</h3><p>גרסת הקובץ: ${VERSION}. <button id="aUpd">בדיקת עדכונים</button> <span id="aUpdOut" class="small"></span></p><p class="small">תמיד אפשר להוריד את העדכנית: <a href="${esc(SA_LATEST)}" data-url="${esc(SA_LATEST)}">הורדה ישירה</a></p>` : ""}
       <!-- 1.3.2: קישור GitHub הוסר -->
       <div class="crow" data-ot><b>חנות התוספים של אוצריא</b><span class="sp"></span><button data-copy="${esc(B.links.store)}">העתקת קישור</button></div>
       <p class="small" dir="ltr" style="text-align:left" data-ot><a href="${esc(B.links.store)}" data-url="${esc(B.links.store)}">${esc(B.links.store)}</a></p>
+      <p data-ot class="small">גרסה חדשה יוצאת מיד <a href="https://github.com/Hadabadra/Prayer-pointA/releases" data-url="https://github.com/Hadabadra/Prayer-pointA/releases">בגיטהאב</a>. כדי לא להכביד, לחנות היא עולה אוטומטית פעמיים בשבוע, ורק אם היה עדכון.</p>
       <h3>פניות ודיווחים</h3>
       <p><b>פניות על התוסף נשלחות רק דרך עמוד התוסף בחנות התוספים של אוצריא:</b> <a href="${esc(STORE_PAGE)}" data-url="${esc(STORE_PAGE)}">לשליחת דיווח ↗</a></p>
       <p>פניות על <b>התוסף והממשק בלבד</b> (כפתורים, תצוגה, דפדוף, תקלות) — דרך <b>דיווח באוצריא</b> (שליחת דיווח למפתח) או בדף התוסף בחנות התוספים.</p>
       <p class="small">על <b>נוסח הברכון</b> עצמו התוסף אינו מקבל פניות — הספר מוצג כפי שיצא מאת המכון, בלי שינוי. שאלות על הנוסח — למכון, בכפתור "שליחת הודעה למכון".</p>
       <p class="small">הקורא מבוסס על PDF.js (Mozilla, רישיון Apache 2.0).</p>
-      <p class="small hbrights">© כל הזכויות שמורות — על התוסף: למפתח התוסף; על הברכון: מכון עמודי שש.</p>`);
+      <p class="small hbrights">© כל הזכויות שמורות — על התוסף: למפתח התוסף; על הברכון: מכון עמודי שש.</p>`;
+  }
+  function wireAbout() {
     try {
       if (window.HBFinal) HBFinal.mount("#aBtnsCard");
-      { const as = $("#aSet"); if (as) as.onclick = () => { closeDlg(); settingsDlg(); }; }
       { const ac = $("#aCrash"); if (ac) ac.onchange = () => { ST.crashRep = ac.checked; save(); }; }
       { const dn = $("#aDn"); if (dn) dn.onchange = async () => { ST.dn = dn.value; save(); if (window.SRDivine) await SRDivine.load(ST.dn); pageEls.forEach(e => { if (e) e.dataset.r = ""; }); render(cur, true); render(cur + 1); render(cur - 1); toast("ההגדרה תחול על כל הדפים"); }; }
       crypto.subtle.digest("SHA-256", bytes()).then(h => { const x = Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, "0")).join(""); const e = $("#aShaOk"); if (e) e.textContent = x === window.SR_PDF_SHA ? "✓ תואם למקור" : "✗ לא תואם"; });
@@ -693,9 +724,8 @@
     $("#wToc").onclick = () => enter(null, "full");
     $("#wBooks").addEventListener("click", e => { const b = e.target.closest("[data-book]"); if (b) openBook(b.dataset.book); });
     $("#wSkip").onchange = e => { ST.skip = e.target.checked; ST.openAt = e.target.checked ? (ST.openAt === "welcome" ? "last" : ST.openAt) : "welcome"; save(); };
-    if ($("#wSettings")) $("#wSettings").onclick = settingsDlg;
-    if ($("#bSettings")) $("#bSettings").onclick = () => { $$(".menu").forEach(x => x.classList.add("hid")); settingsDlg(); };
-    $("#wContact").onclick = () => contact(); $("#wAbout").onclick = about;
+    $("#wInfo").onclick = () => info();
+    $("#bSpread").onclick = () => { ST.mode = ST.mode === "spread" ? (ST.prevMode || "scroll") : (ST.prevMode = ST.mode, "spread"); applyMode(); const p = cur; save(); sizeKey = ""; layout(); go(p, true); };
     $("#wSaDl").onclick = async () => { /* 3.7.2 (#89) */ const r = await call("app.openUrl", { url: SA_URL }); if (!r || r.success === false) { copy(SA_URL); toast("הקישור להורדה הועתק — הדביקו אותו בדפדפן"); } };
     $("#wSiduron").onclick = () => openRelated("siduron"); $("#wKivun").onclick = () => openRelated("kivun");
     $("#bHome").onclick = () => welcome(true);
@@ -728,10 +758,9 @@
     $("#bView").onclick = e => menu("#menuView", e.currentTarget);
     $("#bForgot").onclick = e => menu("#menuForgot", e.currentTarget);
     $("#menuForgot").onclick = e => { const b = e.target.closest("[data-go]"); if (b) { $$(".menu").forEach(x => x.classList.add("hid")); go(+b.dataset.go); } };
-    $("#bContact").onclick = () => contact();
     $("#menuView").onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.mode) { ST.mode = b.dataset.mode; if (ST.mode !== "scroll" && ST.fit === "width") ST.fit = "page"; if (ST.mode === "scroll" && ST.fit === "page") ST.fit = "width"; }
+      if (b.dataset.mode) { ST.mode = b.dataset.mode; applyMode(); }
       else if (b.dataset.fit) ST.fit = b.dataset.fit;
       else if (b.id === "zIn" || b.id === "zOut") { const w = pageSize().w; ST.fit = "zoom"; ST.zoom = Math.max(.4, Math.min(4, (w / 600) * (b.id === "zIn" ? 1.15 : 1 / 1.15))); }
       else if (b.id === "bNight") ST.night = !ST.night;
@@ -742,7 +771,7 @@
     $("#bPrint").onclick = () => { $$(".menu").forEach(x => x.classList.add("hid")); printDlg(); };
     $("#bPdfV").onclick = () => { $$(".menu").forEach(x => x.classList.add("hid")); openInPdfViewer(); };
     $("#bCopyRef").onclick = () => { $$(".menu").forEach(x => x.classList.add("hid")); copy(ref(cur)); };
-    $("#bAbout").onclick = () => { $$(".menu").forEach(x => x.classList.add("hid")); about(); };
+    $("#bAbout").onclick = () => { $$(".menu").forEach(x => x.classList.add("hid")); info(); };
     $("#dX").onclick = closeDlg; $("#dlg").onclick = e => { if (e.target.id === "dlg") closeDlg(); };
     $("#dBody").addEventListener("click", e => { const gj = e.target.closest("[data-go]"); if (gj) { closeDlg(); if ($("#app").classList.contains("hid")) welcome(false); go(+gj.dataset.go, true); return; } const c = e.target.closest("[data-copy]"); if (c) copy(c.dataset.copy); const u = e.target.closest("[data-url]"); if (u) e.preventDefault(); if (u) { if (window.SR_STANDALONE) window.open(u.dataset.url, "_blank", "noopener"); else call("app.openUrl", { url: u.dataset.url }); } const up = e.target.closest("#aUpd"); if (up) checkUpdate(); });
     document.addEventListener("click", e => { if (!e.target.closest(".menu") && !e.target.closest("#bView,#bForgot")) $$(".menu").forEach(x => x.classList.add("hid")); });
@@ -772,6 +801,7 @@
   async function boot() {
     if (booted) return; await load(); if (window.SR_STANDALONE) document.documentElement.classList.add("sa"); wire(); SRIcons();
     if (window.SRDivine) { try { await SRDivine.load(ST.dn); } catch (e) { } }
+    look();
     if (!isMain()) { try { docP = openDoc(await edBytes(ST.ed)); } catch (e) { stash(); ST.ed = "r4"; unstash("r4"); } }
     try { await openPdf(); } catch (e) { $("#pages").innerHTML = '<p class="empty" style="color:var(--color-on-primary)">לא ניתן היה לפתוח את הספר. נסו לסגור ולפתוח את התוסף.</p>'; }
     booted = true;

@@ -1,6 +1,7 @@
 name: פרסום לחנות אוצריא
 
 # מפרסם את "ברכת המזון" (com.chadbedera.siach-rina) לחנות אוצריא.
+# גיטהאב — מיד; חנות — פעמיים בשבוע דרך external-store.yml ב-KLI-MULON, או מיד כש-[חנות] בכותרת הקומיט.
 # רץ בכל דחיפה לענף ברכת-המזון (ב-Hadabadra/Prayer-pointA) שמשנה את src/manifest.json, וגם ידנית מלשונית Actions.
 # גרסה שכבר קיימת בחנות לא מתפרסמת שוב (publish: auto). סודות: OTZARIA_USER / OTZARIA_PASSWORD.
 
@@ -40,7 +41,7 @@ jobs:
           path: dist/plugin
           otzaria-user: ${{ secrets.OTZARIA_USER }}
           otzaria-password: ${{ secrets.OTZARIA_PASSWORD }}
-          publish: 'auto'
+          publish: ${{ github.event_name != 'push' && 'auto' || (contains(github.event.head_commit.message, '[חנות]') && 'auto' || 'false') }}
           force: ${{ github.event.inputs.force || false }}
           reports-consent: 'true'
       - name: Release בגיטהאב
