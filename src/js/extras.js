@@ -3,36 +3,26 @@
 
 var XT = (function () {
   function conf() { return A.peek('a:conf') || {}; }
-  var isWeb = function (u) { return /^https?:\/\//i.test(u); }, isMail = function (u) { return /^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(u); };
-  async function copy(t) {
-    try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
-    var x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} x.remove(); return ok;
-  }
-  // קישור: אתר נפתח בדפדפן; נתיב של קובץ במחשב מועתק, כי תוסף אינו יכול לפתוח קבצים מהמחשב
-  async function openLink(u) {
-    if (isWeb(u)) return A.openUrl(u);
-    A.toast((await copy(u)) ? 'הנתיב הועתק. מדביקים אותו בסרגל הכתובת של סייר הקבצים' : 'הנתיב: ' + u, 'ok');
-  }
-
+  var copy = A.copy, isWeb = function (u) { return /^https?:\/\//i.test(u); }, isMail = function (u) { return /^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(u); };
   // ============================================================ משימות  a:tasks = [{ id, t, link, due, frame, note, done }]
   function due(l) { var t = A.today(); return (l || []).filter(function (x) { return !x.done && x.due && A.num(x.due) - A.num(t) <= 1; }); }
   function when(k) { var n = A.num(k) - A.num(A.today()); return n === 0 ? 'היום' : n === 1 ? 'מחר' : n < 0 ? 'עבר לפני ' + (n === -1 ? 'יום' : -n + ' ימים') : 'בעוד ' + n + ' ימים'; }
   async function editTask(x) {
-    var isNew = !x, fr = await A.get('a:frames', []); x = x || {};
-    var r = await A.dialog(isNew ? 'משימה חדשה' : 'עריכת משימה', '<div class="a-form"><label>המשימה <input type="text" id="tk-t" value="' + A.esc(x.t || '') + '" placeholder="לסכם את הסוגיה"></label><label>קישור לקובץ או לאתר (לא חובה) <input type="text" id="tk-l" class="ltr" value="' + A.esc(x.link || '') + '" placeholder="https://… או C:\\…"></label>' +
-      '<label>עד תאריך (לא חובה) <input type="date" id="tk-d" value="' + A.esc(x.due || '') + '"></label>' + (fr.length ? '<label>מסגרת <select id="tk-f">' + PL.opts([['', '—']].concat(fr.map(function (f) { return [f.id, f.name]; })), x.frame) + '</select></label>' : '') + '<label>הערה <input type="text" id="tk-n" value="' + A.esc(x.note || '') + '"></label></div>', isNew ? [['ביטול', ''], ['הוספה', 'ok']] : [['מחיקה', 'del'], ['ביטול', ''], ['שמירה', 'ok']]);
+    var isNew = !x, fr = await A.get('a:frames', []); x = x || {}; var file = x.file, nm = function () { return file ? file.name : 'לא נבחר קובץ'; };
+    var r = await A.dialog(isNew ? 'משימה חדשה' : 'עריכת משימה', '<div class="a-form"><label>המשימה <input type="text" id="tk-t" value="' + A.esc(x.t || '') + '" placeholder="לסכם את הסוגיה"></label><div class="f-row"><span class="f-l">קישור לקובץ (לא חובה)</span><button type="button" class="a-btn is-s" id="tk-p">' + IC('folder') + 'בחירת קובץ מהמחשב</button> <span id="tk-fn" class="muted">' + A.esc(nm()) + '</span> <button type="button" class="a-link" id="tk-x"' + (file ? '' : ' hidden') + '>הסרה</button></div><label>או נתיב של קובץ או תיקייה <input type="text" id="tk-l" class="ltr" value="' + A.esc(x.link || '') + '" placeholder="C:\\..."></label>' +
+      '<label>עד תאריך (לא חובה) <input type="date" id="tk-d" value="' + A.esc(x.due || '') + '"></label>' + (fr.length ? '<label>מסגרת <select id="tk-f">' + PL.opts([['', '—']].concat(fr.map(function (f) { return [f.id, f.name]; })), x.frame) + '</select></label>' : '') + '<label>הערה <input type="text" id="tk-n" value="' + A.esc(x.note || '') + '"></label></div>', isNew ? [['ביטול', ''], ['הוספה', 'ok']] : [['מחיקה', 'del'], ['ביטול', ''], ['שמירה', 'ok']], function (box) { var show = function () { box.querySelector('#tk-fn').textContent = nm(); box.querySelector('#tk-x').hidden = !file; }; box.querySelector('#tk-p').onclick = async function () { var g = await FL.pick('הקובץ של המשימה'); if (g) { file = g; show(); } }; box.querySelector('#tk-x').onclick = function () { file = undefined; show(); }; });
     var l = await A.get('a:tasks', []); if (r.v === 'del') { await A.set('a:tasks', l.filter(function (q) { return q.id !== x.id; })); return A.refresh(); }
     if (r.v !== 'ok') return; var v = function (i) { return PL.val(r.box, i) || undefined; }; if (!v('#tk-t')) return A.toast('צריך לכתוב מה המשימה', 'error');
-    var o = { id: x.id || A.uid('t'), t: v('#tk-t'), link: (v('#tk-l') || '').replace(/^"|"$/g, '') || undefined, due: v('#tk-d'), frame: v('#tk-f'), note: v('#tk-n'), done: x.done }, i = l.findIndex(function (q) { return q.id === o.id; });
+    var o = { id: x.id || A.uid('t'), t: v('#tk-t'), file: file, link: (v('#tk-l') || '').replace(/^"|"$/g, '') || undefined, due: v('#tk-d'), frame: v('#tk-f'), note: v('#tk-n'), done: x.done }, i = l.findIndex(function (q) { return q.id === o.id; });
     if (i >= 0) l[i] = o; else l.push(o); await A.set('a:tasks', l); A.refresh();
   }
   async function renderTasks(el) {
     var l = await A.get('a:tasks', []), fr = await A.get('a:frames', []), open = l.filter(function (x) { return !x.done; }).sort(function (a, b) { return (a.due || '9') < (b.due || '9') ? -1 : 1; }), done = l.filter(function (x) { return x.done; }).sort(function (a, b) { return a.done < b.done ? 1 : -1; });
     var row = function (x) { var f = fr.filter(function (q) { return q.id === x.frame; })[0]; return '<div class="tk-r' + (x.done ? ' is-done' : '') + '" id="tk-' + x.id + '"><input type="checkbox" data-tk="' + x.id + '"' + (x.done ? ' checked' : '') + ' title="בוצע"><span class="tk-t"><b>' + A.esc(x.t) + '</b>' + (x.note ? ' <span class="muted">' + A.esc(x.note) + '</span>' : '') + (f ? ' <small class="sd-chip">' + A.esc(f.name) + '</small>' : '') + '</span>' +
-      (x.due ? '<small class="' + (!x.done && x.due < A.today() ? 'tk-late' : 'muted') + '">' + A.esc(A.heb(x.due)) + (x.done ? '' : ' · ' + when(x.due)) + '</small>' : '') + (x.link ? '<button type="button" class="a-btn is-s" data-tl="' + x.id + '" title="' + A.esc(x.link) + '">' + (isWeb(x.link) ? '🔗 פתיחה' : '📄 העתקת הנתיב') + '</button>' : '') + '<button type="button" class="a-link" data-te="' + x.id + '">עריכה</button></div>'; };
-    el.innerHTML = '<div class="a-head"><h2>משימות</h2><div class="a-tools"><button type="button" class="a-btn is-pri" data-te="" id="tk-add">＋ משימה</button></div></div><section class="a-card">' + (open.length ? open.map(row).join('') : '<p class="muted">אין משימות פתוחות.</p>') + '</section>' + (done.length ? '<details class="a-card"><summary>בוצעו (' + done.length + ')</summary>' + done.slice(0, 100).map(row).join('') + '</details>' : '');
+      (x.due ? '<small class="' + (!x.done && x.due < A.today() ? 'tk-late' : 'muted') + '">' + A.esc(A.heb(x.due)) + (x.done ? '' : ' · ' + when(x.due)) + '</small>' : '') + (x.file ? '<button type="button" class="a-btn is-s" data-tf="' + x.id + '" title="' + A.esc(x.file.name) + '">' + IC('file') + 'פתיחת הקובץ</button>' : '') + (x.link ? '<button type="button" class="a-btn is-s" data-tl="' + x.id + '" title="' + A.esc(x.link) + '">' + (isWeb(x.link) ? 'פתיחה' : 'העתקת הנתיב') + '</button>' : '') + '<button type="button" class="a-link" data-te="' + x.id + '">עריכה</button></div>'; };
+    el.innerHTML = '<div class="a-head"><h2>משימות</h2><div class="a-tools"><button type="button" class="a-btn is-pri" data-te="" id="tk-add">משימה חדשה</button></div></div><section class="a-card">' + (open.length ? open.map(row).join('') : '<p class="muted">אין משימות פתוחות.</p>') + '</section>' + (done.length ? '<details class="a-card"><summary>בוצעו (' + done.length + ')</summary>' + done.slice(0, 100).map(row).join('') + '</details>' : '');
     var by = function (id) { return l.filter(function (x) { return x.id === id; })[0]; };
-    el.onclick = function (e) { var b = e.target.closest('[data-te],[data-tl]'); if (!b) return; if (b.dataset.tl) return openLink(by(b.dataset.tl).link); editTask(by(b.dataset.te)); };
+    el.onclick = function (e) { var b = e.target.closest('[data-te],[data-tl],[data-tf]'); if (!b) return; if (b.dataset.tf) { var tf = by(b.dataset.tf).file; return FL.openFile(tf.token, tf.name); } if (b.dataset.tl) return FL.openLink(by(b.dataset.tl).link); editTask(by(b.dataset.te)); };
     el.onchange = async function (e) { var x = by(e.target.dataset.tk); if (!x) return; if (e.target.checked) x.done = A.today(); else delete x.done; await A.set('a:tasks', l); A.refresh(); };
   }
 
@@ -47,16 +37,22 @@ var XT = (function () {
     return L.concat('', A.foot()).join('\n');
   }
   async function send(keys, f) {
-    await PL.loadAll(keys); await A.get('a:me', {}); var to = f ? (isMail(f.report || '') ? f.report : '') : conf().mail || '';
-    var r = await A.dialog('שליחת הסיכום' + (f ? ' — ' + f.name : ''), '<div class="a-form"><label>למי (כתובת מייל) <input type="text" id="ml-to" class="ltr" value="' + A.esc(to) + '"></label><label>התוכן — אפשר לשנות לפני השליחה <textarea id="ml-b" rows="12">' + A.esc(text(keys, f)) + '</textarea></label><p class="muted">נפתחת הודעה מוכנה, ושולחים אותה משם. שום דבר לא נשלח מעצמו.</p></div>', [['ביטול', ''], ['העתקה', 'copy'], ['תוכנת המייל', 'mail'], ['Gmail', 'gmail']]);
-    if (!r.v) return; var b = r.box.querySelector('#ml-b').value; to = PL.val(r.box, '#ml-to'); var sj = b.split('\n')[0], q = encodeURIComponent;
-    if (!f && to && to !== conf().mail) { var c = await A.get('a:conf', {}); c.mail = to; await A.set('a:conf', c); }
-    if (r.v === 'copy') return A.toast((await copy(b)) ? 'הסיכום הועתק' : 'ההעתקה לא הצליחה', 'ok');
-    A.openUrl(r.v === 'gmail' ? 'https://mail.google.com/mail/?view=cm&fs=1&to=' + q(to) + '&su=' + q(sj) + '&body=' + q(b) : 'mailto:' + q(to).replace(/%40/g, '@') + '?subject=' + q(sj) + '&body=' + q(b.replace(/\n/g, '\r\n')));
+    await PL.loadAll(keys); await A.get('a:me', {}); var b = text(keys, f);
+    return compose({ to: f ? f.mail || '' : conf().mail || '', title: 'שליחת הסיכום' + (f ? ': ' + f.name : ''), subject: b.split('\n')[0], body: b, save: async function (to) { if (f) { var l = await A.get('a:frames', []), g = l.filter(function (x) { return x.id === f.id; })[0]; if (g && g.mail !== to) { g.mail = to; await A.set('a:frames', l); } } else if (to !== conf().mail) { var c = await A.get('a:conf', {}); c.mail = to; await A.set('a:conf', c); } } });
+  }
+  // o = { to, title, subject, body, note, save }. הודעה מוכנה נפתחת בתוכנת המייל או ב-Gmail; שום דבר לא נשלח מעצמו
+  async function compose(o) {
+    var r = await A.dialog(o.title, '<div class="a-form"><label>למי <input type="text" id="ml-to" class="ltr" value="' + A.esc(o.to) + '" placeholder="office@…"></label><label>נושא <input type="text" id="ml-s" value="' + A.esc(o.subject) + '"></label><label>תוכן <textarea id="ml-b" rows="11">' + A.esc(o.body) + '</textarea></label><p class="muted">' + (o.note ? A.esc(o.note) + ' ' : '') + 'נפתחת הודעה מוכנה, ושולחים אותה משם.' + (o.save ? ' הכתובת נשמרת לפעם הבאה.' : '') + '</p></div>', [['ביטול', ''], ['העתקה', 'copy'], ['Gmail', 'gmail'], ['תוכנת המייל', 'mail']]);
+    if (!r.v) return; var to = PL.val(r.box, '#ml-to'), sj = PL.val(r.box, '#ml-s'), b = r.box.querySelector('#ml-b').value, q = encodeURIComponent; if (o.save && isMail(to)) await o.save(to);
+    if (r.v === 'copy') return A.toast((await copy(b)) ? 'התוכן הועתק' : 'ההעתקה לא הצליחה', 'ok');
+    if (r.v === 'gmail') return A.openUrl('https://mail.google.com/mail/?view=cm&fs=1&to=' + q(to) + '&su=' + q(sj) + '&body=' + q(b));
+    // אוצריא חוסמת mailto ב-openUrl; הדרך שלה היא feedback.sendEmail
+    if (FL.can()) { var x = await A.raw('feedback.sendEmail', { to: to, subject: sj, body: b }); if (!x.ok) A.toast('תוכנת המייל לא נפתחה. אפשר לנסות את Gmail', 'error'); return; }
+    location.href = 'mailto:' + q(to).replace(/%40/g, '@') + '?subject=' + q(sj) + '&body=' + q(b.replace(/\n/g, '\r\n'));
   }
   // דיווח למסגרת: מייל — הודעה מוכנה; אתר או טופס — הסיכום מועתק והדף נפתח
   async function report(f, keys) {
-    if (!f.report) return; if (isMail(f.report)) return send(keys, f);
+    if (!f.report) return; if (isMail(f.report)) return send(keys, Object.assign({}, f, { mail: f.mail || f.report }));
     await PL.loadAll(keys); await A.get('a:me', {}); var ok = await copy(text(keys, f)); A.toast(ok ? 'הסיכום הועתק — אפשר להדביק אותו בדף שנפתח' : 'הדף נפתח', 'ok'); A.openUrl(isWeb(f.report) ? f.report : 'https://' + f.report);
   }
 
@@ -75,5 +71,5 @@ var XT = (function () {
   }
   function init() { A.page({ id: 'tasks', title: 'משימות', exp: ['tasks'], render: renderTasks }); }
   init();
-  return { due: due, when: when, send: send, report: report, streak: streak, compare: compare, text: text };
+  return { due: due, when: when, send: send, report: report, streak: streak, compare: compare, text: text, compose: compose };
 })();

@@ -1,0 +1,35 @@
+/* אברך — מופע הרקע: עולה כשאוצריא נפתחת (app.startup), כשעוברים מסך, או בלחיצה על כפתור הטיימר בסרגל הקורא.
+   בפתיחת אוצריא בזמן סדר נרשמת כניסה, ומופיעה הודעה שלחיצה עליה פותחת את ״אברך״ לאישור או לשינוי השעה. */
+'use strict';
+
+(function () {
+  function msg(text, payload) { return A.raw('notifications.showInApp', { message: 'אברך: ' + text, type: 'info', tapOpenPlugin: true, tapPayload: payload }); }
+  async function load() { A.fresh(); await A.get('a:conf', null); return A.peek('a:conf'); }
+
+  async function startup() {
+    var c = await load(); if (!c || !(c.sedarim || []).length) return;
+    var r = await SD.autoIn(true); if (r) return msg('נרשמה כניסה ל' + r.name + ' ב־' + r.t + '. התחלת קודם? לחיצה כאן לשינוי', { ask: 1 });
+    await remind();
+  }
+  // סדר שהתחיל ועוד לא נרשמה בו כניסה — שואלים פעם אחת לכל סדר
+  async function remind() {
+    var c = await load(); if (!c || c.remind === false) return; var k = A.today(); await SD.load([k]);
+    var s = SD.running(k); if (!s) return; var mark = k + '|' + s.id; if ((await A.get('a:asked', '')) === mark) return;
+    await A.set('a:asked', mark); return msg(s.name + ' התחיל ב־' + s.from + '. לחיצה כאן לרישום הכניסה', { ask: 1 });
+  }
+  async function timer(act) {
+    await load(); var x = await TM.op(act), t = { start: 'הטיימר פועל', pause: 'הטיימר הושהה', resume: 'הטיימר ממשיך' }[act] || (x.saved ? 'נשמרו ' + A.dur(x.saved) + ' לימוד' : 'פחות מדקה — לא נשמר');
+    return A.raw('notifications.showInApp', { message: 'אברך: ' + t, type: 'info' });
+  }
+  async function enter() {
+    await load(); var k = A.today(); await SD.load([k]); var s = SD.running(k); if (!s) return A.raw('notifications.showInApp', { message: 'אברך: אין עכשיו סדר שלא נרשמה בו כניסה', type: 'info' });
+    var t = A.hhmm(A.nowMin()); await SD.enter(k, s.id, t); return msg('נרשמה כניסה ל' + s.name + ' ב־' + t, { ask: 1 });
+  }
+
+  Otzaria.on('plugin.boot', function (p) { if (p && p.app && p.app.runMode && p.app.runMode !== 'background') return; startup().catch(function () {}); });
+  Otzaria.on('navigation.changed', function () { remind().catch(function () {}); });
+  Otzaria.on('reader.toolbar_item_clicked', function (d) {
+    var id = String((d && (d.id || d.itemId)) || ''), m = id.match(/^av-(start|pause|resume|stop)$/);
+    if (m) timer(m[1]); else if (id === 'av-in') enter(); else if (id === 'av-open' || id === 'av-timer') A.raw('plugin.openSelf', { param: { view: 'home' } });
+  });
+})();
