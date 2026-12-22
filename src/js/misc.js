@@ -137,7 +137,7 @@ var AW = (function () {
     var part = function (t, d) { return '<div class="ab-part"><b>' + t + '</b><p>' + d + '</p></div>'; };
     el.innerHTML = '<div class="a-head" id="ab-top"><h2>אודות ״אברך״</h2><span class="muted">גרסה ' + A.VERSION + '</span></div><div class="a-card">' +
       part('בואו חשבון', 'כל שעות היום במשבצות: הלימוד מתמלא מעצמו מהסדרים ומהטיימר, ושאר היום מסמנים. ״בואו ונחשב חשבונו של עולם״ — לראות לאן הולך הזמן.') +
-      part('מקבלי עול תורה', 'הטבלה החודשית של חבורת ט׳ או י׳ שעות, נבנית מהרישומים ולפי הכללים של כל חודש: כתיבה ישירה בטבלה, ייבוא והורדה של אקסל, הכללים, דיווח ומייל. בשיתוף החבורה; הדף החודשי שלה הוא הקובע.') +
+      part('מקבלי עול תורה', 'הטבלה החודשית של חבורת ט׳ או י׳ שעות, נבנית מהרישומים ולפי הכללים של כל חודש: כתיבה ישירה בטבלה, ייבוא והורדה של אקסל, הכללים, דיווח ומייל. הדף החודשי שלה הוא הקובע.') +
       part('שמירת סדרים', 'רישום כניסה ויציאה לכל סדר, חיסורים וסיבתם, תענ״ד ומוסר, ובחירת טווח ימים למילוי שעות בבת אחת. בראש הטבלה — שורת סיכום של החודש. המטרה: לדעת בדיוק כמה למדתי ולשמור על הסדרים.') +
       part('היום ויעדים', 'כפתורי ״נכנסתי / יצאתי״, יעד לימוד יומי ויעדים אישיים שמסמנים ✓ כל יום — כדי שהקביעות היומית לא תישכח.') +
       part('טיימר', 'מדידת לימוד מחוץ לסדרים — התחלה, השהיה, שמירה. נספר ביעד היומי.') +
@@ -152,7 +152,7 @@ var AW = (function () {
       part('חיפוש', 'בסרגל העליון או Ctrl+K: מחפשים הגדרה או פעולה, והחיפוש קופץ בדיוק למקום ומסמן אותו.') + '</div>' +
       '<div class="a-card" id="ab-idea"><h3>הרעיון והזכויות</h3><p>הרעיון של שמירת הסדרים הוא של יוצר התוסף ' + plugLink('com.otzaria.seder-tracker', '״שמירת סדרים״') + ', תוסף יפה, נוח ומדויק. מי שצריך שמירת סדרים בלבד, בלי כל התוספות שכאן, מוזמן להשתמש בתוסף שלו, וזו גם ההמלצה שלנו.</p>' +
       '<p>״אברך״ נבנה תחילה לשימוש אישי, למי שנזקק לעוד כמה כלים סביב הסדרים. הוא נכתב מחדש, והזכויות בו שמורות גם ליוצר ״שמירת סדרים״, כבעל הרעיון. תודתנו והערכתנו נתונות לו.</p></div><div class="a-card">' +
-      '<p class="aw-ol"><img src="icon/ol.png" alt=""><b>בשיתוף חבורת מקבלי עול תורה</b></p><p>מאת: חד בדרא (Hadabadra). הקוד נכתב בעזרת Claude (בינה מלאכותית). © כל הזכויות שמורות.</p>' +
+      '<p class="aw-ol"><img src="icon/ol.png" alt=""><b>לחברי חבורת מקבלי עול תורה</b></p><p>מאת: חד בדרא (Hadabadra). הקוד נכתב בעזרת Claude (בינה מלאכותית). © כל הזכויות שמורות.</p>' +
       '<p>הורדה: <a href="#" data-url="' + A.STORE + '">דף התוסף בחנות של אוצריא</a> · <a href="#" data-url="' + REL_BASE + 'kollel.otzplugin">הגרסה האחרונה מ־GitHub</a> · <a href="#" data-url="' + REL_BASE + 'kollel-standalone.html">קובץ עצמאי (גם בלי אוצריא)</a> · <a href="#" data-url="' + REPO + '/tree/%D7%9B%D7%95%D7%9C%D7%9C">קוד המקור</a> · <button type="button" class="a-link" data-fb="1">דיווח והצעות דרך אוצריא</button> · <a href="#" data-url="' + REPO + '/issues?q=label%3Akollel">הפניות ב־GitHub</a> · <a href="#" data-url="' + REPO + '/blob/%D7%9B%D7%95%D7%9C%D7%9C/docs/CHANGELOG.md">יומן השינויים ב־GitHub</a></p>' +
       '<p class="muted">כל גרסה יוצאת מיד ב־GitHub. לחנות של אוצריא עולה עדכון פעמיים בשבוע, אם יש חדש; שינוי גדול או תיקון דחוף עולה מיד.</p>' +
       '<p class="muted">תוסף ניסיוני — <button type="button" class="a-link" data-fb="1">שליחת תגובה: מה חסר ומה מיותר</button></p></div>' + logHtml();
@@ -333,7 +333,7 @@ var AW = (function () {
     return new Promise(function (res) {
       if (!MK.show('splash')) return res();
       var x = document.createElement('div'), t; x.id = 'a-splash'; x.setAttribute('role', 'dialog'); x.setAttribute('aria-label', 'אברך');
-      x.innerHTML = '<div class="sp-in"><img src="icon/ol.png" alt="חבורת מקבלי עול תורה"><h1>אברך</h1><p class="sp-t">טבלת השעות, בואו חשבון ותכנון לימוד</p><p class="sp-by">מאת: חד בדרא<br><b>בשיתוף חבורת מקבלי עול תורה</b></p><button type="button" class="a-btn is-pri">כניסה</button><p class="muted">גרסה ' + A.VERSION + '</p></div>';
+      x.innerHTML = '<div class="sp-in"><img src="icon/ol.png" alt="חבורת מקבלי עול תורה"><h1>אברך</h1><p class="sp-t">טבלת השעות, בואו חשבון ותכנון לימוד</p><p class="sp-by">מאת: חד בדרא<br><b>לחברי חבורת מקבלי עול תורה</b></p><button type="button" class="a-btn is-pri">כניסה</button><p class="muted">גרסה ' + A.VERSION + '</p></div>';
       var end = function () { clearTimeout(t); document.removeEventListener('keydown', end, true); if (x.parentNode) x.remove(); res(); };
       x.addEventListener('click', end); document.addEventListener('keydown', end, true); document.body.appendChild(x); t = setTimeout(end, 3000); x.end = end;
     });

@@ -1,4 +1,4 @@
-/* אברך — עמוד ״מקבלי עול תורה״: טבלת החודש לפי כללי החבורה, הורדת האקסל, הכללים, דיווח ומייל. בשיתוף החבורה; הדף החודשי שלה הוא הקובע. */
+/* אברך — עמוד ״מקבלי עול תורה״: טבלת החודש לפי כללי החבורה, הורדת האקסל, הכללים, דיווח ומייל. הדף החודשי שלה הוא הקובע. */
 'use strict';
 
 var OL = (function () {
@@ -30,7 +30,7 @@ var OL = (function () {
     if (A.hidden('ol')) return ''; var n = await nums(), o = cfg(), bar = function (l, v, of) { return '<div class="ol-b"><span>' + l + '</span>' + (of ? '<span class="sd-goal-bar"><i style="width:' + Math.min(100, Math.round(100 * v / of)) + '%"></i></span>' : '<span></span>') + '<b>' + A.dur(v) + (of ? ' <small>מתוך ' + A.dur(of) + '</small>' : '') + '</b></div>'; };
     return '<section class="a-card ol-home" id="hm-ol"><div class="ol-hh"><b>מקבלי עול תורה</b><span class="a-seg"><button type="button" data-olq="9" class="' + (o.on && o.q === 9 ? 'is-on' : '') + '">ט׳ שעות</button><button type="button" data-olq="10" class="' + (o.on && o.q === 10 ? 'is-on' : '') + '">י׳ שעות</button></span></div>' +
       (o.on ? bar('היום', n.day, n.total ? 0 : n.dq) + (n.total ? bar('התקופה', n.month, n.total) : bar('השבוע', n.week, n.need) + bar('החודש', n.month, 0)) : '<p class="muted">לומדים בחבורה? בוחרים מסלול, והשעות של היום ושל השבוע יופיעו כאן מול המכסה.</p>') +
-      '<p class="ol-hb"><button type="button" class="a-btn is-s is-pri" data-hg="ol">טבלת החודש והאקסל</button> <button type="button" class="a-btn is-s" data-hg="ol" data-hf="#ol-rep">דיווח</button>' + (o.on ? '' : ' <button type="button" class="a-link" data-olq="0">איני בחבורה, להסתיר</button>') + '<span class="muted ol-un">בשיתוף חבורת מקבלי עול תורה</span></p></section>';
+      '<p class="ol-hb"><button type="button" class="a-btn is-s is-pri" data-hg="ol">טבלת החודש והאקסל</button> <button type="button" class="a-btn is-s" data-hg="ol" data-hf="#ol-rep">דיווח</button>' + (o.on ? '' : ' <button type="button" class="a-link" data-olq="0">איני בחבורה, להסתיר</button>') + '<span class="muted ol-un">לחברי חבורת מקבלי עול תורה</span></p></section>';
   }
   async function homeClick(e) {
     var b = e.target.closest('[data-olq]'); if (!b) return false; var q = +b.dataset.olq;
