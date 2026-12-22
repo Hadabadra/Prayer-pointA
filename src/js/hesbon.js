@@ -8,7 +8,7 @@ var HS = (function () {
     { id: 'shiur', name: 'שיעור / חברותא', color: '#2F7470', study: true }, { id: 'meal', name: 'אכילה', color: '#9A7434' },
     { id: 'family', name: 'משפחה ובית', color: '#8E5670' }, { id: 'work', name: 'פרנסה וסידורים', color: '#6E5A3C' },
     { id: 'road', name: 'נסיעות', color: '#6B7448' }, { id: 'screen', name: 'טלפון / מחשב', color: '#A0483F', waste: true },
-    { id: 'talk', name: 'שיחות', color: '#A56A4F', waste: true }, { id: 'rest', name: 'מנוחה', color: '#4F8285' },
+    { id: 'talk', name: 'שיחות', color: '#A56A4F', waste: true }, { id: 'smear', name: 'זמן שנמרח', color: '#E5141B', waste: true }, { id: 'rest', name: 'מנוחה', color: '#4F8285' },
     { id: 'sleep', name: 'שינה', color: '#5D6A7E' }, { id: 'other', name: 'אחר', color: '#7A7A7A' }
   ];
   var QUOTE = 'על כן יאמרו המושלים בואו חשבון (במדבר כא, כז) — בואו ונחשב חשבונו של עולם (בבא בתרא עח ע״ב).';
@@ -22,10 +22,10 @@ var HS = (function () {
 
   // אוטומטי: רגעי לימוד מהסדרים (כניסה–יציאה, קטעים גמישים) ומהטיימר
   function studyAt(k) {
-    var iv = [];
+    var iv = []; if (!MK.show('hsAuto')) return iv;
     SD.on(k).forEach(function (s0) { var s = SD.eff(k, s0), r = SD.rec(k, s.id); if (r.abs) return;
       if (r.in) iv.push([A.toMin(r.in), A.toMin(r.out || (k === A.today() ? A.hhmm(A.nowMin()) : s.to))]);
-      (r.list || []).forEach(function (x) { iv.push([A.toMin(x.s), A.toMin(x.e)]); }); });
+      (r.list || []).concat(r.more || []).forEach(function (x) { iv.push([A.toMin(x.s), A.toMin(x.e)]); }); });
     (((A.peek('a:tl:' + A.ym(k)) || {})[k]) || []).forEach(function (x) { if (x.s && x.e) iv.push([A.toMin(x.s), A.toMin(x.e)]); });
     return iv.filter(function (x) { return x[0] != null && x[1] != null; }).map(function (x) { return x[1] < x[0] ? [x[0], x[1] + 1440] : x; });
   }
@@ -37,18 +37,35 @@ var HS = (function () {
   }
   function totals(k) { var iv = studyAt(k), sl = cfg().slot, t = {}; slots().forEach(function (m) { var c = catAt(k, m, iv); if (c) t[c.id] = (t[c.id] || 0) + sl; }); return t; }
 
-  function bar(t) {
+  function bar(t, days) {
     // ״לא סומן״ — כל המשבצות שבטווח השעות פחות מה שסומן
     var used = 0, L = cats().filter(function (c) { return t[c.id]; }); L.forEach(function (c) { used += t[c.id]; });
-    var free = MK.show('hsNone') ? slots().length * cfg().slot - used : 0, all = used + Math.max(0, free);
+    var free = MK.show('hsNone') ? slots().length * cfg().slot * (days || 1) - used : 0, all = used + Math.max(0, free);
     if (!all) return '<div class="hs-bar is-empty">עוד לא סומן כלום ביום הזה</div>';
     if (free > 0) { t = Object.assign({ '-': free }, t); L = L.concat([{ id: '-', name: 'לא סומן' }]); }
     return '<div class="hs-bar" id="hs-bar">' + L.map(function (c) {
       return '<span' + (c.color ? '' : ' class="is-none"') + ' style="flex:' + t[c.id] + (c.color ? ';background:' + c.color : '') + '" title="' + A.esc(c.name + ' ' + A.dur(t[c.id])) + '">' + (t[c.id] / all > 0.12 ? A.esc(c.name) + ' ' + A.dur(t[c.id]) : '') + '</span>'; }).join('') + '</div><div class="hs-leg">' + L.map(function (c) { return '<span><i' + (c.color ? ' style="background:' + c.color + '"' : ' class="is-none"') + '></i>' + A.esc(c.name) + ' <b>' + A.dur(t[c.id]) + '</b></span>'; }).join('') + '</div>';
   }
 
+  // סתירות והצעות: לימוד בזמן שסומן אחרת, לימוד בסדר שלא נרשמה בו כניסה, וזמן שהלך
+  function tips(k) {
+    var o = [], iv = studyAt(k), own = marks(k), sl = cfg().slot, t = totals(k), seen = {};
+    Object.keys(own).map(Number).sort(function (a, b) { return a - b; }).forEach(function (m) { var c = cat(own[m]); if (!c || c.study || seen[c.id]) return; if (iv.some(function (x) { return Math.min(x[1], m + sl) - Math.max(x[0], m) >= sl / 2; })) { seen[c.id] = 1; o.push('ב־' + A.hhmm(m) + ' סומן ״' + c.name + '״, אבל לפי הסדרים או הטיימר זה זמן לימוד.'); } });
+    if (k <= A.today()) SD.on(k).forEach(function (s0) { var s = SD.eff(k, s0), r = SD.rec(k, s.id), a = A.toMin(s.from), b = A.toMin(s.to); if (s.kind === 'flex' || r.in || r.abs || a == null || b == null) return; if (Object.keys(own).some(function (m) { var c = cat(own[m]); return c && c.study && +m >= a && +m < b; })) o.push('סומן לימוד בשעות ' + s.name + ', אבל לא נרשמה בו כניסה.'); });
+    cats().forEach(function (c) { if (c.waste && t[c.id] >= 60) o.push('״' + c.name + '״ לקח ' + A.dur(t[c.id]) + ' שעות.'); });
+    return o;
+  }
+  // פס דק של כל היום, שעה אחרי שעה — לייצוא
+  function strip(k) { var iv = studyAt(k), L = slots(); return '<div class="hs-strip">' + L.map(function (m) { var c = catAt(k, m, iv), cc = c && cat(c.id); return '<i title="' + A.hhmm(m) + (cc ? ' · ' + A.esc(cc.name) : '') + '"' + (cc ? ' style="background:' + cc.color + '"' : '') + '></i>'; }).join('') + '</div>'; }
+  // הגרף הצבעוני לייצוא: סיכום הטווח, ופס לכל יום
+  function chart(keys) {
+    var sum = {}, act = keys.filter(function (k) { var t = totals(k), any = false; Object.keys(t).forEach(function (c) { sum[c] = (sum[c] || 0) + t[c]; any = true; }); return any; }); if (!act.length) return '';
+    var L = slots(), hr = L.filter(function (m) { return m % 180 === 0; });
+    return bar(sum, act.length) + (act.length > 1 || keys.length === 1 ? '<table class="hs-strips"><tr><td></td><td><div class="hs-hrs">' + hr.map(function (m) { return '<span style="inset-inline-start:' + 100 * (m - L[0]) / (L[L.length - 1] + cfg().slot - L[0]) + '%">' + A.hhmm(m) + '</span>'; }).join('') + '</div></td></tr>' + act.map(function (k) { return '<tr><td>' + A.DOWS[A.wd(k)] + ' ' + A.esc(A.heb(k)) + '</td><td>' + strip(k) + '</td></tr>'; }).join('') + '</table>' : '');
+  }
+
   async function render(el, opts) {
-    if (opts && opts.day) day = opts.day; day = day || A.today();
+    if (opts && opts.day) { day = opts.day; delete opts.day; } day = day || A.today();
     var wk = A.range(A.add(day, -6), day);
     await SD.load(wk); for (var i = 0, ms = A.yms(wk); i < ms.length; i++) { await A.get('a:sl:' + ms[i], {}); await A.get('a:tl:' + ms[i], {}); }
     var t = totals(day), study = 0, waste = 0; cats().forEach(function (c) { if (c.study) study += t[c.id] || 0; if (c.waste) waste += t[c.id] || 0; });
@@ -57,9 +74,10 @@ var HS = (function () {
       '<button type="button" class="a-btn" data-hd="0">היום</button><input type="date" id="hs-date" value="' + day + '" title="מעבר ליום"></div></div>';
     // שורת הסיכום — מעל הטבלה
     h += '<div class="a-card hs-sum" id="hs-sum">' + bar(t) + '<div class="hs-nums"><span><b>' + A.dur(study) + '</b> לימוד</span>' + (waste ? '<span class="is-warn"><b>' + A.dur(waste) + '</b> בזבוז</span>' : '') +
-      '<span><b>' + A.dur(SD.dayMin(day)) + '</b> בסדרים ובטיימר</span></div><label class="hs-note">📝 מה היה היום <input type="text" id="hs-note" value="' + A.esc(note) + '" placeholder="הערה חופשית ליום"></label></div>';
+      '<span><b>' + A.dur(SD.dayMin(day)) + '</b> בסדרים ובטיימר</span></div><label class="hs-note">מה היה היום <input type="text" id="hs-note" value="' + A.esc(note) + '" placeholder="הערה חופשית ליום"></label></div>';
     h += '<div class="hs-brushes" id="hs-brushes">' + cats().map(function (c) { return '<button type="button" class="hs-brush' + (c.id === brush ? ' is-on' : '') + '" data-brush="' + c.id + '" style="--c:' + c.color + '">' + A.esc(c.name) + '</button>'; }).join('') +
-      '<button type="button" class="hs-brush' + (brush === '' ? ' is-on' : '') + '" data-brush="">מחיקה</button></div><p class="muted">בוחרים קטגוריה ומסמנים בגרירה. משבצות מקווקוות — מולאו מעצמן מהסדרים ומהטיימר (סימון ידני גובר).</p>';
+      '<button type="button" class="hs-brush' + (brush === '' ? ' is-on' : '') + '" data-brush="">מחיקה</button><button type="button" class="a-link" data-newcat="1" id="hs-newcat">הוספת קטגוריה</button></div><p class="muted">בוחרים קטגוריה ומסמנים בגרירה. משבצות מקווקוות — מולאו מעצמן מהסדרים ומהטיימר (סימון ידני גובר).</p>';
+    var tp = MK.show('hsTips') ? tips(day) : []; if (tp.length) h += '<div class="a-card hs-tips" id="hs-tips"><b>שימו לב</b><ul>' + tp.map(function (x) { return '<li>' + A.esc(x) + '</li>'; }).join('') + '</ul></div>';
     var iv = studyAt(day), rows = {}, sl = cfg().slot;
     slots().forEach(function (m) { var hr = Math.floor((m % 1440) / 60); (rows[Math.floor(m / 60)] = rows[Math.floor(m / 60)] || { hr: hr, ms: [] }).ms.push(m); });
     h += '<div class="hs-grid" id="hs-grid">';
@@ -71,8 +89,14 @@ var HS = (function () {
   }
 
   function week(wk) {
-    var max = 1, data = wk.map(function (k) { var t = totals(k), s = 0; cats().forEach(function (c) { if (c.study) s += t[c.id] || 0; }); max = Math.max(max, s); return [k, s]; });
-    return '<div class="a-card hs-week"><b>לימוד בשבוע האחרון</b><div class="hs-wbars">' + data.map(function (x) { return '<button type="button" class="hs-wb" data-go-day="' + x[0] + '" title="' + A.esc(A.heb(x[0]) + ' · ' + A.dur(x[1])) + '"><i style="height:' + Math.round(100 * x[1] / max) + '%"></i><small>' + A.DOWS[A.wd(x[0])] + '</small></button>'; }).join('') + '</div></div>';
+    if (!MK.show('hsWeek')) return ''; var full = slots().length * cfg().slot, tot = {};
+    var cols = wk.map(function (k) { var t = totals(k); Object.keys(t).forEach(function (c) { tot[c] = (tot[c] || 0) + t[c]; });
+      return '<button type="button" class="hs-wb" data-go-day="' + k + '" title="' + A.esc(A.dayTitle(k)) + '"><span class="hs-ws">' + cats().filter(function (c) { return t[c.id]; }).map(function (c) { return '<i style="height:' + (100 * t[c.id] / full) + '%;background:' + c.color + '" title="' + A.esc(c.name + ' ' + A.dur(t[c.id])) + '"></i>'; }).join('') + '</span><small>' + A.DOWS[A.wd(k)] + '</small></button>'; }).join('');
+    return '<div class="a-card hs-week" id="hs-week"><h3>השבוע לפי קטגוריות</h3><div class="hs-wbars">' + cols + '</div><div class="hs-leg">' + cats().filter(function (c) { return tot[c.id]; }).map(function (c) { return '<span><i style="background:' + c.color + '"></i>' + A.esc(c.name) + ' <b>' + A.dur(tot[c.id]) + '</b></span>'; }).join('') + '</div></div>';
+  }
+  async function newCat() {
+    var r = await A.dialog('קטגוריה חדשה', '<div class="a-form"><label>שם <input type="text" id="nc-n" maxlength="24"></label><label>צבע <input type="color" id="nc-c" value="#3a6ea5"></label><label class="sd-inl"><input type="checkbox" class="sw" id="nc-s"> נחשבת לימוד</label><label class="sd-inl"><input type="checkbox" class="sw" id="nc-w"> נחשבת בזבוז</label></div>', [['ביטול', ''], ['הוספה', 'ok']]), n = r.box.querySelector('#nc-n').value.trim(); if (r.v !== 'ok') return; if (!n) return A.toast('צריך לכתוב שם', 'error');
+    var c = await A.get('a:conf', {}); c.cats = cats().concat([{ id: A.uid('c'), name: n, color: r.box.querySelector('#nc-c').value, study: r.box.querySelector('#nc-s').checked || undefined, waste: r.box.querySelector('#nc-w').checked || undefined }]); await A.set('a:conf', c); brush = c.cats[c.cats.length - 1].id; A.refresh();
   }
 
   async function paint(el) {
@@ -83,7 +107,7 @@ var HS = (function () {
   }
   function wire(el) {
     el.onclick = async function (e) {
-      var b = e.target.closest('[data-hd],[data-brush],[data-go-day]'); if (!b) return;
+      var b = e.target.closest('[data-hd],[data-brush],[data-go-day],[data-newcat]'); if (!b) return; if (b.dataset.newcat) return newCat();
       if (b.dataset.brush != null) { brush = b.dataset.brush; el.querySelectorAll('.hs-brush').forEach(function (x) { x.classList.toggle('is-on', x === b); }); return; }
       if (b.dataset.goDay) { day = b.dataset.goDay; return A.refresh(); }
       var n = +b.dataset.hd; day = n ? A.add(day, n) : A.today(); A.refresh();
@@ -96,6 +120,6 @@ var HS = (function () {
     if (!wire.up) { wire.up = 1; document.addEventListener('pointerup', async function () { if (!painting) return; painting = false; var key = 'a:sl:' + A.ym(day); await A.set(key, A.peek(key)); A.refresh(); }); }
   }
 
-  A.page({ id: 'hesbon', title: 'בואו חשבון', set: ['hesbon', 'cats'], exp: ['hesbon'], render: render });
-  return { cats: cats, DEF_CATS: DEF_CATS, totals: totals };
+  A.page({ id: 'hesbon', title: 'בואו חשבון', set: ['hesbon', 'cats', 'show'], exp: ['hesbon'], render: render });
+  return { cats: cats, DEF_CATS: DEF_CATS, totals: totals, chart: chart };
 })();

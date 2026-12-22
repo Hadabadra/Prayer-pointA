@@ -1,0 +1,36 @@
+/* אברך — עמוד כוללים: הכוללים שהמשתמש שומר, המאגר שנבנה מפניות המשתמשים (js/kolel-data.js), ומקומות שמחפשים בהם כולל.
+   המאגר של ״מקום שליבו חפץ״ אינו מתפרסם לציבור לפי בקשת המפעילים, ולכן אינו מועתק לכאן — רק הדרך אליהם. */
+'use strict';
+
+var KO = (function () {
+  var F = [['name', 'שם הכולל'], ['city', 'עיר'], ['area', 'שכונה וכתובת'], ['learn', 'מה לומדים'], ['hours', 'סדרים ושעות'], ['days', 'ימים'], ['pay', 'מלגה'], ['head', 'ראש הכולל'], ['phone', 'טלפון של הכולל'], ['mail', 'מייל של הכולל'], ['note', 'הערות']];
+  var LIBO = 'https://www.matara.pro/nedarimplus/Forms/1256.html', IDX = 'https://index.parashat.co.il/places/category/colels/', q = '';
+  function shared() { return window.AVRECH_KOLELIM || []; }
+  function card(k, mine) {
+    return '<article class="a-card ko-c" id="ko-' + A.esc(k.id || '') + '"><div class="fr-h"><b>' + A.esc(k.name) + '</b><span class="muted">' + A.esc([k.city, k.area].filter(Boolean).join(', ')) + '</span>' + (mine ? '<button type="button" class="a-btn is-s" data-ko="edit" data-id="' + k.id + '">עריכה</button>' : '') + '</div><div class="fr-grid">' +
+      F.slice(3).filter(function (x) { return k[x[0]]; }).map(function (x) { return '<span><small>' + x[1] + '</small>' + A.esc(k[x[0]]) + '</span>'; }).join('') + '</div><p class="ko-b"><button type="button" class="a-link" data-ko="frame" data-id="' + A.esc(k.id || '') + '">להוסיף למסגרות שלי</button>' + (mine ? ' <button type="button" class="a-link" data-ko="send" data-id="' + k.id + '">שליחה למאגר של כולם</button>' : '') + '</p></article>';
+  }
+  async function edit(k) {
+    var isNew = !k; k = k || {}; var r = await A.dialog(isNew ? 'הוספת כולל' : 'עריכת הכולל', '<div class="a-form">' + F.map(function (x) { return '<label>' + x[1] + ' <input type="text" data-k="' + x[0] + '" value="' + A.esc(k[x[0]] || '') + '"></label>'; }).join('') + '</div>', isNew ? [['ביטול', ''], ['שמירה אצלי', 'ok'], ['שמירה ושליחה למאגר', 'send']] : [['מחיקה', 'del'], ['ביטול', ''], ['שמירה', 'ok']]);
+    var l = await A.get('a:kol', []); if (r.v === 'del') { await A.set('a:kol', l.filter(function (x) { return x.id !== k.id; })); return A.refresh(); } if (!r.v) return;
+    var o = { id: k.id || A.uid('k') }; r.box.querySelectorAll('[data-k]').forEach(function (x) { if (x.value.trim()) o[x.dataset.k] = x.value.trim(); }); if (!o.name) return A.toast('צריך לכתוב את שם הכולל', 'error');
+    var i = l.findIndex(function (x) { return x.id === o.id; }); if (i >= 0) l[i] = o; else l.push(o); await A.set('a:kol', l); A.refresh(); if (r.v === 'send') send(o);
+  }
+  async function send(k) {
+    var t = 'כולל למאגר:\n' + F.filter(function (x) { return k[x[0]]; }).map(function (x) { return x[1] + ': ' + k[x[0]]; }).join('\n');
+    if (!(await A.confirm('שליחה למאגר', 'הפרטים יפורסמו לכולם. שולחים רק פרטים שהכולל עצמו מפרסם, בלי טלפון פרטי של אדם. לשלוח?'))) return; AW.sendFb(t, 'כולל: ' + k.name);
+  }
+  async function render(el) {
+    var mine = await A.get('a:kol', []), hit = function (k) { return !q || F.some(function (x) { return String(k[x[0]] || '').indexOf(q) >= 0; }); }, sh = shared().filter(hit), my = mine.filter(hit);
+    el.innerHTML = '<div class="a-head"><h2>כוללים</h2><div class="a-tools"><input type="search" id="ko-q" placeholder="שם, עיר או מה לומדים" value="' + A.esc(q) + '"><button type="button" class="a-btn is-pri" data-ko="new" id="ko-add">הוספת כולל</button></div></div>' +
+      '<section class="a-card" id="ko-find"><h3>מחפשים כולל?</h3><p><b>מקום שליבו חפץ</b> מתאימים לאברך כולל לפי האזור ומה שהוא רוצה ללמוד. ממלאים טופס בנדרים פלוס ונציג חוזר אליכם. גם ראש כולל מוסיף שם את הכולל שלו.</p><p class="ko-l"><button type="button" class="a-btn is-s" data-url="' + LIBO + '">הטופס בנדרים פלוס</button> <span>טלפון <span class="ltr">077-2519000</span>, שלוחה 66</span></p><p class="muted">רשימת הכוללים שלהם אינה מתפרסמת, ולכן אינה מופיעה כאן. רשימה פתוחה עם טלפונים: <button type="button" class="a-link" data-url="' + IDX + '">מדריך הכוללים של ״פרשת״</button>.</p></section>' +
+      '<h3 class="ko-h">הכוללים ששמרתי</h3>' + (my.map(function (k) { return card(k, 1); }).join('') || '<p class="muted">' + (q && mine.length ? 'אין התאמה.' : 'עוד לא נשמר כולל.') + '</p>') + '<h3 class="ko-h" id="ko-all">מאגר המשתמשים</h3>' + (sh.map(function (k) { return card(k); }).join('') || '<p class="muted">' + (q && shared().length ? 'אין התאמה.' : 'המאגר ריק בינתיים. כולל שתשלחו ייבדק ויופיע לכולם בגרסה הבאה.') + '</p>');
+    var get = function (id) { return mine.concat(shared()).filter(function (x) { return x.id === id; })[0]; };
+    el.onclick = async function (e) { var u = e.target.closest('[data-url]'); if (u) return A.openUrl(u.dataset.url); var b = e.target.closest('[data-ko]'); if (!b) return; var a = b.dataset.ko, k = get(b.dataset.id);
+      if (a === 'new') return edit(); if (a === 'edit') return edit(k); if (a === 'send') return send(k);
+      if (a === 'frame') { var l = await A.get('a:frames', []); l.push({ id: A.uid('f'), name: k.name, kind: 'כולל', head: k.head || '', place: [k.city, k.area].filter(Boolean).join(', '), phone: k.phone || '', mail: k.mail || '', learn: k.learn || '', pay: {} }); await A.set('a:frames', l); A.toast('נוסף למסגרות', 'ok'); return A.go('frames'); } };
+    el.oninput = function (e) { if (e.target.id !== 'ko-q') return; q = e.target.value.trim(); clearTimeout(render.t); render.t = setTimeout(async function () { await A.refresh(); var i = A.$('ko-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); };
+  }
+  A.page({ id: 'kolel', title: 'כוללים', render: render });
+  return { edit: edit };
+})();

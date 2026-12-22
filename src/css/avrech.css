@@ -1,17 +1,26 @@
-/* אברך 0.1.0 — עיצוב מרובע ומכובד בסגנון אוצריא: משתני הצבע של אוצריא בלבד, פינות קטנות, מעט צבע.
-   הצבעים המפורשים רק ב-:root — ברירת מחדל עד שאוצריא מעבירה את ערכת הנושא. */
+/* אברך — מבנה העמודים. המראה עצמו (פקדים, כרטיסים, תפריט, בוררים) ב-skin.css.
+   הצבעים המפורשים רק ב-:root: ברירת מחדל עד שאוצריא מעבירה את ערכת הנושא (js/theme.js). */
 :root {
+  color-scheme: light;
   --color-primary: #6B4F2A; --color-on-primary: #FFFFFF; --color-primary-container: #F1E6D2; --color-on-primary-container: #3B2A12;
-  --color-secondary-container: #ECE4D6; --color-on-secondary-container: #3A3226;
-  --color-surface: #FFFDF9; --color-surface-container-low: #FAF6EF; --color-surface-container: #F4EFE6; --color-surface-container-high: #ECE6DB;
-  --color-on-surface: #2B2620; --color-on-surface-variant: #6B6358; --color-outline: #A89F92; --color-outline-variant: #DDD5C8;
-  --color-error: #A3392F; --color-tertiary: #3E6B4F; --color-warn: #9A6A16;
-  --a-r: var(--radius-sm, 3px);
-  --font-ui: system-ui, 'Segoe UI', Arial, sans-serif; --font-main: 'Frank Ruhl Libre', 'David', 'Times New Roman', serif;
+  --color-secondary: #6E5E45; --color-on-secondary: #FFFFFF; --color-secondary-container: #ECE2D0; --color-on-secondary-container: #33291A;
+  --color-tertiary: #3E6B4F; --color-on-tertiary: #FFFFFF; --color-tertiary-container: #DCE9DD; --color-on-tertiary-container: #17331F;
+  --color-surface: #FFFDF9; --color-on-surface: #2B2620; --color-on-surface-variant: #665D51;
+  --color-surface-container-lowest: #FFFFFF; --color-surface-container-low: #FAF6EF; --color-surface-container: #F5F0E7; --color-surface-container-high: #EEE8DC; --color-surface-container-highest: #E6DFD1;
+  --color-outline: #9A9082; --color-outline-variant: #DDD5C8; --color-error: #A3392F; --color-on-error: #FFFFFF; --color-error-container: #F7DEDA; --color-on-error-container: #46110B;
+  --color-shadow: #000000; --color-scrim: #000000;
+  --surface-panel: var(--color-surface-container-low); --surface-card: var(--color-surface); --surface-top-bar: var(--color-surface-container-high); --surface-region-border: transparent;
+  --surface-warning: #8A5D0F; --surface-warning-container: #F6E7C8; --surface-on-warning-container: #3D2900;
+  --color-warn: var(--surface-warning); --c-full: color-mix(in srgb, #2F7D4F 78%, var(--color-on-surface));
+  --radius: 8px; --a-r: var(--radius); --top-bar-height: 56px; --field-height: 48px; --ctl: 2.5rem;
+  --font-ui: system-ui, 'Segoe UI', 'Noto Sans Hebrew', Arial, sans-serif; --font-main: 'FrankRuhlCLM', 'Frank Ruhl Libre', 'David', serif;
+  --text-title: 18px; --text-body: 15px; --text-sm: 14px; --text-meta: 12px;
+  --shadow-float: 0 .4em 1.6em color-mix(in srgb, var(--color-shadow) 22%, transparent); --shade: color-mix(in srgb, var(--color-scrim) 38%, transparent);
+  --hover: color-mix(in srgb, var(--color-on-surface) 7%, transparent); --press: color-mix(in srgb, var(--color-on-surface) 12%, transparent); --ring: 2px solid var(--color-primary);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { font-family: var(--font-ui); background: var(--color-surface); color: var(--color-on-surface); font-size: 15px; }
+body { font-family: var(--font-ui); background: var(--color-surface); color: var(--color-on-surface);  }
 .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
 .muted { color: var(--color-on-surface-variant); font-size: .9em; }
 .print-only { display: none; }
@@ -229,5 +238,5 @@ body[data-nav=top] .a-nav button { width: auto; border: 0; border-radius: var(--
 #set-pages input[type="text"] { width: 14em; flex: none; } #set-pages { columns: 2 18em; } #set-state input.mk-s { width: 3em; flex: none; } #set-state input:not(.mk-s) { width: 8em; } .mk-r input[data-m="name"], .mk-r input.mk-s { flex: none; display: inline-block; }
 .mk-r label { flex-wrap: nowrap; }
 .hs-bar .is-none, .hs-leg .is-none { background: var(--color-surface-container-high, var(--color-outline-variant)); } .hs-bar .is-none { color: var(--color-on-surface); }
-.hs-leg { display: flex; flex-wrap: wrap; gap: .2em 1em; margin: .4em 0; font-size: .85em; } .hs-leg i { display: inline-block; width: .8em; height: .8em; border-radius: 2px; margin-inline-end: .35em; vertical-align: -.05em; border: 1px solid var(--color-outline-variant); }
+.hs-leg { display: flex; flex-wrap: wrap; gap: .2em 1em; margin: .4em 0; font-size: .85em; } .hs-leg i { display: inline-block; width: .8em; height: .8em; border-radius: .15em; margin-inline-end: .35em; vertical-align: -.05em; border: 1px solid var(--color-outline-variant); }
 .tk-r { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .7em; padding: .45em 0; border-bottom: 1px solid var(--color-outline-variant); } .tk-t { flex: 1 1 14em; } .tk-r.is-done b { text-decoration: line-through; font-weight: normal; } .tk-late { color: var(--color-error); } #gr-cmp { margin-bottom: 1em; }

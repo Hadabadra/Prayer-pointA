@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "com.otzaria.kollel-tracker",
   "name": "אברך",
-  "version": "0.3.0",
-  "description": "שמירת סדרים, בואו חשבון, טיימר ויעדים, מבחנים ואירועים, לימוד יומי, מסגרות ומלגות, גרפים ויצוא לאקסל. מאת חד בדרא.",
+  "version": "0.4.0",
+  "description": "שמירת סדרים, בואו חשבון, טיימר, תכנון לימוד, מבחנים ותזכורות, מסגרות ומלגות, גרפים ויצוא לאקסל. מאת חד בדרא.",
   "author": "Hadabadra",
   "entrypoint": "index.html",
   "icon": "icon/icon.png",
@@ -11,15 +11,21 @@
   "sdkVersion": "1.x",
   "stability": "stable",
   "permissions": [
-    "app.info.read",
-    "plugin.storage.read",
-    "plugin.storage.write",
-    "ui.feedback",
-    "events.subscribe:theme.changed",
+    "events.subscribe:navigation.changed",
     "app.open_url",
+    "app.run_on_startup",
+    "app.startup_contributions",
+    "navigation.write",
     "plugin.open_other",
     "published_data.write",
-    "feedback.send_email"
+    "feedback.send_email",
+    "notifications.system",
+    "reader.toolbar",
+    "reader.open",
+    "library.books.read",
+    "library.content.read",
+    "fs.user_files.read",
+    "fs.user_files.write"
   ],
   "network": {
     "enabled": false,
@@ -31,6 +37,76 @@
       "order": 200,
       "defaultPinned": true,
       "iconName": "person_24_regular"
+    },
+    "background": {
+      "entrypoint": "background.html"
+    },
+    "startup": {
+      "activationEvents": [
+        "app.startup",
+        {
+          "topic": "navigation.changed",
+          "when": {
+            "storage": {
+              "key": "a:noremind",
+              "notEquals": true
+            }
+          }
+        }
+      ],
+      "toolbarItems": [
+        {
+          "id": "av-timer",
+          "title": "אברך — טיימר לימוד",
+          "icon": "timer_24_regular",
+          "contexts": [
+            "reader-text",
+            "reader-pdf"
+          ],
+          "type": "split",
+          "children": [
+            {
+              "id": "av-start",
+              "title": "התחלת טיימר",
+              "icon": "play_24_regular"
+            },
+            {
+              "id": "av-pause",
+              "title": "השהיה",
+              "icon": "pause_24_regular"
+            },
+            {
+              "id": "av-resume",
+              "title": "המשך",
+              "icon": "play_circle_24_regular"
+            },
+            {
+              "id": "av-stop",
+              "title": "עצירה ושמירה",
+              "icon": "stop_24_regular"
+            },
+            {
+              "id": "av-in",
+              "title": "נכנסתי לסדר עכשיו",
+              "icon": "door_arrow_right_24_regular"
+            },
+            {
+              "id": "av-open",
+              "title": "פתיחת ״אברך״",
+              "icon": "open_24_regular"
+            }
+          ],
+          "when": {
+            "not": {
+              "storage": {
+                "key": "a:nobar",
+                "equals": true
+              }
+            }
+          }
+        }
+      ]
     }
-  }
+  },
+  "homepage": "https://github.com/Hadabadra/Prayer-pointA/tree/%D7%9B%D7%95%D7%9C%D7%9C"
 }

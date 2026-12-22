@@ -8,12 +8,13 @@
      a:frames          מסגרות (כולל, חבורה, סדר ג׳…)
      a:me              פרטים אישיים (רק במחשב הזה)
      a:run             טיימר פעיל   a:tl:YYYY-MM  מדידות טיימר
-     a:events          אירועים, מבחנים ותזכורות   a:tasks  משימות   a:plan  תקופות לימוד   a:money  הכנסות והוצאות */
+     a:events          אירועים, מבחנים ותזכורות   a:tasks  משימות   a:plan  תכנון לימוד   a:money  הכנסות והוצאות
+     a:kol             כוללים שהמשתמש שמר   a:ask  כניסה שנרשמה לבד ומחכה לאישור   b:YYYY-MM-DD  גיבויים   b:undo  לפני שחזור או איפוס */
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.3.0';
-  var cache = {};
+  var VERSION = '0.4.0';
+  var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
   // ------------------------------------------------------------ אוצריא
@@ -24,6 +25,12 @@ var A = (function () {
   }
   function on(ev, f) { try { if (has() && Otzaria.on) Otzaria.on(ev, f); } catch (e) {} }
 
+  // כמו call, אבל עם סיבת הכישלון: { ok, data, error }
+  async function raw(m, p) {
+    if (!has()) return { ok: false, error: 'standalone' };
+    try { var r = await Otzaria.call(m, p || {}); if (r && r.success === false) return { ok: false, error: String((r.error && (r.error.message || r.error.code)) || r.error || '') }; return { ok: true, data: r && r.data !== undefined ? r.data : r }; } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+  }
+
   // ------------------------------------------------------------ אחסון
   async function get(k, dflt) {
     if (k in cache) return cache[k];
@@ -32,7 +39,10 @@ var A = (function () {
     cache[k] = v; return v;
   }
   function peek(k) { return cache[k]; }
-  async function set(k, v) { cache[k] = v; await call('storage.set', { key: k, value: v }); return v; }
+  async function set(k, v) { cache[k] = v; await call('storage.set', { key: k, value: v }); hooks.forEach(function (f) { f(k); }); return v; }
+  function onSet(f) { hooks.push(f); }
+  // מופע הרקע כותב לאותו אחסון — בחזרה ללשונית קוראים הכול מחדש
+  function fresh() { cache = {}; }
   async function del(k) { delete cache[k]; await call('storage.remove', { key: k }); }
   async function keys() { return (await call('storage.list', {})) || []; }
 
@@ -96,13 +106,13 @@ var A = (function () {
   function uid(p) { return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
   function toast(msg, kind) {
     if (has()) { call(kind === 'error' ? 'ui.showError' : kind === 'ok' ? 'ui.showSuccess' : 'ui.showMessage', { message: msg }); return; }
-    var t = document.createElement('div'); t.className = 'a-toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500);
+    document.querySelectorAll('.a-toast').forEach(function (x) { x.remove(); }); var t = document.createElement('div'); t.className = 'a-toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500);
   }
   // חלונית: כפתורים [[טקסט, ערך], ...]. מחזירה Promise עם הערך והחלונית.
   function dialog(title, body, buttons, onOpen, side) {
     return new Promise(function (res) {
       var bg = document.createElement('div'); bg.className = 'a-dlg-bg' + (side ? ' is-side' : '');
-      bg.innerHTML = '<div class="a-dlg" role="dialog" aria-modal="true"><div class="a-dlg-h"><b>' + esc(title) + '</b><button type="button" class="a-x" data-v="" aria-label="סגירה">✕</button></div>' +
+      bg.innerHTML = '<div class="a-dlg" role="dialog" aria-modal="true"><div class="a-dlg-h"><b>' + esc(title) + '</b><button type="button" class="a-x" data-v="" aria-label="סגירה">' + (window.IC ? IC('x') : '✕') + '</button></div>' +
         '<div class="a-dlg-b">' + body + '</div><div class="a-dlg-f">' + (buttons || [['סגירה', '']]).map(function (b, i) { return '<button type="button" class="a-btn' + (i === (buttons || []).length - 1 && buttons.length > 1 ? ' is-pri' : '') + '" data-v="' + esc(b[1]) + '">' + esc(b[0]) + '</button>'; }).join('') + '</div></div>';
       document.body.appendChild(bg);
       var box = bg.querySelector('.a-dlg');
@@ -111,6 +121,10 @@ var A = (function () {
       if (onOpen) onOpen(box);
       var f = box.querySelector('input,select,textarea,button.is-pri'); if (f) f.focus();
     });
+  }
+  async function copy(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+    var x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} x.remove(); return ok;
   }
   async function confirmBox(title, text) { var r = await dialog(title, '<p>' + esc(text) + '</p>', [['ביטול', ''], ['אישור', 'ok']]); return r.v === 'ok'; }
   function download(name, text, type) {
@@ -122,7 +136,7 @@ var A = (function () {
 
   // ------------------------------------------------------------ עמודים
   // page: { id, title, render(el, opts), set?: [קבוצות הגדרות לחלונית ⚙], exp?: [חלקים מסומנים ביצוא], hidden? }
-  var ORDER = ['home', 'sedarim', 'hesbon', 'goals', 'daily', 'tasks', 'events', 'frames', 'money', 'graphs', 'related', 'settings', 'about'];
+  var ORDER = ['home', 'sedarim', 'hesbon', 'goals', 'daily', 'plan', 'tasks', 'events', 'ol', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
   function page(p) { pages[p.id] = p; if (!p.hidden && order.indexOf(p.id) < 0) { order.push(p.id); order.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); }); } }
   // כל ציור — אל אלמנט חדש שמחליף את הקודם: בלי מאזינים שנשארים מעמוד אחר ובלי קפיצה לראש העמוד ברענון
   async function go(id, opts, keep) {
@@ -141,9 +155,9 @@ var A = (function () {
   function pageTools(el, p) {
     var h = el.querySelector('.a-head'); if (!h || (!p.exp && !p.set)) return;
     var t = h.querySelector('.a-tools'); if (!t) { t = document.createElement('div'); t.className = 'a-tools'; h.appendChild(t); }
-    function add(txt, title, f) { var b = document.createElement('button'); b.type = 'button'; b.className = 'a-btn'; b.textContent = txt; b.title = title; b.onclick = function (e) { e.stopPropagation(); f(); }; t.appendChild(b); return b; }
-    if (p.exp) add('⬇ יצוא', 'הדפסה, אקסל או קובץ', function () { window.EX && EX.open(p.exp); }).classList.add('pt-exp');
-    if (p.set) add('⚙', 'ההגדרות של העמוד הזה', function () { window.AW && AW.drawer(p); }).classList.add('pt-set');
+    function add(txt, title, f) { var b = document.createElement('button'); b.type = 'button'; b.className = 'a-btn'; b.innerHTML = txt; b.title = title; b.onclick = function (e) { e.stopPropagation(); f(); }; t.appendChild(b); return b; }
+    if (p.exp) add(IC('exp') + 'יצוא', 'הדפסה, אקסל או קובץ', function () { window.EX && EX.open(p.exp); }).classList.add('pt-exp');
+    if (p.set) add(IC('gear'), 'ההגדרות של העמוד הזה', function () { window.AW && AW.drawer(p); }).classList.add('pt-set');
   }
   // כל עמוד חוץ מההגדרות אפשר להסתיר מהתפריט או לשנות את שמו (a:conf.pg)
   function pgConf(id) { return ((cache['a:conf'] || {}).pg || {})[id] || {}; }
@@ -160,7 +174,14 @@ var A = (function () {
     return true;
   }
 
+  // קישורי ההורדה והקרדיט — בכל קובץ שיוצא מהתוסף, כקישורים לחיצים
+  var REL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/', REPO = 'https://github.com/Hadabadra/Prayer-pointA', IDEA = 'https://otzaria.org/plugins/6a99d30f45c872077744587e';
+  var CREDIT = 'הופק בתוסף ״אברך״ · © כל הזכויות שמורות', LINKS = [['הורדת התוסף לאוצריא', REL + 'kollel.otzplugin'], ['קובץ עצמאי, בלי אוצריא', REL + 'kollel-standalone.html'], ['כל הגרסאות ב־GitHub', REPO + '/blob/%D7%9B%D7%95%D7%9C%D7%9C/docs/CHANGELOG.md']];
+  function foot() { return CREDIT + '\n' + LINKS.map(function (l) { return l[0] + ': ' + l[1]; }).join('\n'); }
+  function footHtml() { return '<p class="a-print-foot">' + esc(CREDIT) + ' · ' + LINKS.map(function (l) { return '<a href="' + l[1] + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>'; }).join(' · ') + '</p>'; }
+
   return {
+    raw: raw, fresh: fresh, onSet: onSet, copy: copy, REL: REL, REPO: REPO, IDEA: IDEA, CREDIT: CREDIT, LINKS: LINKS, foot: foot, footHtml: footHtml,
     VERSION: VERSION, call: call, on: on, has: has, get: get, peek: peek, set: set, del: del, keys: keys,
     keyOf: keyOf, today: today, num: num, fromNum: fromNum, add: add, range: range, wd: wd, DOW: DOW, DOWS: DOWS,
     hebParts: hebParts, gem: gem, heb: heb, greg: greg, dayTitle: dayTitle, month: month, ym: ym, yms: yms,
