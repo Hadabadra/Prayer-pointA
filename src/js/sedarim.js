@@ -69,7 +69,7 @@ var SD = (function () {
     return 'full';
   }
   function timerMin(k) { var t = ((A.peek('a:tl:' + A.ym(k)) || {})[k]) || []; return t.reduce(function (a, x) { return a + (x.m || 0); }, 0); }
-  function dayMin(k) { return on(k).reduce(function (a, s) { return a + minutes(k, s); }, 0) + (conf().goal && conf().goal.timerCounts === false ? 0 : timerMin(k)) + MK.minutes(day(k), on(k)); }
+  function dayMin(k) { return on(k).reduce(function (a, s) { return a + minutes(k, s); }, 0) + (conf().goal && conf().goal.timerCounts === false ? 0 : timerMin(k)) + MK.minutes(day(k), on(k)) + (window.EX ? EX.hAdj(k) : 0); }
   function lateBy(k, s) { s = eff(k, s); var r = rec(k, s.id); if (!r.in || !s.from) return 0; var l = A.toMin(r.in) - A.toMin(s.from); if (l < -180) l += 1440; return Math.max(0, l); }
 
   // דרגות איחור (conf.late.grades: [{ m: מ־כמה דקות, n: שם, f: קנס }]) — מהקטנה לגדולה
@@ -88,7 +88,7 @@ var SD = (function () {
       });
       var act = on(k).filter(function (s) { return !onlyIds || onlyIds.indexOf(s.id) >= 0; });
       MK.defs().forEach(function (m) { if (m.on) o.mk[m.id] = (o.mk[m.id] || 0) + MK.times(d, m, act); }); o.tanad = o.mk.tanad || 0; o.ex += (d.ex || []).length;
-      if (!onlyIds) dm += timerMin(k) + MK.minutes(d, act);
+      if (!onlyIds) dm += timerMin(k) + MK.minutes(d, act) + (window.EX ? EX.hAdj(k) : 0);
       o.min += dm; if (dm) o.days++;
       if (d.musar && (d.musar.am || d.musar.pm)) o.musar++;
       var gs = c.goals || []; if (gs.length) { o.goalsAll += gs.length; gs.forEach(function (g) { if (d.g && d.g[g.id]) o.goals++; }); }
@@ -154,13 +154,13 @@ var SD = (function () {
     return h ? '<p class="sd-views">' + h + '</p>' : '';
   }
 
-  // ״הייתי״ — נוכחות מלאה בלי להקליד שעות: בקבוע לפי שעות הסדר באותו יום, בגמיש לפי המקסימום (או המינימום)
-  function canFull(k, s) { var r = rec(k, s.id); return !r.abs && (s.kind === 'flex' ? !!(s.max || s.min) && !r.open && !minutes(k, s) : !!(s.from && s.to) && !r.in); }
+  // ״הייתי״ — נוכחות מלאה בלי להקליד שעות, לפי שעות הסדר באותו יום. בסדר גמיש אין שעות קבועות, ולכן אין בו ״הייתי״
+  function canFull(k, s) { var r = rec(k, s.id); return !r.abs && s.kind !== 'flex' && !!(s.from && s.to) && !r.in; }
   async function markFull(k, ss) {
-    await edit(k, function (x) { x.s = x.s || {}; ss.forEach(function (s) { var o = x.s[s.id] = x.s[s.id] || {}; if (s.kind === 'flex') o.min = s.max || s.min; else { o.in = s.from; o.out = s.to; delete o.min; } }); });
+    await edit(k, function (x) { x.s = x.s || {}; ss.forEach(function (s) { var o = x.s[s.id] = x.s[s.id] || {}; o.in = s.from; o.out = s.to; delete o.min; }); });
     A.toast('נרשמה נוכחות מלאה: ' + ss.map(function (s) { return s.name; }).join(', '), 'ok');
   }
-  function isFull(k, s) { var r = rec(k, s.id); return !r.abs && (s.kind === 'flex' ? !!r.min && r.min === (s.max || s.min) && !(r.list || []).length : !!r.in && r.in === s.from && r.out === s.to); }
+  function isFull(k, s) { var r = rec(k, s.id); return !r.abs && s.kind !== 'flex' && !!r.in && r.in === s.from && r.out === s.to; }
   // ״הייתי״ — לחיצה רושמת את כל שעות הסדר, ולחיצה נוספת מבטלת
   function wasBtn(k, s) {
     if (!MK.show('was')) return '';
@@ -174,7 +174,7 @@ var SD = (function () {
     if (!ss.length) h += '<span class="muted">אין סדרים היום. </span><button type="button" class="a-link" data-act="add-seder">הוספת סדר</button>';
     ss.forEach(function (s) {
       var r = rec(k, s.id), st = '', b = '';
-      if (s.kind === 'flex') { st = minutes(k, s) ? A.dur(minutes(k, s)) : 'גמיש'; b = isFull(k, s) ? '' : '<button type="button" class="a-btn is-s' + (r.open ? ' is-pri' : '') + '" data-act="flex-toggle" data-id="' + s.id + '">' + (r.open ? 'יצאתי' : 'נכנסתי') + '</button>'; }
+      if (s.kind === 'flex') { st = minutes(k, s) ? A.dur(minutes(k, s)) : 'גמיש'; b = '<button type="button" class="a-btn is-s' + (r.open ? ' is-pri' : '') + '" data-act="flex-toggle" data-id="' + s.id + '">' + (r.open ? 'יצאתי' : 'נכנסתי') + '</button>'; }
       else {
         // שעות הסדר מופיעות פעם אחת; שעות בפועל — רק כשהן שונות מהן
         st = '<span class="ltr">' + A.esc(s.from || '') + '–' + A.esc(s.to || '') + '</span>' + (r.abs ? ' <span class="sd-chip is-abs">' + A.esc(MK.st('abs')[1]) + '</span>' : isFull(k, s) ? ' <span class="sd-chip is-full">' + IC('check') + A.esc(MK.st('full')[1]) + '</span>' : r.in ? ' <span class="sd-real">' + (r.out ? 'בפועל <span class="ltr">' + r.in + '–' + r.out + '</span>' : 'מ־' + r.in) + '</span>' : '');
@@ -254,15 +254,17 @@ var SD = (function () {
       '<label class="sd-inl"><input type="checkbox" data-x="c"' + (x.c ? ' checked' : '') + '> נספר בלימוד</label><label class="sd-inl"><input type="checkbox" data-x="k"> להוסיף לכל הימים</label><button type="button" class="a-x" data-xd="1" title="מחיקה">' + IC('x') + '</button></div>';
   }
   function moreRow(x) { return '<div class="dd-mr">כניסה <input type="time" value="' + A.esc(x.s || '') + '"> יציאה <input type="time" value="' + A.esc(x.e || '') + '"> <button type="button" class="a-x" data-md0="1" title="מחיקה">' + IC('x') + '</button></div>'; }
+  // הכניסות של סדר גמיש ביום, גם מי שנכנס ועוד לא יצא. תמיד לפחות שורה אחת למילוי
+  function flexRows(r) { var l = (r.list || []).slice(); if (r.open) l.push({ s: r.open, e: '' }); return (l.length ? l : [{}]).map(moreRow).join(''); }
   async function dayDialog(k, sid) {
     await load([k]); var d = day(k), c = conf(), ss = on(k).map(function (s) { return eff(k, s); }), S = MK.show, only = sid && ss.filter(function (s) { return s.id === sid; })[0];
     if (only) { ss = [only]; S = function (x) { return x !== 'dEx' && x !== 'dDay' && MK.show(x); }; }
-    var b = '<div class="sd-dd">', full = function (s) { return S('was') && (s.kind === 'flex' ? s.max || s.min : s.from && s.to); };
+    var b = '<div class="sd-dd">', full = function (s) { return S('was') && s.kind !== 'flex' && s.from && s.to; };
     if (ss.filter(full).length > 1) b += '<p><button type="button" class="a-btn is-s" data-full="">הייתי בכל הסדרים</button> <span class="muted">ממלא את השעות המלאות של כל סדר; אפשר לתקן לפני השמירה.</span></p>';
     ss.forEach(function (s) {
       var r = rec(k, s.id);
       b += '<fieldset class="sd-fs" data-sid="' + s.id + '"><legend>' + A.esc(s.name) + (s.kind === 'flex' ? ' <small>(גמיש' + (s.min ? ', לפחות ' + A.dur(s.min) : '') + (s.max ? ', עד ' + A.dur(s.max) : '') + ')</small>' : ' <small class="ltr">' + A.esc((s.from || '') + '–' + (s.to || '')) + '</small>') + '</legend>' + (full(s) ? '<button type="button" class="a-btn is-s" data-full="' + s.id + '">הייתי בכל הסדר</button>' : '');
-      if (s.kind === 'flex') b += '<label>קטעים (שורה לכל קטע, למשל <span class="ltr">20:30-22:00</span>)<textarea data-f="list" rows="2" class="ltr">' + A.esc((r.list || []).map(function (x) { return x.s + '-' + x.e; }).join('\n')) + '</textarea></label><label>או כמות דקות <input type="number" min="0" data-f="min" value="' + (r.min || '') + '"></label>';
+      if (s.kind === 'flex') b += '<div class="dd-more dd-flex">' + flexRows(r) + '<button type="button" class="a-link" data-more="1">כניסה נוספת</button></div><label>' + 'זמן נוסף בלי שעות (דקות) <input type="number" min="0" data-f="min" value="' + (r.min || '') + '"></label><p class="muted dd-tot"></p>';
       else b += '<label>כניסה <input type="time" data-f="in" value="' + A.esc(r.in || '') + '"></label><label>יציאה <input type="time" data-f="out" value="' + A.esc(r.out || '') + '"></label>' + (S('dBrk') || r.brk ? '<label>הפסקה (דקות) <input type="number" min="0" data-f="brk" value="' + (r.brk || '') + '"></label>' : '') + '<div class="dd-more">' + (r.more || []).map(moreRow).join('') + '<button type="button" class="a-link" data-more="1">יצאתי וחזרתי: כניסה נוספת</button></div>';
       b += (S('dAbs') || r.abs ? '<label class="sd-inl"><input type="checkbox" data-f="abs"' + (r.abs ? ' checked' : '') + '> ' + A.esc(MK.st('abs')[1]) + '</label>' : '') + (S('dWhy') || r.why ? '<label>סיבה <input type="text" data-f="why" value="' + A.esc(r.why || '') + '"></label>' : '') +
         MK.ofSeder(s).map(function (m) { return '<label class="sd-inl"><input type="checkbox" data-ms="' + m.id + '"' + (MK.val(d, m, s.id) ? ' checked' : '') + '> ' + A.esc(m.name) + '</label>'; }).join('') +
@@ -273,26 +275,31 @@ var SD = (function () {
     if (S('dEx') || (!only && (d.ex || []).length)) b += '<fieldset class="sd-fs sd-ex"><legend>הוספה ליום הזה — מוסר, תענ״ד או כל דבר אחר</legend><datalist id="ex-n">' + MK.defs().map(function (m) { return '<option value="' + A.esc(m.name) + '">'; }).join('') + '</datalist><div id="ex-l">' + (d.ex || []).map(function (x) { return exRow(x, ss); }).join('') + '</div><button type="button" class="a-btn is-s" id="ex-add">＋ הוספה</button></fieldset>';
     if (!only && (c.goals || []).length) b += '<fieldset class="sd-fs"><legend>יעדים אישיים</legend>' + c.goals.map(function (g) { return '<label class="sd-inl"><input type="checkbox" data-g="' + g.id + '"' + (d.g && d.g[g.id] ? ' checked' : '') + '> ' + A.esc(g.text) + '</label>'; }).join('') + '</fieldset>';
     b += (S('dDay') || (!only && d.note) ? '<label>הערה ליום <input type="text" id="dd-note" value="' + A.esc(d.note || '') + '"></label>' : '') + '</div>';
+    // בסדר גמיש: הסך מתעדכן בזמן ההקלדה, כדי לראות שהשעות נקלטו
+    var tot = function (box) { ss.forEach(function (s) { if (s.kind !== 'flex') return; var F = box.querySelector('[data-sid="' + s.id + '"]'), m = +F.querySelector('[data-f="min"]').value || 0; F.querySelectorAll('.dd-mr').forEach(function (w) { var t = w.querySelectorAll('input'); m += A.span(t[0].value, t[1].value); }); F.querySelector('.dd-tot').textContent = m ? 'סך הכול ' + A.dur(m) + (s.max && m > s.max ? ', מהם נספרים ' + A.dur(s.max) + ' (המקסימום של הסדר)' : '') : ''; }); };
     var r = await A.dialog((only ? only.name + ' · ' : '') + A.dayTitle(k), b, [only ? ['כל היום', 'all'] : ['בואו חשבון של היום', 'hesbon'], ['ביטול', ''], ['שמירה', 'ok']], function (box) {
       box.addEventListener('click', function (e) { var q = e.target.closest('#ex-add,[data-xd],[data-full],[data-more],[data-md0]'); if (!q) return;
-        if (q.dataset.more) { q.insertAdjacentHTML('beforebegin', moreRow({})); return; } if (q.dataset.md0) { q.closest('.dd-mr').remove(); return; }
-        if (q.dataset.full != null) { ss.filter(full).forEach(function (s) { if (q.dataset.full && q.dataset.full !== s.id) return; var F = box.querySelector('[data-sid="' + s.id + '"]'), g = function (n) { return F.querySelector('[data-f="' + n + '"]'); }; if (!q.dataset.full && ((g('abs') && g('abs').checked) || (g('in') && g('in').value) || (g('list') && g('list').value) || (g('min') && g('min').value))) return; if (g('abs')) g('abs').checked = false; if (s.kind === 'flex') { g('list').value = ''; g('min').value = s.max || s.min; } else { g('in').value = s.from; g('out').value = s.to; } }); return; }
-        if (q.id === 'ex-add') { box.querySelector('#ex-l').insertAdjacentHTML('beforeend', exRow({}, ss)); box.querySelector('#ex-l').lastElementChild.querySelector('input').focus(); } else q.closest('.ex-r').remove(); }); });
+        if (q.dataset.more) { q.insertAdjacentHTML('beforebegin', moreRow({})); return; } if (q.dataset.md0) { q.closest('.dd-mr').remove(); return tot(box); }
+        if (q.dataset.full != null) { ss.filter(full).forEach(function (s) { if (q.dataset.full && q.dataset.full !== s.id) return; var F = box.querySelector('[data-sid="' + s.id + '"]'), g = function (n) { return F.querySelector('[data-f="' + n + '"]'); }; if (!q.dataset.full && ((g('abs') && g('abs').checked) || (g('in') && g('in').value) || (g('min') && g('min').value))) return; if (g('abs')) g('abs').checked = false; g('in').value = s.from; g('out').value = s.to; }); return; }
+        if (q.id === 'ex-add') { box.querySelector('#ex-l').insertAdjacentHTML('beforeend', exRow({}, ss)); box.querySelector('#ex-l').lastElementChild.querySelector('input').focus(); } else q.closest('.ex-r').remove(); });
+      box.addEventListener('input', function () { tot(box); }); box.addEventListener('change', function () { tot(box); }); tot(box); });
     if (r.v === 'hesbon') return A.go('hesbon', { day: k });
     if (r.v === 'all') return dayDialog(k);
     if (r.v !== 'ok') return;
-    var box = r.box, keep = [];
+    var box = r.box, keep = [], half = [];
     await edit(k, function (x) {
       x.s = x.s || {};
       box.querySelectorAll('fieldset[data-sid]').forEach(function (fs) {
         var id = fs.dataset.sid, o = x.s[id] = x.s[id] || {};
         fs.querySelectorAll('[data-f]').forEach(function (f) {
           var n = f.dataset.f, v = f.type === 'checkbox' ? f.checked : f.value.trim();
-          if (n === 'list') { o.list = v ? v.split(/\n+/).map(function (l) { var m = l.match(/(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/); return m ? { s: m[1], e: m[2] } : null; }).filter(Boolean) : []; return; }
           if (n === 'min' || n === 'brk') v = +v || 0;
           if (v === '' || v === false || v === 0) delete o[n]; else o[n] = v;
         });
-        o.more = [].slice.call(fs.querySelectorAll('.dd-mr')).map(function (w) { var t = w.querySelectorAll('input'); return { s: t[0].value, e: t[1].value }; }).filter(function (x) { return x.s && x.e; }); if (!o.more.length) delete o.more;
+        // שורה שיש בה רק אחת משתי השעות נשמרת כמו שהיא ולא נעלמת. בגמיש, כניסה של היום בלי יציאה = עדיין לומד
+        var fx = (byId(id) || {}).kind === 'flex', l = [].slice.call(fs.querySelectorAll('.dd-mr')).map(function (w) { var t = w.querySelectorAll('input'); return { s: t[0].value, e: t[1].value }; }).filter(function (x) { return x.s || x.e; });
+        if (fx) { delete o.open; if (k === A.today()) l = l.filter(function (x) { if (x.e || o.open) return true; o.open = x.s; return false; }); }
+        if (l.some(function (x) { return !x.s || !x.e; })) half.push((byId(id) || {}).name); var kf = fx ? 'list' : 'more'; if (l.length) o[kf] = l; else delete o[kf];
       });
       box.querySelectorAll('[data-ms]').forEach(function (i) { MK.put(x, MK.byId(i.dataset.ms), i.closest('[data-sid]').dataset.sid, i.checked); });
       box.querySelectorAll('[data-md]').forEach(function (i) { MK.put(x, MK.byId(i.dataset.md), null, i.checked); });
@@ -301,6 +308,7 @@ var SD = (function () {
       if (box.querySelector('[data-g]')) x.g = {}; box.querySelectorAll('[data-g]').forEach(function (g) { if (g.checked) x.g[g.dataset.g] = 1; });
       var nt = box.querySelector('#dd-note'); if (nt) x.note = nt.value.trim() || undefined;
     });
+    if (half.length) A.toast('חסרה שעת כניסה או יציאה ב' + half.join(', ') + '. השורה נשמרה, אבל תיספר רק כשיהיו בה שתי השעות', 'error');
     if (keep.length) { var cf = await A.get('a:conf', {}); cf.mk = MK.defs().concat(keep.map(function (o) { return { id: o.id, name: o.n, sign: o.n.slice(0, 1), time: o.t || '', min: o.m || 0, per: 'day', on: true, board: true, sum: true, count: !!o.c }; })); await A.set('a:conf', cf); }
     A.refresh();
   }
