@@ -35,7 +35,9 @@ var AW = (function () {
   // ------------------------------------------------------------ אשף ראשון
   async function wizard() {
     var c = await A.get('a:conf', dflt()), steps = [
-      { t: 'ברוכים הבאים', b: '<p>״אברך״ עוזר לשמור על סדרי הלימוד: רישום כניסה ויציאה, סדרים גמישים, יעדים, ״בואו חשבון״ של כל היום, ומסגרות עם חישוב חודשי.</p><p>נגדיר כמה דברים — כל שלב אפשר לדלג ולהגדיר אחר כך בהגדרות.</p>' },
+      { t: 'ברוכים הבאים', b: '<p>״אברך״ מרכז את חשבון היום של האברך: ״בואו חשבון״ של כל שעות היום, טבלת השעות של ״מקבלי עול תורה״, רישום הסדרים, יעדים ותכנון לימוד.</p><p>נגדיר כמה דברים — כל שלב אפשר לדלג ולהגדיר אחר כך בהגדרות.</p>' },
+      { t: 'מקבלי עול תורה', b: '<p class="aw-ol"><img src="icon/ol.png" alt=""> לומדים בחבורת ״מקבלי עול תורה״? הטבלה החודשית תתמלא מעצמה מהרישומים.</p><label>המסלול <select id="w-ol"><option value="">לבחור…</option><option value="9">ט׳ שעות ביום</option><option value="10">י׳ שעות ביום</option><option value="0">איני בחבורה (העמוד יוסתר)</option></select></label><label class="sd-inl"><input type="checkbox" id="w-olr" checked> תזכורת לדווח בסוף החודש</label>',
+        save: async function (x) { var v = x.querySelector('#w-ol').value, q = +v; if (!v) return; c.pg = c.pg || {}; if (q) { c.ol = Object.assign({}, c.ol, { q: q, on: true, rem: x.querySelector('#w-olr').checked }); if (c.pg.ol) delete c.pg.ol.off; } else c.pg.ol = Object.assign({}, c.pg.ol, { off: true }); } },
       { t: 'מסגרות', b: '<p>איפה לומדים? (כולל, חבורה, סדר ג׳…)</p><label>שם המסגרת <input type="text" id="w-fn" placeholder="כולל …"></label><label>סוג <select id="w-fk"><option>כולל</option><option>חבורה</option><option>סדר ג׳</option><option>שישי־שבת</option><option>אחר</option></select></label><label>מקום <input type="text" id="w-fp"></label>', save: async function (x) { var n = x.querySelector('#w-fn').value.trim(); if (!n) return; var l = await A.get('a:frames', []); l.push({ id: A.uid('f'), name: n, kind: x.querySelector('#w-fk').value, place: x.querySelector('#w-fp').value.trim(), pay: {} }); await A.set('a:frames', l); } },
       { t: 'סדרים', b: '<p>הסדרים הקבועים (אפשר להוסיף עוד אחר כך, גם סדרים גמישים):</p>' + [1, 2].map(function (i) { return '<fieldset class="sd-fs"><legend>סדר ' + A.gem(i) + '</legend><label>שם <input type="text" id="w-s' + i + 'n" value="סדר ' + A.gem(i) + '"></label><label>משעה <input type="time" id="w-s' + i + 'f"></label><label>עד <input type="time" id="w-s' + i + 't"></label></fieldset>'; }).join('') +
         '<div class="sf-days">' + A.DOW.map(function (d, i) { return '<label class="sd-inl"><input type="checkbox" data-wd="' + i + '"' + (i < 5 ? ' checked' : '') + '> ' + d + '</label>'; }).join('') + '</div><label class="sd-inl"><input type="checkbox" id="w-g"> גם סדר ג׳ גמיש (ערב, עד 1:45)</label>',
@@ -58,7 +60,7 @@ var AW = (function () {
       if (r.v === 'quit' || r.v === '') break;
       if (r.v === 'ok' && s.save) await s.save(r.box);
     }
-    c.wizardDone = true; await A.set('a:conf', c); await A.go('home'); expNotice();
+    c.wizardDone = true; await A.set('a:conf', c); applyNav(); await A.go('home'); expNotice();
   }
 
   // ------------------------------------------------------------ חיפוש
@@ -72,7 +74,7 @@ var AW = (function () {
     ['משימה מטלה קובץ קישור', 'הוספת משימה', 'tasks', '#tk-add'], ['דרגות איחור קל כבד קנס', 'דרגות איחור', 'settings', '#set-grades'], ['מייל שליחת סיכום דוא״ל', 'שליחת הסיכום במייל', 'graphs', '#gr-mail'], ['השוואה לתקופה קודמת חודש שעבר', 'השוואה לתקופה הקודמת', 'graphs', '#gr-cmp'], ['דיווח כתובת טופס כולל', 'דיווח למסגרת', 'frames', '#main'], ['אירוע מבחן שמחה חתונה תזכורת הוספה', 'הוספת אירוע', 'events', '#ev-add'], ['אירועים קרובים מבחנים הגשה', 'האירועים הקרובים', 'events', '#ev-up'], ['לוח שמחות', 'לוח שמחות', 'events', '#ev-sim'], ['ייבוא אירועים עיון ההלכה', 'ייבוא אירועים', 'events', '#ev-imp'],
     ['קביעות לימוד יומי דף הלכה לשקוד', 'הקביעויות היומיות', 'daily', '#dl-goals'], ['תכנון תקופה זמן קצב חזרות כתיבה סיכום מסכת חלוקה', 'תכנון תקופת לימוד', 'plan', '#st-add'],
     ['טיימר היסטוריה מדידות', 'היסטוריית הטיימר', 'goals', '#gl-hist'], ['יעד יומי התקדמות', 'היעד היומי', 'goals', '#gl-goal'], ['חשבון כספי הכנסה הוצאה מעשר', 'חשבון כספי', 'money', '#mn-add'], ['גרף גרפים קווים עמודות סיכום', 'סיכום וגרפים', 'graphs', '#gr-parts'],
-    ['יצוא הדפסה אקסל קובץ', 'יצוא והדפסה', '__exp', ''], ['נוכחות אקסל ריק כניסה יציאה', 'קובץ נוכחות', '__yes', ''], ['מקבלי עול תורה אקסל טבלת מעקב חבורה ט י שעות ישיבה', 'האקסל של מקבלי עול תורה', 'ol', '#ol-xl'], ['כללים חבורה עול תורה', 'כללי החבורה', 'ol', '#ol-rules'], ['דיווח שעות נדרים פלוס עול תורה', 'דיווח השעות לחבורה', 'ol', '#ol-rep'], ['כולל חיפוש מאגר ליבו חפץ רשימה', 'חיפוש כולל', 'kolel', '#ko-find'], ['הוספת כולל שליחת פרטים', 'הוספת כולל', 'kolel', '#ko-add'], ['איפוס מחיקת נתונים התחלה מחדש', 'איפוס נתונים', 'settings', '#set-reset'], ['תיקיית גיבוי', 'תיקיית הגיבוי', 'settings', '#set-backup'], ['קטגוריה חדשה הוספה זמן שנמרח', 'הוספת קטגוריה', 'hesbon', '#hs-newcat'], ['סתירות שימו לב הצעות', 'סתירות והצעות', 'settings', '#set-show'], ['תזכורות מגש המערכת סרגל קורא', 'תזכורות במחשב', 'settings', '#set-auto'], ['מייל משרד הכולל', 'המייל של משרד הכולל', 'frames', '#main'], ['תגובה הצעה דיווח', 'שליחת תגובה', '__fb', ''], ['סיסמה נעילה', 'סיסמה', 'settings', '#set-lock'], ['תפריט לשוניות צד למעלה', 'מקום התפריט', 'settings', '#set-nav'], ['רשימת סדרים עריכה מחיקה', 'רשימת הסדרים', 'settings', '#set-sedarim'], ['מיון לפי מסגרת', 'מיון הסדרים', 'settings', '#set-sort'],
+    ['יצוא הדפסה אקסל קובץ', 'יצוא והדפסה', '__exp', ''], ['נוכחות אקסל ריק כניסה יציאה', 'קובץ נוכחות', '__yes', ''], ['מקבלי עול תורה אקסל טבלת מעקב חבורה ט י שעות ישיבה', 'האקסל של מקבלי עול תורה', 'ol', '#ol-xl'], ['כללים חבורה עול תורה', 'כללי החבורה', 'ol', '#ol-rules'], ['דיווחתי סימון דיווח החודש', 'סימון שדיווחתי', 'ol', 'label:has(#ol-sent)'], ['דיווח שעות נדרים פלוס עול תורה', 'דיווח השעות לחבורה', 'ol', '#ol-rep'], ['כולל חיפוש מאגר ליבו חפץ רשימה', 'חיפוש כולל', 'kolel', '#ko-find'], ['הוספת כולל שליחת פרטים', 'הוספת כולל', 'kolel', '#ko-add'], ['איפוס מחיקת נתונים התחלה מחדש', 'איפוס נתונים', 'settings', '#set-reset'], ['תיקיית גיבוי', 'תיקיית הגיבוי', 'settings', '#set-backup'], ['קטגוריה חדשה הוספה זמן שנמרח', 'הוספת קטגוריה', 'hesbon', '#hs-newcat'], ['סתירות שימו לב הצעות', 'סתירות והצעות', 'settings', '#set-show'], ['תזכורות מגש המערכת סרגל קורא', 'תזכורות במחשב', 'settings', '#set-auto'], ['מייל משרד הכולל', 'המייל של משרד הכולל', 'frames', '#main'], ['תגובה הצעה דיווח', 'שליחת תגובה', '__fb', ''], ['סיסמה נעילה', 'סיסמה', 'settings', '#set-lock'], ['תפריט לשוניות צד למעלה', 'מקום התפריט', 'settings', '#set-nav'], ['רשימת סדרים עריכה מחיקה', 'רשימת הסדרים', 'settings', '#set-sedarim'], ['מיון לפי מסגרת', 'מיון הסדרים', 'settings', '#set-sort'],
     ['תוספים קשורים חנות', 'תוספים קשורים', 'related', '#rel-top'], ['אודות מטרה', 'אודות', 'about', '#ab-top'], ['זכויות קרדיט הרעיון שמירת סדרים', 'הרעיון והזכויות', 'about', '#ab-idea'],
     ['לוח עברי לועזי חודש עברי', 'סוג הלוח', 'settings', '#set-cal'], ['מעבר יום חצות', 'מתי מתחלף היום', 'settings', '#set-daystart'],
     ['איחור דקות חסד', 'איחורים', 'settings', '#set-late'], ['יעד יומי שעות', 'יעד יומי', 'settings', '#set-goal'], ['יעדים אישיים לימוד יומי וי', 'יעדים אישיים', 'settings', '#set-goals'],
@@ -134,14 +136,14 @@ var AW = (function () {
   function renderAbout(el) {
     var part = function (t, d) { return '<div class="ab-part"><b>' + t + '</b><p>' + d + '</p></div>'; };
     el.innerHTML = '<div class="a-head" id="ab-top"><h2>אודות ״אברך״</h2><span class="muted">גרסה ' + A.VERSION + '</span></div><div class="a-card">' +
+      part('בואו חשבון', 'כל שעות היום במשבצות: הלימוד מתמלא מעצמו מהסדרים ומהטיימר, ושאר היום מסמנים. ״בואו ונחשב חשבונו של עולם״ — לראות לאן הולך הזמן.') +
+      part('מקבלי עול תורה', 'הטבלה החודשית של חבורת ט׳ או י׳ שעות, נבנית מהרישומים ולפי הכללים של כל חודש: הורדת אקסל, הכללים, דיווח ומייל. העמוד אינו פרסום רשמי של החבורה.') +
       part('שמירת סדרים', 'רישום כניסה ויציאה לכל סדר, חיסורים וסיבתם, תענ״ד ומוסר, ובחירת טווח ימים למילוי שעות בבת אחת. בראש הטבלה — שורת סיכום של החודש. המטרה: לדעת בדיוק כמה למדתי ולשמור על הסדרים.') +
       part('היום ויעדים', 'כפתורי ״נכנסתי / יצאתי״, יעד לימוד יומי ויעדים אישיים שמסמנים ✓ כל יום — כדי שהקביעות היומית לא תישכח.') +
-      part('בואו חשבון', 'כל שעות היום במשבצות: הלימוד מתמלא מעצמו מהסדרים ומהטיימר, ושאר היום מסמנים. ״בואו ונחשב חשבונו של עולם״ — לראות לאן הולך הזמן.') +
       part('טיימר', 'מדידת לימוד מחוץ לסדרים — התחלה, השהיה, שמירה. נספר ביעד היומי.') +
       part('מסגרות', 'הפרטים של כל כולל או חבורה, הסדרים השייכים אליהם, וחישוב חודשי משוער של מלגה וקנסות.') +
       part('לימוד יומי', 'קביעויות יומיות עם סימון ורצף.') +
       part('תכנון', 'תקופת לימוד בשם: בוחרים מסכת או ספר מאוצריא, או קובץ, ומקבלים חלוקה לחודשים, לשבועות ולימים, עם יעדי כתיבה, חזרות ותזכורת.') +
-      part('מקבלי עול תורה', 'הטבלה החודשית של חבורת ט׳ או י׳ שעות, נבנית מהרישומים ולפי הכללים של כל חודש: הורדת אקסל, הכללים, דיווח ומייל. העמוד אינו פרסום רשמי של החבורה.') +
       part('כוללים', 'הכוללים ששמרתם, מאגר מפניות המשתמשים, והדרך ל״מקום שליבו חפץ״.') +
       part('אירועים', 'מבחנים (עם חומר ותאריך הגשה), שמחות ותזכורות לימוד: תזכורת בעמוד הבית, שליחה ללוח השנה, וסימון ״בוצע״.') +
       part('חשבון כספי', 'הכנסות והוצאות של החודש, ורישום מלגה בלחיצה לפי החישוב המשוער.') +
@@ -151,7 +153,8 @@ var AW = (function () {
       '<div class="a-card" id="ab-idea"><h3>הרעיון והזכויות</h3><p>הרעיון של שמירת הסדרים הוא של יוצר התוסף ' + plugLink('com.otzaria.seder-tracker', '״שמירת סדרים״') + ', תוסף יפה, נוח ומדויק. מי שצריך שמירת סדרים בלבד, בלי כל התוספות שכאן, מוזמן להשתמש בתוסף שלו, וזו גם ההמלצה שלנו.</p>' +
       '<p>״אברך״ נבנה תחילה לשימוש אישי, למי שנזקק לעוד כמה כלים סביב הסדרים. הוא נכתב מחדש, והזכויות בו שמורות גם ליוצר ״שמירת סדרים״, כבעל הרעיון. תודתנו והערכתנו נתונות לו.</p></div><div class="a-card">' +
       '<p>מפתח: חד בדרא (Hadabadra). הקוד נכתב בעזרת Claude (בינה מלאכותית). © כל הזכויות שמורות.</p>' +
-      '<p>הורדה: <a href="#" data-url="' + REL_BASE + 'kollel.otzplugin">לאוצריא</a> · <a href="#" data-url="' + REL_BASE + 'kollel-standalone.html">קובץ עצמאי (גם בלי אוצריא)</a> · <a href="#" data-url="' + REPO + '/tree/%D7%9B%D7%95%D7%9C%D7%9C">קוד המקור</a> · <a href="#" data-url="' + REPO + '/issues/new?labels=kollel">דיווח והצעות</a> · <a href="#" data-url="' + REPO + '/blob/%D7%9B%D7%95%D7%9C%D7%9C/docs/CHANGELOG.md">יומן השינויים ב־GitHub</a></p>' +
+      '<p>הורדה: <a href="#" data-url="' + A.STORE + '">דף התוסף בחנות של אוצריא</a> · <a href="#" data-url="' + REL_BASE + 'kollel.otzplugin">הגרסה האחרונה מ־GitHub</a> · <a href="#" data-url="' + REL_BASE + 'kollel-standalone.html">קובץ עצמאי (גם בלי אוצריא)</a> · <a href="#" data-url="' + REPO + '/tree/%D7%9B%D7%95%D7%9C%D7%9C">קוד המקור</a> · <button type="button" class="a-link" data-fb="1">דיווח והצעות דרך אוצריא</button> · <a href="#" data-url="' + REPO + '/issues?q=label%3Akollel">הפניות ב־GitHub</a> · <a href="#" data-url="' + REPO + '/blob/%D7%9B%D7%95%D7%9C%D7%9C/docs/CHANGELOG.md">יומן השינויים ב־GitHub</a></p>' +
+      '<p class="muted">כל גרסה יוצאת מיד ב־GitHub. לחנות של אוצריא עולה עדכון פעמיים בשבוע, אם יש חדש; שינוי גדול או תיקון דחוף עולה מיד.</p>' +
       '<p class="muted">תוסף ניסיוני — <button type="button" class="a-link" data-fb="1">שליחת תגובה: מה חסר ומה מיותר</button></p></div>' + logHtml();
     el.onclick = async function (e) { if (await plugClick(e)) return; if (e.target.closest('[data-fb]')) return feedback(); var a = e.target.closest('[data-url]'); if (a) { e.preventDefault(); A.openUrl(a.dataset.url); } };
   }
@@ -247,16 +250,16 @@ var AW = (function () {
   }
 
   // ------------------------------------------------------------ תגובה (תוסף ניסיוני)
-  // store — דרך אוצריא, והדיווח עובר למפתח ומשם ל-GitHub. github — פנייה ב-GitHub, כי דיווח על תוסף שאינו בחנות לא מגיע לאף אחד
+  // דרך אוצריא: הדיווח עובר למפתח, ומשם נפתחת ממנו פנייה ב-GitHub. בקובץ העצמאי, או אם השליחה נכשלה — פנייה ב-GitHub ישירות
   function viaStore() { return window.AVRECH_CHANNEL === 'store' && A.has() && !window.AVRECH_STANDALONE; }
-  async function sendFb(text, title) {
-    text = String(text || '').trim(); if (!text) return A.toast('לא נכתבה תגובה', 'error'); var det = 'אברך ' + A.VERSION + '\n' + text;
-    if (viaStore()) { var r = await A.raw('feedback.report', { details: det, reportType: 'other' }); if (r.data === 'cancelled') return; if (r.ok) return A.toast(r.data === 'queued' ? 'התגובה תישלח כשיהיה חיבור' : 'תודה! התגובה נשלחה.', 'ok'); }
+  async function sendFb(text, title, type) {
+    text = String(text || '').trim(); if (!text) return A.toast('לא נכתבה תגובה', 'error'); var det = 'אברך ' + A.VERSION + (window.AVRECH_STANDALONE ? ' (קובץ עצמאי)' : '') + '\n' + (title ? '[' + title + ']\n' : '') + text;
+    if (viaStore()) { var r = await A.raw('feedback.report', { details: det, reportType: type || 'other' }); if (r.data === 'cancelled') return; if (r.ok) return A.toast(r.data === 'queued' ? 'התגובה תישלח כשיהיה חיבור' : 'תודה! התגובה נשלחה.', 'ok'); A.toast('השליחה דרך אוצריא לא הצליחה. נפתח דף פנייה ב־GitHub', 'error'); }
     A.openUrl(REPO + '/issues/new?labels=kollel&title=' + encodeURIComponent('[אברך] ' + (title || 'תגובה')) + '&body=' + encodeURIComponent(det));
   }
-  function fbBody(intro) { return (intro ? '<p><b>זהו תוסף ניסיוני.</b> נשמח לשמוע מה מיותר, מה חסר ומה לא ברור.</p>' : '') + '<label class="fb-l">התגובה<textarea id="fb-t" rows="5" maxlength="3000" class="fb-t" placeholder="חסר לי… / מיותר בעיניי… / לא הבנתי איך…"></textarea></label><p class="muted">' + (viaStore() ? 'נשלחת דרך אוצריא.' : 'נפתח דף פנייה ב־GitHub עם מה שכתבת. הדף ציבורי, ולכן לא כותבים בו פרטים אישיים.') + '</p>'; }
-  async function feedback() { var r = await A.dialog('תגובה על ״אברך״', fbBody(false), [['ביטול', ''], ['שליחה', 'ok']]); if (r.v === 'ok') sendFb(r.box.querySelector('#fb-t').value); }
-  async function expNotice() { if (await A.get('a:exp', 0)) return; await A.set('a:exp', 1); var r = await A.dialog('תוסף ניסיוני', fbBody(true), [['שליחת תגובה', 'send'], ['הבנתי', 'ok']]); if (r.v === 'send') sendFb(r.box.querySelector('#fb-t').value); }
+  function fbBody(intro) { return (intro ? '<p><b>זהו תוסף ניסיוני.</b> נשמח לשמוע מה מיותר, מה חסר ומה לא ברור.</p>' : '') + '<label class="fb-l">סוג <select id="fb-k"><option value="other">הצעה או תגובה</option><option value="bug">משהו לא עובד</option><option value="content">טעות בתוכן או בחישוב</option></select></label><label class="fb-l">התגובה<textarea id="fb-t" rows="5" maxlength="3000" class="fb-t" placeholder="חסר לי… / מיותר בעיניי… / לא הבנתי איך…"></textarea></label><p class="muted">' + (viaStore() ? 'נשלחת דרך אוצריא, ומשם נפתחת פנייה ציבורית ב־GitHub. לכן לא כותבים כאן פרטים אישיים.' : 'נפתח דף פנייה ב־GitHub עם מה שכתבת. הדף ציבורי, ולכן לא כותבים בו פרטים אישיים.') + '</p>'; }
+  async function feedback() { var r = await A.dialog('תגובה על ״אברך״', fbBody(false), [['ביטול', ''], ['שליחה', 'ok']]); if (r.v === 'ok') sendFb(r.box.querySelector('#fb-t').value, '', r.box.querySelector('#fb-k').value); }
+  async function expNotice() { if (await A.get('a:exp', 0)) return; await A.set('a:exp', 1); var r = await A.dialog('תוסף ניסיוני', fbBody(true), [['שליחת תגובה', 'send'], ['הבנתי', 'ok']]); if (r.v === 'send') sendFb(r.box.querySelector('#fb-t').value, '', r.box.querySelector('#fb-k').value); }
 
   async function dump() { var o = { app: 'avrech', v: A.VERSION, at: new Date().toISOString(), data: {} }, ks = await A.keys(); for (var i = 0; i < ks.length; i++) if (/^a:/.test(ks[i])) o.data[ks[i]] = await A.get(ks[i]); return o; }
   async function restore(f) {
@@ -349,5 +352,5 @@ var AW = (function () {
     await A.get('a:frames', []); await A.get('a:events', []); await SD.autoIn(); await A.go(A.hidden(c.home || 'home') ? 'sedarim' : c.home || 'home'); autoBackup(); RM.later();
     if (fresh || (!c.wizardDone && !c.sedarim.length)) wizard(); else { if (await A.get('a:ask', null)) await SD.askIn(); expNotice(); }
   }
-  return { boot: boot, wizard: wizard, timer: timer, timerBtns: timerBtns, tick: tick, running: function () { var r = A.peek('a:run'); return !!(r && r.at); }, find: find, drawer: drawer, feedback: feedback, sendFb: sendFb, plugLink: plugLink, plugClick: plugClick };
+  return { boot: boot, wizard: wizard, timer: timer, timerBtns: timerBtns, tick: tick, running: function () { var r = A.peek('a:run'); return !!(r && r.at); }, find: find, applyNav: applyNav, drawer: drawer, feedback: feedback, sendFb: sendFb, plugLink: plugLink, plugClick: plugClick };
 })();

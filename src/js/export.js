@@ -198,6 +198,7 @@ var EX = (function () {
     heads.push(rows.length); rows.push(['חודש', 'כללים מיוחדים לפי חודשים']); Object.keys(SPEC).forEach(function (x) { rows.push([x, SPEC[x].t]); });
     rows.push([], ['', RSRC]); return { name: 'כללים', rows: rows.concat(credit()), heads: heads, widths: [9, 110] };
   }
+  function hSpec(k) { return SPEC[hMon(k)] || {}; }
   function hYear(k) { var y = A.hebParts(k).y, o = [], m = A.month(k); while (A.hebParts(m.prev).y === y) m = A.month(m.prev); while (A.hebParts(m.keys[0]).y === y) { o.push(m); m = A.month(m.next); } return o; }
   // האקסל של ״מקבלי עול תורה״: { q: 9|10, month: יום בחודש, year, blank, name, phone, title }
   async function hFile(o) {
@@ -215,5 +216,5 @@ var EX = (function () {
     if (yt !== 'io') return hFile({ q: yt === 'h9' ? 9 : 10, year: mv === 'year', month: mv === 'year' ? t : mv, blank: bl, name: nm, phone: me.phone, title: (f || fr[0] || {}).name });
     var mo = A.month(mv, c.calendar); await SD.load(mo.keys); save('נוכחות ' + mo.label + (bl ? ' - ריק' : '') + '.xlsx', xlsx([yRows(mo.keys, { name: nm, title: f ? f.name : '', frame: f && f.id, label: mo.label, blank: bl, quota: +PL.val(x, '#y-q') || +PL.val(x, '#y-o') || 8 })]));
   }
-  return { open: open, run: run, output: output, xlsx: xlsx, yRows: yRows, hRows: hRows, hRules: hRules, hYear: hYear, tables: tables, yeshiva: yeshiva, hFile: hFile, hSum: hSum };
+  return { open: open, run: run, output: output, xlsx: xlsx, yRows: yRows, hRows: hRows, hRules: hRules, hSpec: hSpec, hYear: hYear, tables: tables, yeshiva: yeshiva, hFile: hFile, hSum: hSum };
 })();

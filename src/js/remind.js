@@ -18,7 +18,7 @@ var RM = (function () {
       tasks.forEach(function (x) { if (!x.done && x.due === k) push('t' + x.id, k, '09:00', 'משימה להיום', x.t); });
       plans.forEach(function (p) { if (p.remind && ST.isDay(p, k) && !(k === t && (p.log || {})[k])) push('p' + p.id, k, p.remind, p.name, 'הלימוד של היום: ' + ST.todayText(p)); });
       var h = A.hebParts(k), last = A.hebParts(A.add(k, 1)).d === 1;
-      if (ol.on && ol.rem !== false && (last || h.d === 4)) push('ol', k, last ? '20:00' : '12:00', 'מקבלי עול תורה', last ? 'סוף החודש — לדווח את שעות הלימוד' : 'מחר ה׳ בחודש, היום האחרון לדיווח על החודש שעבר');
+      if (ol.on && ol.rem !== false && (last ? !OL.sent(k) : h.d === 4 && !OL.sent(A.month(k).prev))) push('ol', k, last ? '20:00' : '12:00', 'מקבלי עול תורה', last ? 'סוף החודש — לדווח את שעות הלימוד' : 'מחר ה׳ בחודש, היום האחרון לדיווח על החודש שעבר');
       frames.forEach(function (f) { if ((f.report || f.mail) && f.repDay && last) push('r' + f.id, k, '20:00', f.name, 'סוף החודש — לשלוח את הדיווח לכולל'); });
     });
     return o.sort(function (a, b) { return a.when - b.when; }).slice(0, 40);
