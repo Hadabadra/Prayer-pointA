@@ -543,6 +543,7 @@
       <!-- 1.3.2: קישור GitHub הוסר -->
       <div class="crow" data-ot><b>חנות התוספים של אוצריא</b><span class="sp"></span><button data-copy="${esc(B.links.store)}">העתקת קישור</button></div>
       <p class="small" dir="ltr" style="text-align:left" data-ot><a href="${esc(B.links.store)}" data-url="${esc(B.links.store)}">${esc(B.links.store)}</a></p>
+      <p data-ot class="small">גרסה חדשה יוצאת מיד <a href="https://github.com/Hadabadra/Prayer-pointA/releases" data-url="https://github.com/Hadabadra/Prayer-pointA/releases">בגיטהאב</a>. כדי לא להכביד, לחנות היא עולה אוטומטית פעמיים בשבוע, ורק אם היה עדכון.</p>
       <h3>פניות ודיווחים</h3>
       <p><b>פניות על התוסף נשלחות רק דרך עמוד התוסף בחנות התוספים של אוצריא:</b> <a href="${esc(STORE_PAGE)}" data-url="${esc(STORE_PAGE)}">לשליחת דיווח ↗</a></p>
       <p>פניות על <b>התוסף והממשק בלבד</b> (כפתורים, תצוגה, דפדוף, תקלות) — דרך <b>דיווח באוצריא</b> (שליחת דיווח למפתח) או בדף התוסף בחנות התוספים.</p>
