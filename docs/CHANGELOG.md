@@ -2,6 +2,12 @@
 
 הרעיון: התוסף ׳שמירת סדרים׳ (https://otzaria.org/plugins/6a99d30f45c872077744587e). מגרסה 0.1.0 התוסף נכתב מחדש מאפס.
 
+## 0.5.1 — י״ב טבת תשפ״ז (22.12.2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.5.1/kollel-0.5.1.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.5.1/kollel-standalone-0.5.1.html)
+- דף התוסף בחנות: תיאור וצילומי מסך חדשים, עם מקבלי עול תורה בראש.
+- הכיתוב על ״מקבלי עול תורה״ בעמוד הבית קוצר, ונכנס כולו.
+_נארז: C_
+
 ## 0.5.0 — י״ב טבת תשפ״ז (22.12.2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.5.0/kollel-0.5.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.5.0/kollel-standalone-0.5.0.html)
 - **״אברך״ נמצא בחנות של אוצריא:** [דף התוסף](https://otzaria.org/plugins/6b2a1d67e9e3c241d56ad703). הקישור מופיע גם ב״אודות״ ובכל קובץ שיוצא מהתוסף. [#142](https://github.com/Hadabadra/Prayer-pointA/issues/142)
