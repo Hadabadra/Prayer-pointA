@@ -11,7 +11,9 @@
   --font-ui:'Rubik',system-ui,sans-serif;--font-main:'FrankRuhlCLM','David',serif;
   --radius-sm:.4em;--radius-md:.7em;--radius-lg:1.1em;--radius-pill:999em;
 }
-@media(prefers-color-scheme:dark){:root{
+/* 3.12.0 (#138): הכהות נקבעת לפי אוצריא או ההגדרה — לא לפי מצב המחשב */
+html{color-scheme:light}html.dark{color-scheme:dark}
+html.dark{
   --color-primary:#F0BE6E;--color-on-primary:#452B00;
   --color-surface:#17130E;--color-on-surface:#ECE0D2;--color-on-surface-variant:#D5C4B5;
   --color-surface-container-low:#1F1B16;--color-surface-container:#241F19;
@@ -19,7 +21,7 @@
   --color-outline:#9E8E80;--color-outline-variant:#51453A;
   --color-primary-subtle:rgba(240,190,110,.14);--color-shadow:rgba(0,0,0,.45);--color-page-bg:#0F0C09;
   --color-gold-soft:#3A2E17;
-}}
+}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--color-surface);color:var(--color-on-surface);overflow:hidden}
 body{font-family:var(--font-ui);font-size:1em;line-height:1.5}
@@ -36,7 +38,7 @@ i.oi svg{width:100%;height:100%}
 .wcard::before{content:"";position:absolute;inset:.45em;border:.06em solid var(--color-gold);border-radius:var(--radius-md);pointer-events:none;opacity:.6}
 @keyframes rise{from{opacity:0;transform:translateY(1.2em) scale(.98)}to{opacity:1;transform:none}}
 .wlogo{width:13em;max-width:70%;height:auto;animation:glow 3s ease-in-out infinite alternate}
-@media(prefers-color-scheme:dark){.wlogo{mix-blend-mode:normal;background:var(--color-paper);border-radius:var(--radius-md);padding:.5em}}
+html.dark .wlogo,html.dark .dlg .dlogo{mix-blend-mode:normal;background:var(--color-paper);border-radius:var(--radius-md);padding:.5em}
 @keyframes glow{from{filter:drop-shadow(0 0 0 transparent)}to{filter:drop-shadow(0 0 .6em var(--color-gold-soft))}}
 .welcome h1{font-family:var(--font-main);font-weight:normal;font-size:1.6em;margin:.5em 0 .1em;color:var(--color-on-surface)}
 .welcome h1 b{color:var(--color-primary);font-size:1.25em}
@@ -336,8 +338,18 @@ main#view{background:radial-gradient(ellipse at top,color-mix(in srgb,var(--colo
 .hbrights{opacity:.85}
 
 /* 3.11.0 (#110): לשוניות בחלון האודות */
-.itabs{display:flex;gap:.3em;flex-wrap:wrap;margin:0 0 .9em;padding-inline-end:2.2em;border-bottom:1px solid var(--color-outline-variant)}
-.itabs button{border:0;background:transparent;color:var(--color-on-surface-variant);padding:.45em .9em;border-radius:var(--radius-md) var(--radius-md) 0 0;cursor:pointer;font:inherit}
-.itabs button.on{background:var(--color-primary-subtle);color:var(--color-primary);font-weight:600}
 .whatsnew{margin:.8em 0}
 .whatsnew summary{cursor:pointer;padding:.3em 0}
+/* 3.12.0 (#139): הגדרות, יצירת קשר ואודות בעמוד אחד — כל חלק במסגרת משלו */
+.dlg.info{max-width:56em}
+.ihead{padding-inline-end:2.4em;margin-bottom:.8em}
+.ihead h2{margin:0}
+.inav{display:flex;gap:.4em;flex-wrap:wrap;margin-top:.5em}
+.inav button{border:0;background:var(--color-primary-subtle);color:var(--color-primary);border-radius:var(--radius-pill);padding:.3em .9em;cursor:pointer;font-size:.88em}
+.icard{border:.08em solid var(--color-outline-variant);border-radius:var(--radius-lg);background:var(--color-surface-container-low);padding:1em 1.2em;margin:0 0 1em;scroll-margin-top:.5em}
+.icard>h2{font-size:1.25em;margin:0 0 .5em;display:flex;align-items:center;gap:.4em}
+.icard .crow{background:var(--color-surface)}
+.icard h3:first-of-type{margin-top:.4em}
+.icard select{max-width:100%;font:inherit;padding:.3em .5em;border:.06em solid var(--color-outline-variant);border-radius:var(--radius-md);background:var(--color-surface);color:var(--color-on-surface)}
+.icard input,.icard textarea{color:var(--color-on-surface)}
+.igrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(19em,1fr));gap:.3em 1.8em}
