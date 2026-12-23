@@ -2,6 +2,10 @@
 
 הרעיון: התוסף ׳שמירת סדרים׳ (https://otzaria.org/plugins/6a99d30f45c872077744587e). מגרסה 0.1.0 התוסף נכתב מחדש מאפס.
 
+## 0.7.1 — י״ג טבת תשפ״ז (23.12.2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.7.1/kollel-0.7.1.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.7.1/kollel-standalone-0.7.1.html)
+- **תאריך התחלה לדיווח:** בוחרים ממתי מתחילים, בנפרד לשמירת סדרים ולמקבלי עול תורה. ימים שלפני התאריך לא נספרים בשעות, במכסה ובחיסורים, ומה שנרשם בהם נשמר. בהגדרות של כל אחד מהעמודים. לפי בקשת משתמש. [#155](https://github.com/Hadabadra/Prayer-pointA/issues/155)
+
 ## 0.7.0 — י״ג טבת תשפ״ז (23.12.2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.7.0/kollel-0.7.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.7.0/kollel-standalone-0.7.0.html)
 - **סדר גמיש עם מקסימום (למשל 1:45):** המקסימום חל רק על הדיווח של המסגרת ועל חישוב המלגה. ביעד הלימוד, בסיכומים ובטבלת מקבלי עול תורה נספרות כל שעות הלימוד. גם בסדר קבוע: מי שהקדים או נשאר אחרי הסדר, הזמן נספר ביעד. [#156](https://github.com/Hadabadra/Prayer-pointA/issues/156)

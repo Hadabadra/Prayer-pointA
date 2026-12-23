@@ -160,6 +160,7 @@ var EX = (function () {
     P.t.forEach(function (x) { o[at(x.x.s)] += x.m; }); return o;
   }
   function hSum(k) { return hourCols(k).reduce(function (a, b) { return a + b; }, 0); }
+  function hOl(k) { return k < SD.start('ol') ? 0 : hSum(k); }
   function hMon(k) { var m = A.hebParts(k).m.replace(/['׳]/g, '׳'); return /^אדר א/.test(m) ? 'אדר א׳' : /^אדר/.test(m) ? 'אדר' : /^חש/.test(m) ? 'חשוון' : /^סי/.test(m) ? 'סיוון' : m; }
   // הכללים המיוחדים: total — סך שעות לתקופה במקום מכסה שבועית [ט׳, י׳], כל 5 שעות חסרות = יום · off — שעות שמותר לחסר בימים אלו
   var SPEC = {
@@ -192,17 +193,17 @@ var EX = (function () {
   function hKeys(keys) { var m = hMon(keys[0]); return m === 'תשרי' ? [A.add(keys[0], -1)].concat(keys) : m === 'אלול' ? keys.slice(0, 28) : keys; }
   function hRows(keys, o) {
     var q = o.quota, wq = q * 6, ti = q === 9 ? 0 : 1, m = hMon(keys[0]), sp = SPEC[m] || {}, N = 12;
-    keys = hKeys(keys);
+    keys = hKeys(keys); var kn = keys.filter(function (k) { return o.blank || k >= SD.start('ol'); }).length;
     var rows = [plain('טבלת מעקב — חבורת ' + A.gem(q) + ' שעות — ' + o.label), plain('שם האברך: ' + (o.name || '____________') + '     טלפון: ' + (o.phone || '____________') + '     הכולל: ' + (o.title || '____________')),
       ['תאריך בחודש', 'יום בשבוע'].concat(HC, ['סך הכל', 'מוסר (לסמן V)', 'מכסה', 'חיסורי ימים'])], heads = [2], sums = [], miss = [], mv = 0, all = 0, pool = sp.off || 0, gr = [], mR = [];
-    var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); }, h2 = function (x) { return Math.round(x / 60 * 1e4) / 1e4; }, hrs = function (k) { return o.blank ? 0 : sum(hourCols(k)); }, r2 = function (x) { return Math.round(x * 100) / 100; };
-    var dq = function (k) { var h = A.hebParts(k).d, w = A.wd(k); return w > 4 || (sp.half === h && hMon(k) === m) ? q / 2 : q; }, sd = function (k) { var h = A.hebParts(k).d; return sp.off && h >= sp.days[0] && h <= sp.days[1]; };
+    var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); }, h2 = function (x) { return Math.round(x / 60 * 1e4) / 1e4; }, st0 = o.blank ? '' : SD.start('ol'), hrs = function (k) { return o.blank ? 0 : hOl(k); }, r2 = function (x) { return Math.round(x * 100) / 100; };
+    var dq = function (k) { if (k < st0) return 0; var h = A.hebParts(k).d, w = A.wd(k); return w > 4 || (sp.half === h && hMon(k) === m) ? q / 2 : q; }, sd = function (k) { var h = A.hebParts(k).d; return sp.off && h >= sp.days[0] && h <= sp.days[1]; };
     var line = function (t, i, k, l) { heads.push(rows.length); rows.push([t, '', '', '', '', '', '', '', i, '', k, l]); };
     // תענית אסתר מוקדמת לי״א כשי״ג בשבת; הימים שמותר לחסר בהם: התענית, י״ד וט״ו
     var isOff = function (k) { if (!sd(k)) return false; if (m === 'אדר') { var h = A.hebParts(k).d; return h > 13 || (h === 13 && A.wd(k) !== 6) || (h === 11 && A.wd(k) === 4); } return m !== 'תמוז' || (A.hebParts(k).d === 17 ? A.wd(k) !== 6 : A.wd(k) === 0); };
     function week(w, tot) {
       var S = rows.length + 1, cells = [];
-      w.forEach(function (k) { var c = o.blank ? HC.map(function () { return 0; }) : hourCols(k), R = rows.length + 1, mu = SD.day(k).musar || {}, v = !o.blank && (mu.am || mu.pm), h = A.hebParts(k); if (v) mv++; mR.push(R);
+      w.forEach(function (k) { var c = o.blank || k < st0 ? HC.map(function () { return 0; }) : hourCols(k), R = rows.length + 1, mu = SD.day(k).musar || {}, v = !o.blank && k >= st0 && (mu.am || mu.pm), h = A.hebParts(k); if (v) mv++; mR.push(R);
         rows.push([A.gem(h.d) + (hMon(k) !== m ? ' ' + h.m : '') + (isOff(k) || (sp.half === h.d) ? ' *' : ''), A.DOW[A.wd(k)]].concat(c.map(function (x) { return x ? dd(x) : { blank: 1 }; }), [{ f: 'SUM(C' + R + ':H' + R + ')*24', x: h2(sum(c)) }, v ? 'V' : '', tot ? '' : dq(k), ''])); rows[R - 1].k = k;
         if (isOff(k)) cells.push([R, dq(k), h2(sum(c))]); });
       var E = rows.length, R = E + 1, t = h2(sum(w.map(hrs))), I = { f: 'SUM(I' + S + ':I' + E + ')', x: t, b: 1 }; sums.push(R); all += t;
@@ -224,7 +225,7 @@ var EX = (function () {
     }
     var L = miss.map(function (x) { return 'L' + x[0]; }).join(','), ms = sum(miss.map(function (x) { return x[1]; })), Z = rows.length + 1, st = function (n) { return n <= 2 ? 'עד יומיים — בתוך הכללים' : n === 3 ? 'שלושה ימים — אין מלגה לחודש זה, הרצף נשמר' : 'יותר משלושה ימים — הרצף מתחיל מחדש'; };
     line('סך הכל לחודש', { f: 'SUM(' + sums.map(function (x) { return 'I' + x; }).join(',') + ')', x: r2(all), b: 1 }, '', { f: L ? 'SUM(' + L + ')' : '0', x: ms, i: 1 });
-    rows[Z - 1][9] = { f: 'COUNTIF(J' + mR[0] + ':J' + mR[mR.length - 1] + ',"V")&" מתוך ' + keys.length + '"', s: 1, v: mv + ' מתוך ' + keys.length };
+    rows[Z - 1][9] = { f: 'COUNTIF(J' + mR[0] + ':J' + mR[mR.length - 1] + ',"V")&" מתוך ' + kn + '"', s: 1, v: mv + ' מתוך ' + kn };
     if (L) rows.push(['מצב החודש', { f: 'IF(I' + Z + '=0,"",IF(L' + Z + '<=2,"' + st(2) + '",IF(L' + Z + '=3,"' + st(3) + '","' + st(4) + '")))', s: 1, v: all ? st(ms) : '' }]);
     var mg = L ? ['B' + (Z + 1) + ':L' + (Z + 1)] : [], note = function (t) { var r = [t]; r.note = 1; r.ht = 15 * Math.ceil(t.length / 95) + 3; rows.push(r); mg.push('A' + rows.length + ':L' + rows.length); };
     rows.push([]); note('שעות ממלאים בצורה 5:10 (חמש שעות ועשר דקות). הסיכומים והחיסורים מתחשבים מעצמם.');
@@ -252,5 +253,5 @@ var EX = (function () {
   // תא של הדוח כטקסט — להדפסה
   function cellText(v) { return v == null || v.blank ? '' : typeof v !== 'object' ? String(v) : v.t != null ? A.hhmm(v.t) : v.s ? v.v || '' : v.d ? A.dur(v.d) : ''; }
   function yHtml(sh) { var R = sh.rows, n = R.findIndex(function (r) { return !r.plain; }), out = R.slice(0, n).map(function (r, i) { return i ? '<p>' + A.esc(r[0]) + '</p>' : '<h1>' + A.esc(r[0]) + '</h1>'; }).join('') + '<table class="a-table"><thead><tr>' + R[n].map(function (x) { return '<th>' + A.esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>'; for (var i = n + 1; i < R.length && R[i].length; i++) out += '<tr>' + R[i].map(function (v, c) { var t = A.esc(cellText(v)); return '<td>' + (c > 1 && /^-?[\d:]+$/.test(t) ? '<span class="ltr">' + t + '</span>' : t) + '</td>'; }).join('') + '</tr>'; return out + '</tbody></table>' + (sh.sign ? '<p>חתימה: ________________</p>' : ''); }
-  return { olDialog: olDialog, open: open, run: run, output: output, xlsx: xlsx, yRows: yRows, hRows: hRows, hRules: hRules, hSpec: hSpec, hAdj: hAdj, hMon: hMon, hKeys: hKeys, hourCalc: hourCalc, hYear: hYear, tables: tables, hFile: hFile, hSum: hSum };
+  return { olDialog: olDialog, open: open, run: run, output: output, xlsx: xlsx, yRows: yRows, hRows: hRows, hRules: hRules, hSpec: hSpec, hAdj: hAdj, hMon: hMon, hKeys: hKeys, hourCalc: hourCalc, hYear: hYear, tables: tables, hFile: hFile, hSum: hSum, hOl: hOl };
 })();

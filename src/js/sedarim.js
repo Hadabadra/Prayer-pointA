@@ -19,8 +19,10 @@ var SD = (function () {
   }
   function shownOn(k) { var a = on(k); return shown().filter(function (s) { return a.indexOf(s) >= 0; }); }
   function byId(id) { return list().filter(function (s) { return s.id === id; })[0]; }
+  // ממתי מתחיל הדיווח (a:conf.start): sd — שמירת סדרים, ol — מקבלי עול תורה. מה שלפני התאריך נשמר, אבל לא נספר
+  function start(id) { return (conf().start || {})[id] || ''; }
   // הסדרים של יום מסוים: לפי ימי השבוע ו״ממתי״ / ״עד מתי״
-  function on(k) { var w = A.wd(k); return list().filter(function (s) { return (!s.since || k >= s.since) && (!s.until || k <= s.until) && (!s.days || !s.days.length || s.days.indexOf(w) >= 0) && !(altOf(s, k) || {}).off; }); }
+  function on(k) { if (k < start('sd')) return []; var w = A.wd(k); return list().filter(function (s) { return (!s.since || k >= s.since) && (!s.until || k <= s.until) && (!s.days || !s.days.length || s.days.indexOf(w) >= 0) && !(altOf(s, k) || {}).off; }); }
   // שעות שונות בתקופה מסוימת (בין הזמנים, אלול, שבוע של שמחה): s.alt = [{ f, t, from, to, off }]
   function altOf(s, k) { return (s.alt || []).filter(function (a) { return k >= a.f && k <= (a.t || a.f); })[0]; }
   function eff(k, s) { var a = altOf(s, k); return a && a.from && a.to ? Object.assign({}, s, { from: a.from, to: a.to }) : s; }
@@ -138,7 +140,7 @@ var SD = (function () {
   function short(n) { n = String(n || '').replace(/^סדר\s+/, '').replace(/\s*\(.*$/, ''); return n.length > 6 ? n.slice(0, 6) : n; }
 
   function sumRow(o, keys) {
-    var c = conf(), past = keys.filter(function (k) { return k <= A.today(); }).length, any = (c.goal && c.goal.daily) || (c.goal && c.goal.week && c.goal.week.some(Boolean));
+    var c = conf(), past = keys.filter(function (k) { return k <= A.today() && k >= start('sd'); }).length, any = (c.goal && c.goal.daily) || (c.goal && c.goal.week && c.goal.week.some(Boolean));
     var cell = function (id, v, l, cls) { return id && !MK.show(id) ? '' : '<div class="sd-sum' + (cls ? ' ' + cls : '') + '"><b>' + v + '</b><span>' + l + '</span></div>'; };
     return '<div class="sd-sums" id="sd-sums">' + cell('cMin', A.dur(o.min), 'שעות לימוד' + (o.over ? '<br>' + (o.capped ? 'ועוד ' : 'מהן ') + A.dur(o.over) + ' מעבר למקסימום של סדר גמיש' : '')) + cell('cDays', o.days + '/' + past, 'ימים עם לימוד') + cell('cFull', o.full, 'סדרים: ' + A.esc(MK.st('full')[1]), 'is-full') +
       cell('cLate', o.late, A.esc(MK.st('late')[1]) + (o.lateMin ? ' (' + A.dur(o.lateMin) + ')' : '') + (o.big ? ', מהם גדולים: ' + o.big : '') + grades().map(function (g, i) { return o.gr[i] ? '<br>' + A.esc(g.n) + ': ' + o.gr[i] : ''; }).join(''), 'is-late') + cell('cPart', o.part, A.esc(MK.st('part')[1]), 'is-part') + cell('cAbs', o.abs, A.esc(MK.st('abs')[1]), 'is-abs') +
@@ -442,7 +444,7 @@ var SD = (function () {
     });
   }
 
-  A.page({ id: 'sedarim', title: 'שמירת סדרים', set: ['sdview', 'marks', 'show', 'state', 'sedarim', 'track', 'goal', 'cal'], exp: ['sedarim'], render: render });
+  A.page({ id: 'sedarim', title: 'שמירת סדרים', set: ['start', 'sdview', 'marks', 'show', 'state', 'sedarim', 'track', 'goal', 'cal'], exp: ['sedarim'], render: render });
   async function markChange(e) { var m = e.target.dataset && e.target.dataset.mk && MK.byId(e.target.dataset.mk); if (!m) return false; await edit(A.today(), function (x) { MK.put(x, m, null, e.target.checked); }); A.refresh(); return true; }
   // הסדר שרץ עכשיו ועוד לא נרשמה בו כניסה או חיסור
   function running(k) { var n = A.nowMin(); return on(k).map(function (x) { return eff(k, x); }).filter(function (x) { var a = A.toMin(x.from), b = A.toMin(x.to), r = rec(k, x.id); return x.kind !== 'flex' && a != null && b != null && n >= a - 10 && n < (b < a ? b + 1440 : b) && !r.in && !r.abs; })[0]; }
@@ -482,5 +484,5 @@ var SD = (function () {
     if (act === 'flex-toggle') { await edit(today, function (x) { x.s = x.s || {}; var o = x.s[id] = x.s[id] || {}; if (o.open) { (o.list = o.list || []).push({ s: o.open, e: A.hhmm(A.nowMin()) }); delete o.open; } else o.open = A.hhmm(A.nowMin()); }); A.refresh(); return true; }
     return false;
   }
-  return { list: list, on: on, byId: byId, load: load, day: day, rec: rec, edit: edit, minutes: minutes, spans: spans, tSpans: tSpans, parts: parts, over: over, absText: absText, sNotes: sNotes, dayMin: dayMin, timerMin: timerMin, summary: summary, todayBar: todayBar, sumRow: sumRow, todayClick: todayClick, tanadOn: tanadOn, status: status, grades: grades, gradeAt: gradeAt, eff: eff, goalOf: goalOf, markChange: markChange, autoIn: autoIn, askIn: askIn, running: running, enter: enter, notices: notices, KINDS: KINDS, resetMode: function () { mode = null; }, lateBy: lateBy, sederDialog: sederDialog, dayDialog: dayDialog };
+  return { start: start, list: list, on: on, byId: byId, load: load, day: day, rec: rec, edit: edit, minutes: minutes, spans: spans, tSpans: tSpans, parts: parts, over: over, absText: absText, sNotes: sNotes, dayMin: dayMin, timerMin: timerMin, summary: summary, todayBar: todayBar, sumRow: sumRow, todayClick: todayClick, tanadOn: tanadOn, status: status, grades: grades, gradeAt: gradeAt, eff: eff, goalOf: goalOf, markChange: markChange, autoIn: autoIn, askIn: askIn, running: running, enter: enter, notices: notices, KINDS: KINDS, resetMode: function () { mode = null; }, lateBy: lateBy, sederDialog: sederDialog, dayDialog: dayDialog };
 })();
