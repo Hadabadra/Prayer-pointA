@@ -69,7 +69,7 @@ var XT = (function () {
     var a = SD.summary(past), b = SD.summary(prev); if (!b.min) return '';
     return '<section class="a-card" id="gr-cmp"><h3>לעומת התקופה הקודמת <span class="muted">(' + A.esc(PL.label(prev)) + ')</span></h3><table class="a-table"><tr><th></th><th>עכשיו</th><th>קודם</th><th>הפרש</th></tr>' + [['שעות לימוד', 'min', 1], [MK.st('full')[1], 'full'], [MK.st('late')[1], 'late'], [MK.st('abs')[1], 'abs']].map(function (x) { var f = function (v) { return x[2] ? A.dur(v) : v; }; return '<tr><td>' + A.esc(x[0]) + '</td><td>' + f(a[x[1]]) + '</td><td>' + f(b[x[1]]) + '</td><td>' + delta(a[x[1]], b[x[1]], x[2]) + '</td></tr>'; }).join('') + '</table></section>';
   }
-  function init() { A.page({ id: 'tasks', title: 'משימות', exp: ['tasks'], render: renderTasks }); }
+  function init() { A.page({ id: 'tasks', title: 'משימות ואירועים', exp: ['tasks', 'events'], render: A.combo('tasks', [renderTasks, PL.renderEvents]) }); }
   init();
   return { due: due, when: when, send: send, report: report, streak: streak, compare: compare, text: text, compose: compose };
 })();
