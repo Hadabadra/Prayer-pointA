@@ -2,6 +2,18 @@
 
 הרעיון: התוסף ׳שמירת סדרים׳ (https://otzaria.org/plugins/6a99d30f45c872077744587e). מגרסה 0.1.0 התוסף נכתב מחדש מאפס.
 
+## 0.7.0 — י״ג טבת תשפ״ז (23.12.2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.7.0/kollel-0.7.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.7.0/kollel-standalone-0.7.0.html)
+- **סדר גמיש עם מקסימום (למשל 1:45):** המקסימום חל רק על הדיווח של המסגרת ועל חישוב המלגה. ביעד הלימוד, בסיכומים ובטבלת מקבלי עול תורה נספרות כל שעות הלימוד. גם בסדר קבוע: מי שהקדים או נשאר אחרי הסדר, הזמן נספר ביעד. [#156](https://github.com/Hadabadra/Prayer-pointA/issues/156)
+- **בלי ספירה כפולה:** טיימר שפעל בזמן סדר רשום, או שני סדרים חופפים, נספרים פעם אחת. [#157](https://github.com/Hadabadra/Prayer-pointA/issues/157)
+- **עמוד הכניסה:** שני הסמלים זה לצד זה, והאברך לומד בספר שמונח על הסטנדר ונפתח לפניו. [#158](https://github.com/Hadabadra/Prayer-pointA/issues/158)
+- **חלון יצוא אחד:** בוחרים איזה יצוא, איזה טווח, אילו מסגרות וסדרים, אילו פרטים ואיזו צורה. גם הדוח לכולל יוצא עכשיו לכל טווח, ולא רק לחודש שלם. [#161](https://github.com/Hadabadra/Prayer-pointA/issues/161)
+- **חיסור ואיחור:** בחיסור שנכתבה לו סיבה, הסיבה מופיעה במקום המילה ״חיסור״. גם לאיחור אפשר לכתוב סיבה, והיא מופיעה בהערות. [#160](https://github.com/Hadabadra/Prayer-pointA/issues/160)
+- **בחירת טווח במסגרות ובחשבון הכספי:** חודש, או מתאריך עד תאריך. מלגת הבסיס מחושבת לפי אורך הטווח. [#162](https://github.com/Hadabadra/Prayer-pointA/issues/162)
+- **תפריט צד מצומצם:** אייקונים בלבד, ונפתח בריחוף. הכפתור בראש התפריט. [#163](https://github.com/Hadabadra/Prayer-pointA/issues/163)
+- **מקבלי עול תורה:** כפתור אחד, ״הורדת אקסל״, ובו בוחרים חודש, שנה שלמה, שנה אחרת או טבלה ריקה. [#164](https://github.com/Hadabadra/Prayer-pointA/issues/164)
+- שורת הקרדיט בקבצים מתאימה לכל המשתמשים. [#159](https://github.com/Hadabadra/Prayer-pointA/issues/159)
+
 ## 0.6.0 — י״ג טבת תשפ״ז (22.12.2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.6.0/kollel-0.6.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.6.0/kollel-standalone-0.6.0.html)
 - **לחברי חבורת מקבלי עול תורה:** עמוד כניסה עם הסמל של החבורה. הוא נסגר מעצמו אחרי שלוש שניות, ואפשר לכבות אותו בהגדרות. [#128](https://github.com/Hadabadra/Prayer-pointA/issues/128)

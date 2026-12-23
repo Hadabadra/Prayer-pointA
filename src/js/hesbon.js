@@ -23,11 +23,9 @@ var HS = (function () {
   // אוטומטי: רגעי לימוד מהסדרים (כניסה–יציאה, קטעים גמישים) ומהטיימר
   function studyAt(k) {
     var iv = []; if (!MK.show('hsAuto')) return iv;
-    SD.on(k).forEach(function (s0) { var s = SD.eff(k, s0), r = SD.rec(k, s.id); if (r.abs) return;
-      if (r.in) iv.push([A.toMin(r.in), A.toMin(r.out || (k === A.today() ? A.hhmm(A.nowMin()) : s.to))]);
-      (r.list || []).concat(r.more || []).forEach(function (x) { iv.push([A.toMin(x.s), A.toMin(x.e)]); }); });
-    (((A.peek('a:tl:' + A.ym(k)) || {})[k]) || []).forEach(function (x) { if (x.s && x.e) iv.push([A.toMin(x.s), A.toMin(x.e)]); });
-    return iv.filter(function (x) { return x[0] != null && x[1] != null; }).map(function (x) { return x[1] < x[0] ? [x[0], x[1] + 1440] : x; });
+    SD.on(k).forEach(function (s) { iv = iv.concat(SD.spans(k, s)); });
+    (((A.peek('a:tl:' + A.ym(k)) || {})[k]) || []).forEach(function (x) { if (x.s && x.e) iv = iv.concat(SD.tSpans(x)); });
+    return iv;
   }
   function catAt(k, m, iv) {
     var own = marks(k)[m]; if (own) return { id: own, auto: false };

@@ -3,6 +3,7 @@
 
 var IC = (function () {
   var P = {
+    menu: 'M4.5 7h15M4.5 12h15M4.5 17h15',
     home: 'M4 11.2 12 4.5l8 6.7V19a1 1 0 0 1-1 1h-4.6v-5.4H9.6V20H5a1 1 0 0 1-1-1z',
     sedarim: 'M4.5 6.5h15V20h-15zM4.5 10.4h15M8.5 4v4M15.5 4v4M8.6 15l2.2 2.2 4.4-4.4',
     hesbon: 'M4 5h16v14H4zM4 9.6h16M4 14.3h16M9.3 5v14M14.6 5v14',
