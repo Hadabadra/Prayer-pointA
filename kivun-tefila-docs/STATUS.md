@@ -1,6 +1,6 @@
 # כיוון תפילה — מצב (STATUS)
 
-**בפיתוח (חיים אליעזר שלמה).** גרסה אחרונה: **5.5.1** (22.12.2026), Release `kivun-tefila-v5.5.1`, בחנות.
+**בפיתוח (חיים אליעזר שלמה).** גרסה אחרונה: **5.6.0** (23.12.2026), Release `kivun-tefila-v5.6.0`. בחנות: 5.5.1, עד ההעלאה הבאה.
 
 - ענף: `כיוון-תפילה` ב-Hadabadra/Prayer-pointA. קוד: `kivun-tefila/`, בנייה: `kivun-tefila-build/` (`pack.py`), תיעוד: `kivun-tefila-docs/`.
 - שחרור: דחיפה לענף עם גרסה חדשה ב-manifest וקובץ `kivun-tefila-<v>.otzplugin` תואם (CI בודק שם+CRC) → `kivun-release.yml` יוצר Release.
