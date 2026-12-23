@@ -44,6 +44,7 @@ jobs:
           publish: ${{ github.event_name != 'push' && 'auto' || (contains(github.event.head_commit.message, '[חנות]') && 'auto' || 'false') }}
           force: ${{ github.event.inputs.force || false }}
           reports-consent: 'true'
+          update-image: 'true' # הסמל שב-manifest מחליף את תמונת התוסף בחנות
       - name: Release בגיטהאב
         env:
           GH_TOKEN: ${{ github.token }}
