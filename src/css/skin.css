@@ -120,3 +120,4 @@ body[data-nav=top] .a-nav { background: var(--surface-panel); position: static; 
 body[data-nav=top] .nv-t { display: none; } @media (max-width: 46em) { .nv-t { display: none !important; } }
 .x-g { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: .3em 1em; align-items: center; } .x-g .sd-inl { margin: 0; } #ex-g { gap: .7em; } #x-k { margin-bottom: .6em; }
 @media print { .art-sway { animation: none; } }
+.ol-t td.is-off { opacity: .45; }

@@ -10,6 +10,7 @@ var OL = (function () {
   function td(v) { if (v == null || v === '') return ''; if (typeof v !== 'object') return A.esc(v); if (v.blank) return ''; if (v.d != null) return A.dur(v.d); if (v.i) return v.x === '' ? '' : String(v.x); if (v.x != null) return v.x === '' ? '' : h2(v.x); return A.esc(v.v || ''); }
   // תאי השעות והמוסר נערכים במקום, עד היום
   function cellHtml(k, v, c) {
+    if (k && k < SD.start('ol')) return '<td class="is-off">' + (c < 2 ? td(v) : '') + '</td>';
     if (k && k <= A.today() && c > 1 && c < 8) { var m = (SD.day(k).ol || {})[c - 2]; return '<td class="' + (m != null ? 'is-m' : '') + '"><input type="text" class="ol-i" data-k="' + k + '" data-c="' + (c - 2) + '" value="' + (m === 0 ? '0:00' : td(v)) + '" autocomplete="off" aria-label="' + A.esc(A.dayTitle(k)) + '"' + (m != null ? ' title="נכתב בטבלה. מוחקים את התוכן כדי לחזור לחישוב מהסדרים"' : '') + '></td>'; }
     if (k && k <= A.today() && c === 9) return '<td><input type="checkbox" class="ol-mu" data-k="' + k + '"' + (v ? ' checked' : '') + ' aria-label="מוסר"></td>';
     return '<td>' + (c === 10 && typeof v === 'number' ? h2(v) : td(v)) + '</td>';
@@ -19,11 +20,13 @@ var OL = (function () {
     return '<div class="a-tablewrap"><table class="a-table ol-t"><thead><tr>' + s.rows[2].map(function (x) { return '<th>' + A.esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' + r.map(function (x, i) { var sum = s.heads.indexOf(i + 3) >= 0, m = x[0] === 'מצב החודש'; return '<tr class="' + (sum ? 'is-sum' : '') + '">' + (m ? '<td>' + A.esc(x[0]) + '</td><td colspan="11">' + td(x[1]) + '</td>' : x.map(function (v, c) { return cellHtml(x.k, v, c); }).join('')) + '</tr>'; }).join('') + '</tbody></table></div>';
   }
   // בתקופות שיש להן סך שעות כולל (תשרי, ניסן, מח׳ באב) אין מכסה יומית ושבועית
+  // המכסה של השבוע, בלי הימים שלפני תאריך ההתחלה
+  function weekNeed(t) { var a = A.add(t, -A.wd(t)), n = cfg().q * 360; return a >= SD.start('ol') ? n : A.range(a, A.add(a, 6)).reduce(function (x, k) { return x + quota(k); }, 0); }
   function total(k) { var s = EX.hSpec(k); return s.total && A.hebParts(k).d >= (s.from || 1) ? s.total[cfg().q === 9 ? 0 : 1] : 0; }
-  function quota(k) { var q = cfg().q * 60; return A.wd(k) > 4 || EX.hSpec(k).half === A.hebParts(k).d ? q / 2 : q; }
+  function quota(k) { if (k < SD.start('ol')) return 0; var q = cfg().q * 60; return A.wd(k) > 4 || EX.hSpec(k).half === A.hebParts(k).d ? q / 2 : q; }
   async function nums() {
-    var t = A.today(), wk = A.range(A.add(t, -A.wd(t)), t), mk = A.month(t).keys.filter(function (k) { return k <= t; }), sum = function (l) { return l.reduce(function (a, k) { return a + EX.hSum(k); }, 0); };
-    await PL.loadAll(wk.concat(mk)); return { day: EX.hSum(t), week: sum(wk), month: sum(mk), need: cfg().q * 360, dq: quota(t), total: total(t) * 60 };
+    var t = A.today(), wk = A.range(A.add(t, -A.wd(t)), t), mk = A.month(t).keys.filter(function (k) { return k <= t; }), sum = function (l) { return l.reduce(function (a, k) { return a + EX.hOl(k); }, 0); };
+    await PL.loadAll(wk.concat(mk)); return { day: EX.hOl(t), week: sum(wk), month: sum(mk), need: weekNeed(t), dq: quota(t), total: total(t) * 60 };
   }
   // הכרטיס של החבורה בעמוד הבית
   async function homeCard() {
@@ -40,7 +43,7 @@ var OL = (function () {
   async function hide(off) { var c = await A.get('a:conf', {}); c.pg = c.pg || {}; c.pg.ol = Object.assign({}, c.pg.ol); if (off) c.pg.ol.off = true; else delete c.pg.ol.off; await A.set('a:conf', c); AW.applyNav(); }
   function sent(k) { return !!cfg().sent[A.month(k).keys[0]]; }
   // א׳–ה׳ בחודש: עוד לא דווח על החודש שעבר
-  function due() { var t = A.today(), d = A.hebParts(t).d, p = A.month(t).prev; return !cfg().on || A.hidden('ol') || d > 5 || sent(p) ? null : { id: 'olrep', go: 'ol', f: '#ol-sent', h: '<b>מקבלי עול תורה</b>: לדווח על שעות ' + A.esc(A.month(p).label) + (d === 5 ? ' — היום האחרון' : ', עד ה׳ בחודש') }; }
+  function due() { var t = A.today(), d = A.hebParts(t).d, p = A.month(t).prev; return !cfg().on || A.hidden('ol') || d > 5 || sent(p) || A.add(A.month(t).keys[0], -1) < SD.start('ol') ? null : { id: 'olrep', go: 'ol', f: '#ol-sent', h: '<b>מקבלי עול תורה</b>: לדווח על שעות ' + A.esc(A.month(p).label) + (d === 5 ? ' — היום האחרון' : ', עד ה׳ בחודש') }; }
   // ------------------------------------------------------------ כתיבה לטבלה וייבוא
   var undo = null;
   function manual(ks) { return EX.hKeys(ks).reduce(function (n, k) { return n + Object.keys(SD.day(k).ol || {}).length; }, 0); }
@@ -82,14 +85,15 @@ var OL = (function () {
       var calc = EX.hourCalc(k), o = {}, v = q.parts.map(function (p) { return p == null || isNaN(p) ? null : p; }); if (q.total) v[1] = q.total;
       if (v.every(function (p) { return p == null; })) return; v.forEach(function (p, i) { if (p != null) o[i] = p; else if (calc[i]) o[i] = 0; }); d.ol = o;
     });
+    var mn = Object.keys(put).sort()[0]; if (mn && mn < SD.start('ol')) { var c0 = await A.get('a:conf', {}); c0.start = Object.assign({}, c0.start, { ol: mn }); await A.set('a:conf', c0); }
     undo = u; anchor = sh[0].mo.keys[0]; if (!cfg().on) await save({ on: true }); A.toast(n ? (n === 1 ? 'יום אחד יובא' : n + ' ימים יובאו') + ' לטבלה' : 'לא נוספו שעות: בכל הימים שבקובץ כבר יש רישום', n ? 'ok' : 'error'); A.go('ol');
   }
   async function render(el, opts) {
     anchor = anchor || A.today(); if (opts && opts.focus === '#ol-sent') anchor = A.month(A.today()).prev; var o = cfg(), mo = A.month(anchor), me = await A.get('a:me', {}), fr = await A.get('a:frames', []); await PL.loadAll(A.range(A.add(mo.keys[0], -8), A.add(mo.keys[mo.keys.length - 1], 7)));
-    var t = A.today(), wk = A.range(A.add(t, -A.wd(t)), t), need = o.q * 6 * 60, tp = total(t), tot, wm; await PL.loadAll(wk);
+    var t = A.today(), wk = A.range(A.add(t, -A.wd(t)), t), need = weekNeed(t), tp = total(t), tot, wm; await PL.loadAll(wk);
     var build = function () {
       var s = EX.hRows(mo.keys, { quota: o.q, label: mo.label, name: me.name, phone: me.phone, title: (fr[0] || {}).name }), st = s.rows.filter(function (r) { return r[0] === 'מצב החודש'; })[0], man = manual(mo.keys);
-      tot = s.rows.filter(function (r) { return r[0] === 'סך הכל לחודש'; })[0]; wm = wk.reduce(function (n, k) { return n + EX.hSum(k); }, 0);
+      tot = s.rows.filter(function (r) { return r[0] === 'סך הכל לחודש'; })[0]; wm = wk.reduce(function (n, k) { return n + EX.hOl(k); }, 0);
       return '<div class="sd-sums"><div class="sd-sum"><b>' + td(tot[8]) + '</b><span>שעות החודש</span></div><div class="sd-sum"><b>' + A.dur(wm) + (tp ? '' : ' / ' + A.dur(need)) + '</b><span>' + (tp ? 'השבוע. בתקופה הזו: ' + tp + ' שעות בסך הכול' : 'השבוע, מתוך המכסה') + '</span></div><div class="sd-sum' + (tot[11].x > 2 ? ' is-abs' : '') + '"><b>' + tot[11].x + '</b><span>חיסורי ימים' + (st && st[1].v ? '<br>' + A.esc(st[1].v) : '') + '</span></div><div class="sd-sum"><b>' + A.esc(tot[9].v) + '</b><span>ימים עם מוסר</span></div></div>' + '<p class="muted ol-ed">כותבים שעות ישר בטבלה, למשל 5:10. Enter עובר ליום הבא, ואפשר גם להדביק מאקסל.' + (man ? ' <span class="ol-mn">' + (man === 1 ? 'תא אחד נכתב' : man + ' תאים נכתבו') + ' ידנית או יובאו.</span> <button type="button" class="a-link" data-ol="reset">חזרה לחישוב מהסדרים</button>' : '') + (undo ? ' <button type="button" class="a-link" data-ol="undo">ביטול הייבוא האחרון</button>' : '') + '</p>' + sheetHtml(s);
     };
     el.innerHTML = '<div class="a-head"><h2><img class="ol-logo" src="icon/ol.png" alt="">מקבלי עול תורה</h2><div class="a-tools"><span class="a-seg" id="ol-q"><button type="button" data-q="9" class="' + (o.q === 9 ? 'is-on' : '') + '">ט׳ שעות</button><button type="button" data-q="10" class="' + (o.q === 10 ? 'is-on' : '') + '">י׳ שעות</button></span><button type="button" class="a-btn is-i" data-ol="prev" title="חודש קודם">›</button><b class="a-mlabel">' + A.esc(mo.label) + '</b><button type="button" class="a-btn is-i" data-ol="next" title="חודש הבא">‹</button></div></div>' +
@@ -133,6 +137,6 @@ var OL = (function () {
   }
   function rules(k) { var s = EX.hRules(k); return A.dialog('הכללים', '<div class="ol-rules selectable">' + s.rows.slice(1).map(function (r, i) { return !r.length || (r.link || r.credit) ? '' : s.heads.indexOf(i + 1) >= 0 ? '<h4>' + A.esc(r[0] ? r[0] + ' · ' : '') + A.esc(r[1]) + '</h4>' : '<p>' + (r[0] ? '<b>' + A.esc(r[0]) + '</b> ' : '') + A.esc(r[1]) + '</p>'; }).join('') + '</div>', [['סגירה', '']]); }
   function mail(mo, h, d, me) { return XT.compose({ to: MAIL, title: 'מייל לחבורת מקבלי עול תורה', subject: 'שעות הלימוד — ' + mo.label + (me.name ? ' — ' + me.name : ''), body: 'לכבוד חבורת מקבלי עול תורה,\n\nשעות הלימוד שלי בחודש ' + mo.label + ' (מסלול ' + A.gem(cfg().q) + ' שעות): ' + h + '\nחיסורי ימים: ' + d + '\n\n' + (me.name || '') + (me.phone ? '\nטלפון: ' + me.phone : '') + '\n', note: 'כדי לצרף את הטבלה: מורידים את האקסל בכפתור שבעמוד, וגוררים אותו להודעה שנפתחת.' }); }
-  A.page({ id: 'ol', title: 'מקבלי עול תורה', render: render });
+  A.page({ id: 'ol', title: 'מקבלי עול תורה', set: ['start'], render: render });
   return { cfg: cfg, save: save, hide: hide, due: due, sent: sent, homeCard: homeCard, homeClick: homeClick, importFile: importFile };
 })();
