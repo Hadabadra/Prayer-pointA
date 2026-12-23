@@ -13,7 +13,7 @@
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.6.0';
+  var VERSION = '0.7.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
@@ -176,7 +176,7 @@ var A = (function () {
 
   // קישורי ההורדה והקרדיט — בכל קובץ שיוצא מהתוסף, כקישורים לחיצים
   var REL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/', REPO = 'https://github.com/Hadabadra/Prayer-pointA', IDEA = 'https://otzaria.org/plugins/6a99d30f45c872077744587e', STORE = 'https://otzaria.org/plugins/6b2a1d67e9e3c241d56ad703';
-  var CREDIT = 'הופק בתוסף ״אברך״, לחברי חבורת מקבלי עול תורה · © כל הזכויות שמורות', LINKS = [['התוסף בחנות של אוצריא', STORE], ['הורדה מ־GitHub', REL + 'kollel.otzplugin'], ['קובץ עצמאי, בלי אוצריא', REL + 'kollel-standalone.html'], ['כל הגרסאות ב־GitHub', REPO + '/blob/%D7%9B%D7%95%D7%9C%D7%9C/docs/CHANGELOG.md']];
+  var CREDIT = 'הופק בתוסף ״אברך״ · © כל הזכויות שמורות', LINKS = [['התוסף בחנות של אוצריא', STORE], ['הורדה מ־GitHub', REL + 'kollel.otzplugin'], ['קובץ עצמאי, בלי אוצריא', REL + 'kollel-standalone.html'], ['כל הגרסאות ב־GitHub', REPO + '/blob/%D7%9B%D7%95%D7%9C%D7%9C/docs/CHANGELOG.md']];
   function foot() { return CREDIT + '\n' + LINKS.map(function (l) { return l[0] + ': ' + l[1]; }).join('\n'); }
   function footHtml() { return '<p class="a-print-foot">' + esc(CREDIT) + ' · ' + LINKS.map(function (l) { return '<a href="' + l[1] + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>'; }).join(' · ') + '</p>'; }
 

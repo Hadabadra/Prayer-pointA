@@ -8,46 +8,49 @@ var FR = (function () {
   function seatOf(s, f) { var g = function (k) { return (s && s[k]) || (f && f[k]) || ''; }; return [g('row') && 'טור ' + g('row'), g('bench') && 'ספסל ' + g('bench'), g('spot') && 'מקום ' + g('spot'), g('seat'), g('chav') && 'חברותא: ' + g('chav')].filter(Boolean).join(', '); }
   var PAY = [['base', 'מלגת בסיס (₪ לחודש)'], ['perHour', 'לשעה (₪)'], ['perSeder', 'לסדר מלא (₪)'], ['lateFine', 'קנס לאיחור (₪)'], ['bigFine', 'קנס לאיחור גדול (₪, במקום הרגיל)'], ['absentFine', 'קנס לחיסור (₪)'], ['testPay', 'למבחן (₪)']];
   var PER = [['month', 'לחודש'], ['musar', 'ליום מוסר'], ['hour', 'לשעה'], ['seder', 'לסדר מלא'], ['test', 'למבחן']];
-  var anchor = null;
+  var R0 = {};
 
   // מבחנים בחודש: מה שנרשם ידנית + מבחנים שסומנו ״בוצע״ בעמוד האירועים ושייכים למסגרת
   function doneTests(f, keys) { return ((A.peek('a:events')) || []).reduce(function (n, e) { if (e.kind !== 'test' || e.frame !== f.id) return n; return n + Object.keys(e.done || {}).filter(function (k) { return keys.indexOf(k) >= 0; }).length; }, 0); }
 
+  // חודשים שלמים שבטווח: טווח שאינו חודש עברי שלם נחשב לפי אורכו (כ׳ עד כ׳ = חודש אחד)
+  function mN(keys) { return Math.max(1, Math.round(keys.length / 29.53)); }
+  // לאיזה חודש שייך מספר המבחנים שנכתב ידנית: החודשים שהסתיימו בטווח, ואם אין — החודש של סוף הטווח
+  function tKeys(keys) { var cal = (A.peek('a:conf') || {}).calendar, o = [], k = keys[0], z = keys[keys.length - 1]; while (k <= z) { var m = A.month(k, cal), l = m.keys[m.keys.length - 1]; if (l <= z) o.push(A.ym(l)); k = m.next; } if (!o.length) { var q = A.month(z, cal).keys; o.push(A.ym(q[q.length - 1])); } return o; }
   function calc(f, keys) {
     var ids = SD.list().filter(function (s) { return s.frame === f.id; }).map(function (s) { return s.id; });
-    var o = SD.summary(keys, ids.length ? ids : ['__none']), p = f.pay || {}, hand = ((f.tests || {})[A.ym(keys[keys.length - 1])]) || 0, ev = doneTests(f, keys), tests = hand + ev;
+    var o = SD.summary(keys, ids.length ? ids : ['__none']), p = f.pay || {}, hand = tKeys(keys).reduce(function (n, y) { return n + (+(f.tests || {})[y] || 0); }, 0), mn = mN(keys), ev = doneTests(f, keys), tests = hand + ev;
     var G = SD.grades(), gf = 0, gn = 0; G.forEach(function (g, i) { if (g.f) { gn += o.gr[i] || 0; gf += g.f * (o.gr[i] || 0); } }); // לדרגה שיש לה קנס — הוא במקום הקנס הרגיל
     var lf = gn ? Math.max(0, o.late - gn) * (+p.lateFine || 0) + gf : (+p.lateFine || 0) * (p.bigFine ? o.late - o.big : o.late) + (+p.bigFine || 0) * o.big;
-    var money = (+p.base || 0) + (+p.perHour || 0) * o.min / 60 + (+p.perSeder || 0) * o.full - lf - (+p.absentFine || 0) * o.abs + (+p.testPay || 0) * tests;
-    var ex = (f.extra || []).map(function (x) { var q = x.per === 'musar' ? o.musar : x.per === 'hour' ? o.min / 60 : x.per === 'seder' ? o.full : x.per === 'test' ? tests : 1; return { name: x.name, sum: Math.round((+x.sum || 0) * q) }; });
+    var money = (+p.base || 0) * mn + (+p.perHour || 0) * o.min / 60 + (+p.perSeder || 0) * o.full - lf - (+p.absentFine || 0) * o.abs + (+p.testPay || 0) * tests;
+    var ex = (f.extra || []).map(function (x) { var q = x.per === 'musar' ? o.musar : x.per === 'hour' ? o.min / 60 : x.per === 'seder' ? o.full : x.per === 'test' ? tests : mn; return { name: x.name, sum: Math.round((+x.sum || 0) * q) }; });
     ex.forEach(function (x) { money += x.sum; });
-    return { o: o, n: ids.length, tests: tests, hand: hand, ev: ev, ex: ex, money: Math.round(money) };
+    return { o: o, mn: mn, n: ids.length, tests: tests, hand: hand, ev: ev, ex: ex, money: Math.round(money) };
   }
 
   async function render(el) {
     await A.get('a:events', []); var me = await A.get('a:me', {});
-    var list = await A.get('a:frames', []), c = A.peek('a:conf') || {}; anchor = anchor || A.today();
-    var mo = A.month(anchor, c.calendar); await SD.load(mo.keys);
-    var h = '<div class="a-head"><h2>מסגרות</h2><div class="a-tools"><button type="button" class="a-btn" data-fr="prev">›</button><b class="a-mlabel">' + A.esc(mo.label) + '</b><button type="button" class="a-btn" data-fr="next">‹</button><button type="button" class="a-btn is-pri" data-fr="add" id="fr-add">הוספת מסגרת</button></div></div>' +
+    var list = await A.get('a:frames', []), mo = PL.rg(R0); await SD.load(mo.keys);
+    var h = '<div class="a-head"><h2>מסגרות</h2><div class="a-tools">' + mo.html + '<button type="button" class="a-btn is-pri" data-fr="add" id="fr-add">הוספת מסגרת</button></div></div>' +
       '<details class="a-card" id="me-box"' + (Object.keys(me).length ? '' : ' open') + '><summary><b>פרטים אישיים</b> <span class="muted">נשמרים רק במחשב הזה, ולא נשלחים לשום מקום</span></summary><div class="a-form" id="me-form">' +
       ME.map(function (x) { return '<label>' + x[1] + ' ' + (x[0] === 'notes' ? '<textarea data-me="notes" rows="2">' + A.esc(me.notes || '') + '</textarea>' : '<input type="text" data-me="' + x[0] + '" value="' + A.esc(me[x[0]] || '') + '">') + '</label>'; }).join('') +
       '</div></details><p><button type="button" class="a-btn is-pri" id="me-print" data-fr="sheet">דף חירום — ״היכן אני לומד״</button></p>' +
-      '<p class="muted">לכל מסגרת — הפרטים, הסדרים ששייכים אליה (בעריכת סדר בוחרים מסגרת) וכללי התשלום. החישוב משוער בלבד.</p>';
+      '<p class="muted">לכל מסגרת — הפרטים, הסדרים ששייכים אליה (בעריכת סדר בוחרים מסגרת) וכללי התשלום. החישוב לפי הטווח שנבחר למעלה, והוא משוער בלבד.</p>';
     var tot = { min: 0, full: 0, late: 0, abs: 0, money: 0 };
     list.forEach(function (f, i) {
       var r = calc(f, mo.keys); tot.min += r.o.min; tot.full += r.o.full; tot.late += r.o.late; tot.abs += r.o.abs; tot.money += r.money;
       h += '<div class="a-card fr-card" id="fr-' + f.id + '"><div class="fr-h"><b>' + A.esc(f.name || 'מסגרת') + '</b><span class="muted">' + A.esc(f.kind || '') + '</span><button type="button" class="a-btn is-s" data-fr="edit" data-i="' + i + '">עריכה</button>' + (f.report && MK.show('report') ? '<button type="button" class="a-btn is-s" data-fr="rep" data-i="' + i + '" title="' + A.esc(f.report) + '">דיווח על ' + A.esc(mo.label) + '</button>' : '') + (f.mail && MK.show('report') ? '<button type="button" class="a-btn is-s" data-fr="mail" data-i="' + i + '" title="' + A.esc(f.mail) + '">' + IC('mail') + 'שליחה למשרד הכולל</button>' : '') + '</div>' +
         '<div class="fr-grid">' + FIELDS.slice(2).filter(function (x) { return f[x[0]]; }).map(function (x) { return '<span><small>' + x[1] + '</small>' + A.esc(f[x[0]]) + '</span>'; }).join('') + '</div>' + sedarimOf(f) +
         '<table class="a-table fr-calc"><tr><th>סדרים משויכים</th><td>' + (r.n || '— (בעריכת סדר בוחרים מסגרת)') + '</td><th>זמן לימוד</th><td>' + A.dur(r.o.min) + '</td><th>סדרים מלאים</th><td>' + r.o.full + '</td></tr>' +
-        '<tr><th>איחורים</th><td>' + r.o.late + '</td><th>חיסורים</th><td>' + r.o.abs + '</td><th>מבחנים החודש</th><td><input type="number" min="0" class="fr-tests" data-i="' + i + '" value="' + r.hand + '">' + (r.ev ? ' + ' + r.ev + ' מהאירועים' : '') + '</td></tr>' + r.ex.map(function (x) { return '<tr><th>' + A.esc(x.name) + '</th><td colspan="5">' + x.sum.toLocaleString('he-IL') + ' ₪</td></tr>'; }).join('') +
-        '<tr><th>תשלום משוער</th><td colspan="5"><b>' + r.money.toLocaleString('he-IL') + ' ₪</b></td></tr></table></div>';
+        '<tr><th>איחורים</th><td>' + r.o.late + '</td><th>חיסורים</th><td>' + r.o.abs + '</td><th>מבחנים</th><td><input type="number" min="0" class="fr-tests" data-i="' + i + '" value="' + r.hand + '">' + (r.ev ? ' + ' + r.ev + ' מהאירועים' : '') + '</td></tr>' + r.ex.map(function (x) { return '<tr><th>' + A.esc(x.name) + '</th><td colspan="5">' + x.sum.toLocaleString('he-IL') + ' ₪</td></tr>'; }).join('') +
+        '<tr><th>תשלום משוער' + (r.mn > 1 ? ' (' + r.mn + ' חודשים)' : '') + '</th><td colspan="5"><b>' + r.money.toLocaleString('he-IL') + ' ₪</b></td></tr></table></div>';
     });
     if (list.length > 1) h += '<div class="a-card fr-total"><b>סיכום כל המסגרות — ' + A.esc(mo.label) + ':</b> ' + A.dur(tot.min) + ' לימוד · ' + tot.full + ' סדרים מלאים · ' + tot.late + ' איחורים · ' + tot.abs + ' חיסורים · <b>' + tot.money.toLocaleString('he-IL') + ' ₪</b> משוער</div>';
     if (!list.length) h += '<div class="a-card a-empty">אין עדיין מסגרות. <button type="button" class="a-btn is-pri" data-fr="add">הוספת מסגרת</button></div>';
     el.innerHTML = h;
     el.onclick = async function (e) {
+      if (PL.rgEvent(R0, mo, e)) return;
       var b = e.target.closest('[data-fr]'); if (!b) return; var a = b.dataset.fr;
-      if (a === 'prev' || a === 'next') { anchor = a === 'prev' ? mo.prev : mo.next; return A.refresh(); }
       if (a === 'sheet') return sheet();
       if (a === 'mail') return XT.send(mo.keys, list[+b.dataset.i]);
       if (a === 'rep') return XT.report(list[+b.dataset.i], mo.keys);
@@ -56,9 +59,10 @@ var FR = (function () {
       if (a === 'edit') return editFrame(+b.dataset.i);
     };
     el.onchange = async function (e) {
+      if (PL.rgEvent(R0, mo, e)) return;
       var mt = e.target.closest('[data-me]'); if (mt) { me[mt.dataset.me] = mt.value.trim(); await A.set('a:me', me); return; }
       var t = e.target.closest('.fr-tests'); if (!t) return; var l = await A.get('a:frames', []), f = l[+t.dataset.i];
-      f.tests = f.tests || {}; f.tests[A.ym(mo.keys[mo.keys.length - 1])] = +t.value || 0; await A.set('a:frames', l); A.refresh();
+      f.tests = f.tests || {}; var tk = tKeys(mo.keys), z = tk.pop(); f.tests[z] = Math.max(0, (+t.value || 0) - tk.reduce(function (n, y) { return n + (+f.tests[y] || 0); }, 0)); await A.set('a:frames', l); A.refresh();
     };
   }
 

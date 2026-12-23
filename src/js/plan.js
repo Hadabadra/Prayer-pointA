@@ -9,6 +9,19 @@ var PL = (function () {
   function shek(n) { return Math.round(n || 0).toLocaleString('he-IL') + ' ₪'; }
   async function loadAll(keys) { await SD.load(keys); for (var i = 0, m = A.yms(keys); i < m.length; i++) { await A.get('a:tl:' + m[i], {}); await A.get('a:sl:' + m[i], {}); } }
 
+  // בורר טווח אחיד לעמודים: חודש שלם עם ניווט, או מתאריך עד תאריך. st = { a: עוגן, k, f, t }
+  function rg(st) {
+    var o; if (st.k === 'custom' && st.f && st.t) { var ks = rangeKeys('custom', st.f, st.t), n = ks.length; o = { keys: ks, label: label(ks), next: A.add(ks[n - 1], 1), prev: A.add(ks[0], -1), n: n }; } else o = A.month(st.a = st.a || A.today(), conf().calendar);
+    o.html = '<button type="button" class="a-btn is-i" data-rg="prev" title="הקודם">›</button><b class="a-mlabel">' + A.esc(o.label) + '</b><button type="button" class="a-btn is-i" data-rg="next" title="הבא">‹</button><select data-rgk="1" title="הטווח">' + opts([['month', 'חודש'], ['custom', 'טווח תאריכים…']], st.k || 'month') + '</select>' + (st.k === 'custom' ? '<input type="date" data-rgd="f" value="' + (st.f || '') + '" title="מתאריך"> <input type="date" data-rgd="t" value="' + (st.t || '') + '" title="עד תאריך">' : ''); return o;
+  }
+  function rgEvent(st, o, e) {
+    var d = e.target.dataset || {}, b = e.target.closest('[data-rg]');
+    if (e.type === 'click' && b) { var fw = b.dataset.rg === 'next'; if (o.n) { if (fw) { st.f = o.next; st.t = A.add(o.next, o.n - 1); } else { st.t = o.prev; st.f = A.add(o.prev, 1 - o.n); } } else st.a = o[b.dataset.rg]; }
+    else if (e.type === 'change' && d.rgk) { st.k = e.target.value; if (st.k === 'custom' && !st.f) { st.f = o.keys[0]; st.t = o.keys[o.keys.length - 1]; } }
+    else if (e.type === 'change' && d.rgd) { if (!e.target.value) return true; st[d.rgd] = e.target.value; if (st.f > st.t) { if (d.rgd === 'f') st.t = st.f; else st.f = st.t; } } else return false;
+    A.refresh(); return true;
+  }
+
   // ============================================================ אירועים
   var KINDS = [['test', 'מבחן'], ['simcha', 'שמחה / חתונה'], ['learn', 'תזכורת לימוד'], ['other', 'אירוע אחר']];
   var REP = [['', 'חד־פעמי'], ['day', 'כל יום'], ['week', 'כל שבוע'], ['month', 'כל חודש (עברי)'], ['year', 'כל שנה (עברי)']];
@@ -172,15 +185,15 @@ var PL = (function () {
     if (keys.length <= 62) return keys.filter(function (k) { return k <= A.today(); }).map(function (k) { return { l: A.gem(A.hebParts(k).d), v: SD.dayMin(k), t: A.dayTitle(k) }; });
     var o = [], m = {}; keys.forEach(function (k) { if (k > A.today()) return; var n = A.hebParts(k).m; if (!m[n + A.hebParts(k).y]) o.push(m[n + A.hebParts(k).y] = { l: n, v: 0, t: n }); m[n + A.hebParts(k).y].v += SD.dayMin(k); }); return o;
   }
-  function graphParts(keys, on) {
-    var o = SD.summary(keys), past = keys.filter(function (k) { return k <= A.today(); }), h = '', sec = function (t, b) { return '<section class="a-card"><h3>' + t + '</h3>' + b + '</section>'; };
+  function graphParts(keys, on, sids) {
+    if (sids) on = on.filter(function (x) { return x !== 'days' && x !== 'heat'; }); var SL = SD.list().filter(function (s) { return !sids || sids.indexOf(s.id) >= 0; }), o = SD.summary(keys, sids || null), past = keys.filter(function (k) { return k <= A.today(); }), h = '', sec = function (t, b) { return '<section class="a-card"><h3>' + t + '</h3>' + b + '</section>'; };
     if (on.indexOf('nums') >= 0) h += SD.sumRow(o, keys);
     if (on.indexOf('days') >= 0) h += sec('שעות לימוד', chart(daySeries(keys), keys.length <= 62 ? (conf().goal || {}).daily : 0));
-    if (on.indexOf('seder') >= 0 && SD.list().length) h += sec('זמן לכל סדר', bars(SD.list().map(function (s) { return { l: s.name, v: past.reduce(function (n, k) { return n + (SD.on(k).indexOf(s) >= 0 ? SD.minutes(k, s) : 0); }, 0) }; })));
+    if (on.indexOf('seder') >= 0 && SL.length) h += sec('זמן לכל סדר', bars(SL.map(function (s) { return { l: s.name, v: past.reduce(function (n, k) { return n + (SD.on(k).indexOf(s) >= 0 ? SD.minutes(k, s) + (sids ? 0 : SD.over(k, s)) : 0); }, 0) }; })));
     if (on.indexOf('state') >= 0) h += sec('מצב הסדרים', bars([{ l: 'מלא', v: o.full, s: String(o.full), c: 'var(--color-tertiary)' }, { l: 'איחור', v: o.late, s: String(o.late), c: 'var(--color-warn)' }, { l: 'חלקי', v: o.part, s: String(o.part), c: 'var(--color-outline)' }, { l: 'חיסור', v: o.abs, s: String(o.abs), c: 'var(--color-error)' }]));
     if (on.indexOf('cats') >= 0) { var t = {}; past.forEach(function (k) { var x = HS.totals(k); Object.keys(x).forEach(function (c) { t[c] = (t[c] || 0) + x[c]; }); }); var l = HS.cats().filter(function (c) { return t[c.id]; }).map(function (c) { return { l: c.name, v: t[c.id], c: c.color }; }); if (l.length) h += sec('בואו חשבון', bars(l)); }
     if (on.indexOf('goals') >= 0 && (conf().goals || []).length) h += sec('קביעויות יומיות', bars(conf().goals.map(function (g) { var n = past.filter(function (k) { var d = SD.day(k); return d.g && d.g[g.id]; }).length; return { l: g.text, v: n, s: n + ' מתוך ' + past.length + ' ימים' }; })));
-    if (on.indexOf('frames') >= 0) { var fr = A.peek('a:frames') || []; if (fr.length && keys.length <= 31) h += sec('מסגרות', '<table class="a-table"><tr><th>מסגרת</th><th>לימוד</th><th>מלאים</th><th>איחורים</th><th>חיסורים</th><th>מבחנים</th><th>משוער</th></tr>' + fr.map(function (f) { var r = FR.calc(f, keys); return '<tr><td>' + A.esc(f.name) + '</td><td>' + A.dur(r.o.min) + '</td><td>' + r.o.full + '</td><td>' + r.o.late + '</td><td>' + r.o.abs + '</td><td>' + r.tests + '</td><td>' + shek(r.money) + '</td></tr>'; }).join('') + '</table>'); }
+    if (on.indexOf('frames') >= 0) { var fr = A.peek('a:frames') || []; if (sids) fr = fr.filter(function (f) { return SL.some(function (s) { return s.frame === f.id; }); }); if (fr.length) h += sec('מסגרות', '<table class="a-table"><tr><th>מסגרת</th><th>לימוד</th><th>מלאים</th><th>איחורים</th><th>חיסורים</th><th>מבחנים</th><th>משוער</th></tr>' + fr.map(function (f) { var r = FR.calc(f, keys); return '<tr><td>' + A.esc(f.name) + '</td><td>' + A.dur(r.o.min) + '</td><td>' + r.o.full + '</td><td>' + r.o.late + '</td><td>' + r.o.abs + '</td><td>' + r.tests + '</td><td>' + shek(r.money) + '</td></tr>'; }).join('') + '</table>'); }
     if (on.indexOf('heat') >= 0 && keys.length <= 400 && keys.length > 31) h += sec('מפת השנה', heat(past));
     return h;
   }
@@ -198,7 +211,7 @@ var PL = (function () {
   }
 
   // ============================================================ חשבון כספי
-  var mAnchor = null;
+  var mR = {};
   async function editMoney(x) {
     var isNew = !x; x = x || { kind: 'in', date: A.today() }; var fr = await A.get('a:frames', []);
     var r = await A.dialog(isNew ? 'רישום חדש' : 'עריכת רישום', '<div class="a-form"><label>סוג <select id="mn-k">' + opts([['in', 'הכנסה'], ['out', 'הוצאה']], x.kind) + '</select></label><label>תאריך <input type="date" id="mn-d" value="' + x.date + '"></label><label>סכום (₪) <input type="number" min="0" step="any" id="mn-s" value="' + A.esc(x.sum || '') + '"></label><label>עבור מה <input type="text" id="mn-t" list="mn-l" value="' + A.esc(x.text || '') + '"><datalist id="mn-l">' + fr.map(function (f) { return '<option value="' + A.esc('מלגה — ' + f.name) + '">'; }).join('') + '</datalist></label></div>', isNew ? [['ביטול', ''], ['הוספה', 'ok']] : [['מחיקה', 'del'], ['ביטול', ''], ['שמירה', 'ok']]);
@@ -208,15 +221,16 @@ var PL = (function () {
   }
   function moneySum(l) { var o = { in: 0, out: 0 }; l.forEach(function (x) { o[x.kind] += +x.sum || 0; }); return o; }
   async function renderMoney(el) {
-    mAnchor = mAnchor || A.today(); var mo = A.month(mAnchor, conf().calendar), all = await A.get('a:money', []), l = all.filter(function (x) { return x.date >= mo.keys[0] && x.date <= mo.keys[mo.keys.length - 1]; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }), s = moneySum(l), fr = await A.get('a:frames', []); await SD.load(mo.keys); await A.get('a:events', []);
+    var mo = rg(mR), all = await A.get('a:money', []), l = all.filter(function (x) { return x.date >= mo.keys[0] && x.date <= mo.keys[mo.keys.length - 1]; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }), s = moneySum(l), fr = await A.get('a:frames', []); await SD.load(mo.keys); await A.get('a:events', []);
     var exp = fr.map(function (f) { return [f, FR.calc(f, mo.keys).money]; }).filter(function (x) { return x[1]; });
-    el.innerHTML = '<div class="a-head"><h2>חשבון כספי</h2><div class="a-tools"><button type="button" class="a-btn" data-mn="prev">›</button><b class="a-mlabel">' + A.esc(mo.label) + '</b><button type="button" class="a-btn" data-mn="next">‹</button><button type="button" class="a-btn is-pri" data-mn="add" id="mn-add">רישום חדש</button></div></div>' +
+    el.innerHTML = '<div class="a-head"><h2>חשבון כספי</h2><div class="a-tools">' + mo.html + '<button type="button" class="a-btn is-pri" data-mn="add" id="mn-add">רישום חדש</button></div></div>' +
       '<div class="sd-sums" id="mn-sums"><div class="sd-sum is-full"><b>' + shek(s.in) + '</b><span>הכנסות</span></div><div class="sd-sum is-abs"><b>' + shek(s.out) + '</b><span>הוצאות</span></div><div class="sd-sum"><b>' + shek(s.in - s.out) + '</b><span>יתרה</span></div></div>' +
       (exp.length ? '<section class="a-card"><h3>מלגות משוערות לפי הסדרים</h3>' + exp.map(function (x) { return '<p>' + A.esc(x[0].name) + ' — <b>' + shek(x[1]) + '</b> <button type="button" class="a-btn is-s" data-mn="got" data-s="' + x[1] + '" data-t="' + A.esc('מלגה — ' + x[0].name) + '">התקבלה — לרשום</button></p>'; }).join('') + '</section>' : '') +
-      (l.length ? '<div class="a-tablewrap"><table class="a-table"><thead><tr><th>תאריך</th><th>עבור</th><th>הכנסה</th><th>הוצאה</th><th></th></tr></thead><tbody>' + l.map(function (x) { return '<tr><td>' + A.esc(A.heb(x.date)) + ' <small>' + A.greg(x.date) + '</small></td><td>' + A.esc(x.text || '') + '</td><td>' + (x.kind === 'in' ? shek(x.sum) : '') + '</td><td>' + (x.kind === 'out' ? shek(x.sum) : '') + '</td><td><button type="button" class="a-link" data-mn="edit" data-id="' + x.id + '">עריכה</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="a-card a-empty">אין רישומים בחודש הזה.</div>') +
+      (l.length ? '<div class="a-tablewrap"><table class="a-table"><thead><tr><th>תאריך</th><th>עבור</th><th>הכנסה</th><th>הוצאה</th><th></th></tr></thead><tbody>' + l.map(function (x) { return '<tr><td>' + A.esc(A.heb(x.date)) + ' <small>' + A.greg(x.date) + '</small></td><td>' + A.esc(x.text || '') + '</td><td>' + (x.kind === 'in' ? shek(x.sum) : '') + '</td><td>' + (x.kind === 'out' ? shek(x.sum) : '') + '</td><td><button type="button" class="a-link" data-mn="edit" data-id="' + x.id + '">עריכה</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="a-card a-empty">אין רישומים בטווח הזה.</div>') +
       '<p class="muted">נשמר רק במחשב הזה. למעשרות — ' + AW.plugLink('maaser-manager', 'התוסף ״מעשר כספים״') + '</p>';
-    el.onclick = async function (e) { if (await AW.plugClick(e)) return; var b = e.target.closest('[data-mn]'); if (!b) return; var a = b.dataset.mn; if (a === 'prev' || a === 'next') { mAnchor = mo[a]; return A.refresh(); } if (a === 'add') return editMoney(); if (a === 'edit') return editMoney(all.filter(function (x) { return x.id === b.dataset.id; })[0]);
-      if (a === 'got') { if (l.some(function (x) { return x.text === b.dataset.t; }) && !(await A.confirm('מלגה', 'כבר נרשמה החודש מלגה מהמסגרת הזו. לרשום שוב?'))) return; all.push({ id: A.uid('m'), kind: 'in', date: mo.keys.indexOf(A.today()) >= 0 ? A.today() : mo.keys[mo.keys.length - 1], sum: +b.dataset.s, text: b.dataset.t }); await A.set('a:money', all); A.refresh(); } };
+    el.onchange = function (e) { rgEvent(mR, mo, e); };
+    el.onclick = async function (e) { if (await AW.plugClick(e)) return; if (rgEvent(mR, mo, e)) return; var b = e.target.closest('[data-mn]'); if (!b) return; var a = b.dataset.mn; if (a === 'add') return editMoney(); if (a === 'edit') return editMoney(all.filter(function (x) { return x.id === b.dataset.id; })[0]);
+      if (a === 'got') { if (l.some(function (x) { return x.text === b.dataset.t; }) && !(await A.confirm('מלגה', 'כבר נרשמה בטווח הזה מלגה מהמסגרת הזו. לרשום שוב?'))) return; all.push({ id: A.uid('m'), kind: 'in', date: mo.keys.indexOf(A.today()) >= 0 ? A.today() : mo.keys[mo.keys.length - 1], sum: +b.dataset.s, text: b.dataset.t }); await A.set('a:money', all); A.refresh(); } };
   }
 
   // ============================================================ עמוד הבית
@@ -247,5 +261,5 @@ var PL = (function () {
   A.page({ id: 'events', title: 'אירועים', exp: ['events'], render: renderEvents });
   A.page({ id: 'money', title: 'חשבון כספי', exp: ['money'], render: renderMoney });
   A.page({ id: 'graphs', title: 'סיכום וגרפים', set: ['chart'], exp: ['graphs'], render: renderGraphs });
-  return { PARTS: PARTS, partsOn: partsOn, graphParts: graphParts, rangeKeys: rangeKeys, label: label, loadAll: loadAll, occurs: occurs, upcoming: upcoming, kindName: kindName, parse: parse, moneySum: moneySum, shek: shek, opts: opts, val: val, editEvent: editEvent };
+  return { rg: rg, rgEvent: rgEvent, PARTS: PARTS, partsOn: partsOn, graphParts: graphParts, rangeKeys: rangeKeys, label: label, loadAll: loadAll, occurs: occurs, upcoming: upcoming, kindName: kindName, parse: parse, moneySum: moneySum, shek: shek, opts: opts, val: val, editEvent: editEvent };
 })();
