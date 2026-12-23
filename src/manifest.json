@@ -6,7 +6,7 @@
   "description": "לאברכים ולחברי ״מקבלי עול תורה״: טבלת שעות ט׳ או י׳, ייבוא ויצוא אקסל, בואו חשבון, סדרים, טיימר ותכנון לימוד. מאת Hadabadra.",
   "author": "Hadabadra",
   "entrypoint": "index.html",
-  "icon": "icon/icon.png",
+  "icon": "icon/store.png",
   "minAppVersion": "0.9.98.3",
   "sdkVersion": "1.x",
   "stability": "stable",
