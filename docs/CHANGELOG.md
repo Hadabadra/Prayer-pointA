@@ -5,6 +5,11 @@
 ## מתוכנן
 - **מצב עיצוב אישי:** כפתור שמפעיל מצב עריכה. במצב הזה בוחרים משבצת וגוררים אותה למקום הנוח, משנים את סדר העמודים, ושומרים. עדיין לא בוצע.
 
+## 0.8.3 — י״ג טבת תשפ״ז (23.12.2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.8.3/kollel-0.8.3.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.8.3/kollel-standalone-0.8.3.html)
+- **סמל התוסף באוצריא:** חזר הציור של האברך. הסמל של חבורת מקבלי עול תורה מופיע בדף התוסף בחנות.
+_נארז: C_
+
 ## 0.8.2 — י״ג טבת תשפ״ז (23.12.2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.8.2/kollel-0.8.2.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.8.2/kollel-standalone-0.8.2.html)
 - **סמל התוסף, גם בחנות:** הסמל של חבורת מקבלי עול תורה.
