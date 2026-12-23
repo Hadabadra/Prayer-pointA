@@ -5,6 +5,12 @@
 ## מתוכנן
 - **מצב עיצוב אישי:** כפתור שמפעיל מצב עריכה. במצב הזה בוחרים משבצת וגוררים אותה למקום הנוח, משנים את סדר העמודים, ושומרים. עדיין לא בוצע.
 
+## 0.8.1 — י״ג טבת תשפ״ז (23.12.2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.8.1/kollel-0.8.1.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.8.1/kollel-standalone-0.8.1.html)
+- **יצירת קשר עם חבורת מקבלי עול תורה:** המייל של החבורה והקישור לדיווח בנדרים פלוס מופיעים בתחתית העמוד שלה וב״אודות״.
+- **הקובץ העצמאי ב״אודות״:** כפתור הורדה והעתקת קישור. הקישור קבוע ומוביל תמיד לגרסה העדכנית ביותר.
+_נארז: C_
+
 ## 0.8.0 — י״ג טבת תשפ״ז (23.12.2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.8.0/kollel-0.8.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.8.0/kollel-standalone-0.8.0.html)
 - **השעות בתוך הלוח:** ליד כל סדר מופיעות בקטן שעות הכניסה והיציאה. אפשר לכבות בהגדרות העמוד, ״מה מוצג״. [#170](https://github.com/Hadabadra/Prayer-pointA/issues/170)
