@@ -3,7 +3,7 @@
 
    אחסון (באחסון התוסף של אוצריא; בקובץ העצמאי — localStorage):
      a:conf            הגדרות: סדרים, קטגוריות, יעדים, סימונים, אשף
-     a:d:YYYY-MM       ימים: { 'YYYY-MM-DD': { s:{<סדר>:{in,out,abs,why,note,tanad,list,min}}, musar:{am,pm}, mk:{<סימון>:1}, mt:{<סימון>:שעה}, ex:[{n,t,m,c,sid}], g:{<יעד>:1}, note } }
+     a:d:YYYY-MM       ימים: { 'YYYY-MM-DD': { s:{<סדר>:{in,out,abs,why,note,tanad,list,min}}, musar:{am,pm}, mk:{<סימון>:1}, mt:{<סימון>:שעה}, w:{<סדר>|'*':מה למדתי}, ex:[{n,t,m,c,sid}], g:{<יעד>:1}, note } }
      a:sl:YYYY-MM      בואו חשבון — סימוני שעות { 'YYYY-MM-DD': { '<דקה>': '<קטגוריה>' } }
      a:frames          מסגרות (כולל, חבורה, סדר ג׳…)
      a:me              פרטים אישיים (רק במחשב הזה)
@@ -13,7 +13,7 @@
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.7.1';
+  var VERSION = '0.8.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
@@ -136,11 +136,16 @@ var A = (function () {
 
   // ------------------------------------------------------------ עמודים
   // page: { id, title, render(el, opts), set?: [קבוצות הגדרות לחלונית ⚙], exp?: [חלקים מסומנים ביצוא], hidden? }
-  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'goals', 'daily', 'plan', 'tasks', 'events', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
+  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'goals', 'plan', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
+  // עמודים שאוחדו ב-0.8.0: השם הישן מוביל לעמוד המשותף
+  var ALIAS = { events: 'tasks', daily: 'plan' };
+  function real(id) { return ALIAS[id] || id; }
+  // עמוד שמורכב מכמה חלקים; כל חלק מצויר באלמנט משלו עם המאזינים שלו
+  function combo(id, parts) { return async function (el, o) { el.innerHTML = '<div class="a-head"><h2>' + esc(titleOf(id)) + '</h2></div>'; for (var i = 0; i < parts.length; i++) { var d = document.createElement('div'); d.className = 'a-sub'; await parts[i](d, o); el.appendChild(d); } }; }
   function page(p) { pages[p.id] = p; if (!p.hidden && order.indexOf(p.id) < 0) { order.push(p.id); order.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); }); } }
   // כל ציור — אל אלמנט חדש שמחליף את הקודם: בלי מאזינים שנשארים מעמוד אחר ובלי קפיצה לראש העמוד ברענון
   async function go(id, opts, keep) {
-    if (!pages[id]) id = order[0];
+    id = real(id); if (!pages[id]) id = order[0];
     cur = id; curOpts = opts || {};
     document.querySelectorAll('[data-go]').forEach(function (b) { b.classList.toggle('is-on', b.dataset.go === id); });
     var old = $('main'), el = document.createElement('main'), y = keep ? window.scrollY : 0; el.className = 'a-main'; el.id = 'main';
@@ -187,7 +192,7 @@ var A = (function () {
     hebParts: hebParts, gem: gem, heb: heb, greg: greg, dayTitle: dayTitle, month: month, ym: ym, yms: yms,
     toMin: toMin, hhmm: hhmm, dur: dur, nowMin: nowMin, span: span, pad: pad,
     $: $, esc: esc, uid: uid, toast: toast, dialog: dialog, confirm: confirmBox, download: download, openUrl: openUrl, cleanName: cleanName,
-    page: page, pages: pages, hidden: hidden, titleOf: titleOf, order: order, go: go, refresh: refresh, mark: mark,
+    page: page, combo: combo, real: real, pages: pages, hidden: hidden, titleOf: titleOf, order: order, go: go, refresh: refresh, mark: mark,
     cur: function () { return cur; }
   };
 })();

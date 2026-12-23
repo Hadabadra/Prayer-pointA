@@ -35,6 +35,8 @@ var HS = (function () {
   }
   function totals(k) { var iv = studyAt(k), sl = cfg().slot, t = {}; slots().forEach(function (m) { var c = catAt(k, m, iv); if (c) t[c.id] = (t[c.id] || 0) + sl; }); return t; }
 
+  // כמה מהיום מולא ביד: 'none' — כלום, 'part' — חלק, 'full' — הכול, עד שעה שלא סומנה
+  function fill(k) { if (!Object.keys(marks(k)).length) return 'none'; var iv = studyAt(k), n = slots().filter(function (m) { return !catAt(k, m, iv); }).length * cfg().slot; return n > 60 ? 'part' : 'full'; }
   function bar(t, days) {
     // ״לא סומן״ — כל המשבצות שבטווח השעות פחות מה שסומן
     var used = 0, L = cats().filter(function (c) { return t[c.id]; }); L.forEach(function (c) { used += t[c.id]; });
@@ -119,5 +121,5 @@ var HS = (function () {
   }
 
   A.page({ id: 'hesbon', title: 'בואו חשבון', set: ['hesbon', 'cats', 'show'], exp: ['hesbon'], render: render });
-  return { cats: cats, DEF_CATS: DEF_CATS, totals: totals, chart: chart };
+  return { cats: cats, DEF_CATS: DEF_CATS, totals: totals, fill: fill, chart: chart };
 })();

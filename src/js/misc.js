@@ -5,7 +5,7 @@ var AW = (function () {
   var REL_BASE = A.REL, REPO = A.REPO, IDEA = A.IDEA;
 
   function dflt() {
-    return { v: 5, sedarim: [], calendar: 'hebrew', dayStart: 0, late: { on: true, grace: 5 }, goal: { daily: 0, timerCounts: true }, goals: [],
+    return { v: 6, sedarim: [], calendar: 'hebrew', dayStart: 0, late: { on: true, grace: 5 }, goal: { daily: 0, timerCounts: true }, goals: [],
       marks: { tanad: true, musar: true }, hesbon: { slot: 30, from: '05:00', to: '01:00' }, cats: [], home: 'home', nav: 'auto', chart: { kind: 'bar' }, backup: { auto: 'daily', last: '' }, wizardDone: false };
   }
 
@@ -79,11 +79,12 @@ var AW = (function () {
     ['תאריך התחלה ממתי לדווח מתחילים', 'תאריך התחלת הדיווח', 'settings', '#set-start0'], ['לוח עברי לועזי חודש עברי', 'סוג הלוח', 'settings', '#set-cal'], ['מעבר יום חצות', 'מתי מתחלף היום', 'settings', '#set-daystart'],
     ['איחור דקות חסד', 'איחורים', 'settings', '#set-late'], ['יעד יומי שעות', 'יעד יומי', 'settings', '#set-goal'], ['יעדים אישיים לימוד יומי וי', 'יעדים אישיים', 'settings', '#set-goals'],
     ['תענד מוסר בוקר ערב סימונים סימון חדש שם שעה', 'הסימונים: מוסר, תענ״ד ועוד', 'settings', '#set-marks'], ['טווח תאריכים תצוגה שבוע חודש שנה להציג', 'טווח התצוגה', 'settings', '#set-sdview'], ['מה להציג סינון ימים סדרים תצוגה שמורה', 'מה להציג', 'sedarim', '#sd-viewbtn'], ['הסתרה הצגה אופציונלי פרטים', 'מה מוצג — הסתרת פרטים', 'settings', '#set-show'], ['סימנים שמות איחור מלא חלקי חיסור', 'שמות וסימנים של מצבים', 'settings', '#set-state'], ['עמודים תפריט הסתרת עמוד שינוי שם', 'העמודים בתפריט', 'settings', '#set-pages'], ['כניסה אוטומטית התראה ירידה', 'רישום אוטומטי והתראות', 'settings', '#set-auto'], ['יעד לכל יום בשבוע שישי', 'יעד לכל יום בשבוע', 'settings', '#set-gweek'], ['סיכום לכל סדר', 'סיכום לכל סדר', 'sedarim', '#sd-per'], ['יומן שינויים גרסאות מה חדש הורדה', 'יומן השינויים', 'about', '#ab-log'], ['משבצות רבע חצי שעה טווח שעות', 'בואו חשבון — משבצות', 'settings', '#set-hesbon'],
+    ['חגים חג יום טוב ערב חג חול המועד', 'חגים', 'settings', '#set-moed'], ['בין הזמנים ניסן תשרי אב חופשה', 'בין הזמנים', 'settings', '#set-bz'], ['מה עשיתי מה למדתי סיכום קצר וורד', 'מה עשיתי', 'done', '#dn-day'],
     ['קטגוריות צבעים', 'קטגוריות', 'settings', '#set-cats'], ['גיבוי שחזור הורדה קובץ', 'גיבוי ושחזור', 'settings', '#set-backup'], ['ייבוא שמירת סדרים גיבוי יעקב ישראל', 'ייבוא מ״שמירת סדרים״', 'settings', '#set-ys'], ['ייבוא גרסה קודמת נתונים ישנים', 'ייבוא', 'settings', '#set-import'],
     ['אשף הגדרה ראשונה', 'אשף ההגדרה', 'settings', '#set-wizard'], ['עמוד פתיחה ראשי', 'עמוד הפתיחה', 'settings', '#set-start'], ['טיימר שעון עצר', 'טיימר', '__timer', '']
   ];
   // המקור של כל תוצאה, בסוגריים: באיזה עמוד הפונקציה נמצאת
-  function where(it) { var p = it[2]; return A.pages[p] ? A.titleOf(p) : { __seder: 'שמירת סדרים', __exp: 'כפתור ״יצוא״ בכל עמוד', __yes: 'יצוא ← דוח לכולל', __fb: 'אודות', __timer: 'הסרגל העליון' }[p] || ''; }
+  function where(it) { var p = A.real(it[2]); return A.pages[p] ? A.titleOf(p) : { __seder: 'שמירת סדרים', __exp: 'כפתור ״יצוא״ בכל עמוד', __yes: 'יצוא ← דוח לכולל', __fb: 'אודות', __timer: 'הסרגל העליון' }[p] || ''; }
   function norm(s) { return String(s || '').replace(/[\u0591-\u05C7״׳"'.,:()\-–—]/g, '').replace(/[ךםןףץ]/g, function (c) { return { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }[c]; }).toLowerCase(); }
   function stem(w) { return w.replace(/^(ה|ו|ב|ל|מ|ש|כ)(?=..)/, '').replace(/(ים|ות|ה)$/, ''); }
   function find(q) {
@@ -131,7 +132,7 @@ var AW = (function () {
   function logHtml() {
     var v = String(window.AVRECH_LOG || '').split(/\n?^## /m).filter(function (x) { return x.trim(); }); if (!v.length) return '';
     return '<section class="a-card" id="ab-log"><h3>יומן שינויים</h3>' + v.map(function (x, i) { var l = x.split('\n'), dl = l.filter(function (y) { return /^\*\*הורדה:/.test(y); })[0], li = l.slice(1).filter(function (y) { return /^\s*- /.test(y); });
-      return '<details class="ab-v"' + (i ? '' : ' open') + '><summary>' + mdLine(l[0].replace(/ · \[#.*$/, '')) + '</summary>' + (dl ? '<p>' + mdLine(dl) + '</p>' : '') + '<ul>' + li.map(function (y) { return '<li>' + mdLine(y.replace(/^\s*- /, '')) + '</li>'; }).join('') + '</ul></details>'; }).join('') + '</section>';
+      return '<details class="ab-v"' + (i > 1 ? '' : ' open') + '><summary>' + mdLine(l[0].replace(/ · \[#.*$/, '')) + '</summary>' + (dl ? '<p>' + mdLine(dl) + '</p>' : '') + '<ul>' + li.map(function (y) { return '<li>' + mdLine(y.replace(/^\s*- /, '')) + '</li>'; }).join('') + '</ul></details>'; }).join('') + '</section>';
   }
   function renderAbout(el) {
     var part = function (t, d) { return '<div class="ab-part"><b>' + t + '</b><p>' + d + '</p></div>'; };
@@ -142,10 +143,11 @@ var AW = (function () {
       part('היום ויעדים', 'כפתורי ״נכנסתי / יצאתי״, יעד לימוד יומי ויעדים אישיים שמסמנים ✓ כל יום — כדי שהקביעות היומית לא תישכח.') +
       part('טיימר', 'מדידת לימוד מחוץ לסדרים — התחלה, השהיה, שמירה. נספר ביעד היומי. טיימר שפעל בזמן סדר לא נספר פעמיים.') +
       part('מסגרות', 'הפרטים של כל כולל או חבורה, הסדרים השייכים אליהם, וחישוב משוער של מלגה לפי הטווח שבוחרים וקנסות.') +
-      part('לימוד יומי', 'קביעויות יומיות עם סימון ורצף.') +
-      part('תכנון', 'תקופת לימוד בשם: בוחרים מסכת או ספר מאוצריא, או קובץ, ומקבלים חלוקה לחודשים, לשבועות ולימים, עם יעדי כתיבה, חזרות ותזכורת.') +
+      part('מה עשיתי', 'מה נלמד בכל סדר, בקצרה, יום אחר יום. יוצא לוורד, לאקסל ולהדפסה, לפי הטווח והסדרים שבוחרים.') +
+      part('חגים ובין הזמנים', 'חג נחשב כשבת, ערב חג כיום שישי, ובין הזמנים בניסן, אחרי יום כיפור ואחרי תשעה באב. הכול ניתן לשינוי בהגדרות.') +
+      part('לימוד יומי ותכנון', 'קביעויות יומיות עם סימון ורצף, ותקופות לימוד: תקופת לימוד בשם: בוחרים מסכת או ספר מאוצריא, או קובץ, ומקבלים חלוקה לחודשים, לשבועות ולימים, עם יעדי כתיבה, חזרות ותזכורת.') +
       part('כוללים', 'הכוללים ששמרתם, מאגר מפניות המשתמשים, והדרך ל״מקום שליבו חפץ״.') +
-      part('אירועים', 'מבחנים (עם חומר ותאריך הגשה), שמחות ותזכורות לימוד: תזכורת בעמוד הבית, שליחה ללוח השנה, וסימון ״בוצע״.') +
+      part('משימות ואירועים', 'משימות עם תאריך וקובץ, מבחנים (עם חומר ותאריך הגשה), שמחות ותזכורות לימוד: תזכורת בעמוד הבית, שליחה ללוח השנה, וסימון ״בוצע״.') +
       part('חשבון כספי', 'הכנסות והוצאות לפי חודש או טווח, ורישום מלגה בלחיצה לפי החישוב המשוער.') +
       part('סיכום, גרפים ויצוא', 'גרפים בעמודות או בקווים; ומכל עמוד — חלון יצוא אחד: בוחרים מה ליצא, אילו מסגרות וסדרים, אילו פרטים ואיזה טווח, ומקבלים הדפסה, אקסל או קובץ. גם דוח נוכחות לכולל, מלא או ריק, וטבלת מקבלי עול תורה.') +
       part('פרטים אישיים', 'דף ״היכן אני לומד״ להדפסה, עם זמני הסדרים וטלפונים לחירום. נשמר רק במחשב.') +
@@ -168,6 +170,13 @@ var AW = (function () {
       s: function (c, el) { c.start = { sd: Q(el, 's-st-sd').value || undefined, ol: Q(el, 's-st-ol').value || undefined }; } },
     cal: { t: 'לוח ויום', h: function (c) { return '<label id="set-cal">לוח ' + sel('s-cal', c.calendar, [['hebrew', 'חודש עברי'], ['greg', 'חודש לועזי']]) + '</label><label id="set-daystart">היום מתחלף בשעה ' + sel('s-ds', c.dayStart || 0, [[0, '00:00 (חצות)'], [1, '01:00'], [2, '02:00'], [3, '03:00'], [4, '04:00']]) + '</label>'; },
       s: function (c, el) { c.calendar = Q(el, 's-cal').value; c.dayStart = +Q(el, 's-ds').value; } },
+    moed: { t: 'חגים ובין הזמנים', h: function () { var h = HD.cfg(), b = HD.bz(), n = function (id, v) { return '<input type="number" class="mk-n" min="1" max="30" id="' + id + '" value="' + v + '">'; };
+        return '<div id="set-moed">' + chk('s-h-on', h.on, 'להתחשב בחגים') + '<label>יום טוב ' + sel('s-h-yt', h.yt, [['shabbat', 'כמו שבת'], ['none', 'בלי סדרים'], ['regular', 'כמו כל יום']]) + '</label><label>ערב חג ' + sel('s-h-er', h.erev, [['fri', 'כמו יום שישי'], ['none', 'בלי סדרים'], ['regular', 'כמו כל יום']]) + '</label><label>חול המועד ' + sel('s-h-ch', h.chm, [['regular', 'כמו כל יום'], ['none', 'בלי סדרים']]) + '</label>' + chk('s-h-go', h.gola, 'חוץ לארץ: יום טוב שני') + '</div>' +
+          '<div id="set-bz">' + chk('s-b-on', b.on, 'בין הזמנים אוטומטי: בלי סדרים קבועים') + HD.BZ.map(function (x) { var p = b[x[0]]; return '<div class="mk-r">' + chk('s-b-' + x[0], p.on, x[1]) + '<label>מיום ' + n('s-b-' + x[0] + 'f', p.f) + '</label><label>עד יום ' + n('s-b-' + x[0] + 't', p.t) + ' בחודש</label></div>'; }).join('') +
+          '<p class="f-l">תקופות נוספות, לפי תאריך:</p>' + b.ex.map(function (p, i) { return '<div class="mk-r" data-bx="' + i + '"><label>שם <input type="text" maxlength="30" data-b="n" value="' + A.esc(p.n || '') + '" placeholder="בין הזמנים"></label><label>מ־ <input type="date" data-b="f" value="' + A.esc(p.f) + '"></label><label>עד <input type="date" data-b="t" value="' + A.esc(p.t) + '"></label><button type="button" class="a-x" data-s="bz-del" data-id="' + i + '" title="מחיקה">' + IC('x') + '</button></div>'; }).join('') + '<button type="button" class="a-btn is-s" data-s="bz-add">הוספת תקופה</button><p class="muted">אפשר לרשום לימוד גם בימים האלה, והוא נספר כרגיל. סדר שמתקיים בבין הזמנים מסמנים בעריכת הסדר. הטבלה של מקבלי עול תורה לא מושפעת: יש לה כללים משלה.</p></div>'; },
+      s: function (c, el) { var N = function (id, d) { var v = +Q(el, id).value; return v >= 1 && v <= 30 ? v : d; }; c.hd = { on: Q(el, 's-h-on').checked, yt: Q(el, 's-h-yt').value, erev: Q(el, 's-h-er').value, chm: Q(el, 's-h-ch').value, gola: Q(el, 's-h-go').checked }; var b = { on: Q(el, 's-b-on').checked, ex: [] };
+        HD.BZ.forEach(function (x) { b[x[0]] = { on: Q(el, 's-b-' + x[0]).checked, f: N('s-b-' + x[0] + 'f', x[2]), t: N('s-b-' + x[0] + 't', x[3]) }; });
+        el.querySelectorAll('[data-bx]').forEach(function (r) { var g = function (k) { return r.querySelector('[data-b="' + k + '"]').value; }, f = g('f'), t = g('t') || f; if (f) b.ex.push({ n: g('n').trim(), f: f < t ? f : t, t: f < t ? t : f }); }); c.bz = b; } },
     view: { t: 'תצוגה', h: function (c) { return '<label id="set-start">עמוד הפתיחה ' + sel('s-home', c.home || 'home', A.order.filter(function (i) { return i !== 'about' && i !== 'settings'; }).map(function (i) { return [i, A.pages[i].title]; })) + '</label><label id="set-nav">התפריט ' + sel('s-nav', c.nav || 'auto', [['auto', 'לפי רוחב המסך'], ['side', 'בצד'], ['top', 'למעלה']]) + '</label>' + chk('s-nm', c.navMini, 'תפריט צד מצומצם: אייקונים בלבד, ונפתח בריחוף') + '<label id="set-sort">סדר הסדרים בלוח ובטבלה ' + sel('s-sort', c.sdSort || '', [['', 'כמו ברשימה'], ['frame', 'לפי מסגרות']]) + '</label>'; },
       s: function (c, el) { c.home = Q(el, 's-home').value; c.nav = Q(el, 's-nav').value; c.navMini = Q(el, 's-nm').checked; c.sdSort = Q(el, 's-sort').value; } },
     sedarim: { t: 'הסדרים שלי', h: function () { return '<div id="set-sedarim">' + (SD.list().map(function (s) { return '<p class="set-sd"><b>' + A.esc(s.name) + '</b> <span class="ltr">' + FR.hours(s) + '</span> · ' + FR.days(s) + (s.until ? ' · עד ' + A.esc(A.heb(s.until)) : '') + ' <button type="button" class="a-btn is-s" data-s="seder" data-id="' + s.id + '">עריכה</button></p>'; }).join('') || '<p class="muted">אין עדיין סדרים.</p>') + '<button type="button" class="a-btn" data-s="seder">הוספת סדר, קבוע או גמיש</button></div>'; } },
@@ -202,7 +211,7 @@ var AW = (function () {
         (FL.can() ? '<p class="f-src"><button type="button" class="a-btn is-s" data-s="bk-file">' + (b.file ? 'שינוי קובץ הגיבוי במחשב' : 'שמירת הגיבוי גם בקובץ קבוע במחשב') + '</button> <span class="muted">' + (b.file ? 'מתעדכן לבד: ' + A.esc(b.file.name) : 'בוחרים מקום פעם אחת, והקובץ מתעדכן לבד עם כל גיבוי.') + '</span>' + (b.file ? ' <button type="button" class="a-link" data-s="bk-nofile">ביטול</button>' : '') + '</p>' : '') + '</div>' +
         '<div id="set-ys"><p class="f-src"><label class="a-btn">ייבוא מ״שמירת סדרים״<input type="file" id="s-ys" accept=".json" hidden></label> <span class="muted">בתוסף ״שמירת סדרים״: הגדרות ← הורדת גיבוי. בוחרים כאן את הקובץ שירד (seder-backup).</span></p></div><div id="set-reset"><p class="f-src"><button type="button" class="a-btn is-danger" data-s="reset">איפוס נתונים…</button> <button type="button" class="a-btn is-s" data-s="bk-undo">' + IC('undo') + 'ביטול השחזור או האיפוס האחרון</button></p></div><p id="set-import"><button type="button" class="a-btn is-s" data-s="import">ייבוא נתונים מגרסה 0.0.x</button></p><p id="set-wizard"><button type="button" class="a-btn is-s" data-s="wizard">פתיחת אשף ההגדרה</button></p>'; } }
   };
-  var ALL = ['view', 'pages', 'cal', 'start', 'sedarim', 'sdview', 'marks', 'show', 'state', 'track', 'goal', 'auto', 'hesbon', 'cats', 'chart', 'lock', 'data'];
+  var ALL = ['view', 'pages', 'cal', 'moed', 'start', 'sedarim', 'sdview', 'marks', 'show', 'state', 'track', 'goal', 'auto', 'hesbon', 'cats', 'chart', 'lock', 'data'];
   function setHtml(c, ks) { return ks.map(function (k) { return '<section class="a-card a-form" data-set="' + k + '"><h3>' + SET[k].t + '</h3>' + SET[k].h(c) + '</section>'; }).join(''); }
   // שומר רק את הקבוצה שהשתנתה; close — סגירת החלונית לפני פתיחת חלונית אחרת
   function wireSet(el, close) {
@@ -217,6 +226,7 @@ var AW = (function () {
       if (a === 'cat-add' || a === 'cat-del') { var g1 = b.closest('[data-set]'), c1 = await A.get('a:conf', dflt()); SET.cats.s(c1, g1);
         if (a === 'cat-add') c1.cats.push({ id: A.uid('c'), name: 'קטגוריה חדשה', color: '#3a6ea5' }); else { if (!(await A.confirm('מחיקת קטגוריה', 'למחוק את הקטגוריה? משבצות שכבר סומנו בה יופיעו כלא מסומנות.'))) return; c1.cats = c1.cats.filter(function (x) { return x.id !== b.dataset.id; }); }
         await A.set('a:conf', c1); redo(g1); if (a === 'cat-add') { var nc = g1.querySelectorAll('[data-cn]'); nc = nc[nc.length - 1]; nc.focus(); nc.select(); } return; }
+      if (a === 'bz-add' || a === 'bz-del') { var g2 = b.closest('[data-set]'), c5 = await A.get('a:conf', dflt()); SET.moed.s(c5, g2); if (a === 'bz-add') c5.bz.ex.push({ n: '', f: A.today(), t: A.add(A.today(), 7) }); else c5.bz.ex.splice(+b.dataset.id, 1); await A.set('a:conf', c5); return redo(g2); }
       if (a === 'st-clr') { var cs = await A.get('a:conf', dflt()); delete cs.start; await A.set('a:conf', cs); A.toast('התאריכים בוטלו', 'ok'); return redo(b.closest('[data-set]')); }
       if (a === 'bk-now') { await snapshot(); return A.toast('הגיבוי נשמר', 'ok'); }
       if (a === 'bk-dir') { if (close) close(); return bkDir(); }
@@ -231,7 +241,8 @@ var AW = (function () {
   async function drawer(p) { var box0, r = await A.dialog('הגדרות — ' + p.title, setHtml(await A.get('a:conf', dflt()), p.set), [['כל ההגדרות', 'all'], ['סגירה', '']], function (box) { box0 = box; wireSet(box.querySelector('.a-dlg-b'), function () { box.closest('.a-dlg-bg').remove(); }); }, true); if (r.v === 'all') return A.go('settings'); A.refresh(); }
   function applyNav() {
     var cf = A.peek('a:conf') || {}; document.body.dataset.nav = cf.nav || 'auto'; document.body.dataset.mini = cf.navMini ? '1' : ''; var nav = A.$('a-nav'); if (!nav) return;
-    nav.innerHTML = '<button type="button" class="nv-t" data-nt="1" title="' + (cf.navMini ? 'השארת התפריט פתוח' : 'צמצום התפריט לאייקונים') + '">' + IC('menu') + '<span>' + (cf.navMini ? 'להשאיר פתוח' : 'צמצום התפריט') + '</span></button>' + A.order.filter(function (id) { return !A.hidden(id); }).map(function (id) { return '<button type="button" data-go="' + id + '" class="' + (A.cur() === id ? 'is-on' : '') + '">' + (id === 'ol' ? '<img class="ic" src="icon/ol.png" alt="">' : IC(id)) + '<span>' + A.esc(A.titleOf(id)) + '</span></button>'; }).join('');
+    var nb = A.$('a-navb'); if (nb) { nb.innerHTML = IC(cf.navMini ? 'navOpen' : 'navShut'); nb.title = cf.navMini ? 'תפריט רחב' : 'תפריט צר, אייקונים בלבד'; nb.setAttribute('aria-label', nb.title); }
+    nav.innerHTML = A.order.filter(function (id) { return !A.hidden(id); }).map(function (id) { return '<button type="button" data-go="' + id + '" class="' + (A.cur() === id ? 'is-on' : '') + '">' + (id === 'ol' ? '<img class="ic" src="icon/ol.png" alt="">' : IC(id)) + '<span>' + A.esc(A.titleOf(id)) + '</span></button>'; }).join('');
   }
 
   // ------------------------------------------------------------ סיסמה
@@ -351,14 +362,17 @@ var AW = (function () {
       c.sedarim = (c.sedarim || []).map(function (s) { return /^old-/.test(s.id) ? old.shift() : s; }); c.v = 4; await A.set('a:conf', c); }
     // 0.4.0: גיבוי יומי, רישום כניסה אוטומטי, והקטגוריה ״זמן שנמרח״ גם למי שכבר שינה את הקטגוריות
     if (c.v < 5) { c.backup = Object.assign({}, c.backup); if (!c.backup.auto || c.backup.auto === 'weekly') c.backup.auto = 'daily'; delete c.autoIn; if (c.cats && c.cats.length && !c.cats.some(function (x) { return x.id === 'smear'; })) c.cats.push(HS.DEF_CATS.filter(function (x) { return x.id === 'smear'; })[0]); c.v = 5; await A.set('a:conf', c); }
+    // 0.8.0: ״לימוד יומי״ ו״תכנון״ — עמוד אחד, וכך גם ״משימות״ ו״אירועים״. מוסתר רק אם שניהם הוסתרו
+    if (c.v < 6) { var pg = c.pg = c.pg || {}; [['plan', 'daily'], ['tasks', 'events']].forEach(function (x) { var a = pg[x[0]] || {}, b = pg[x[1]] || {}; delete pg[x[1]]; if (a.off && b.off) pg[x[0]] = { off: true }; else delete pg[x[0]]; }); c.home = A.real(c.home); c.v = 6; await A.set('a:conf', c); }
     applyNav(); await lockGate(); var sp = splash();
     var nav = A.$('a-nav');
-    nav.onclick = async function (e) { if (e.target.closest('[data-nt]')) { var nc = await A.get('a:conf'); nc.navMini = !nc.navMini; await A.set('a:conf', nc); applyNav(); return; } var b = e.target.closest('[data-go]'); if (b) A.go(b.dataset.go); };
+    A.$('a-navb').onclick = async function () { var nc = await A.get('a:conf'); nc.navMini = !nc.navMini; await A.set('a:conf', nc); applyNav(); };
+    nav.onclick = function (e) { var b = e.target.closest('[data-go]'); if (b) A.go(b.dataset.go); };
     A.$('a-today').textContent = A.dayTitle(A.today());
     A.$('a-search').onclick = searchBox; A.$('a-timer').onclick = timerMenu;
     document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'ל')) { e.preventDefault(); searchBox(); } });
     await A.get('a:run', null); setInterval(function () { tick(); }, 1000); tick();
-    A.on('plugin.page_opened', function (d) { var v = d && d.param && d.param.view; if (v && A.pages[v] && !A.$('a-lock')) { if (A.$('a-splash')) A.$('a-splash').end(); A.go(v); } });
+    A.on('plugin.page_opened', function (d) { var v = d && d.param && A.real(d.param.view); if (v && A.pages[v] && !A.$('a-lock')) { if (A.$('a-splash')) A.$('a-splash').end(); A.go(v); } });
     // לחיצה על הודעה ממופע הרקע, וחזרה ללשונית אחרי שהוא כתב לאחסון
     A.on('ui.messageClicked', async function (d) { if (!d || !d.payload || !d.payload.ask || A.$('a-lock')) return; A.fresh(); await A.get('a:conf'); await A.get('a:frames', []); SD.askIn(); });
     A.on('plugin.resumed', async function () { if (document.querySelector('.a-dlg-bg') || A.$('a-lock')) return; A.fresh(); await A.get('a:conf', dflt()); await A.get('a:run', null); await A.get('a:frames', []); await A.get('a:events', []); A.refresh(); if (await A.get('a:ask', null)) SD.askIn(); });

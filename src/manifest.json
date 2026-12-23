@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "com.otzaria.kollel-tracker",
   "name": "אברך",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "לאברכים ולחברי ״מקבלי עול תורה״: טבלת שעות ט׳ או י׳, ייבוא ויצוא אקסל, בואו חשבון, סדרים, טיימר ותכנון לימוד. מאת Hadabadra.",
   "author": "Hadabadra",
   "entrypoint": "index.html",

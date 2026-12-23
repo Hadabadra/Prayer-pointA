@@ -101,7 +101,7 @@ var ST = (function () {
   }
   async function render(el) {
     var plan = await A.get('a:plan', []), t = A.today(), fin = function (p) { return p.to < t || (p.total && doneBy(p) >= p.total); }, live = plan.filter(function (p) { return !fin(p); }), old = plan.filter(fin);
-    el.innerHTML = '<div class="a-head"><h2>תכנון</h2><div class="a-tools"><button type="button" class="a-btn is-pri" data-st="new" id="st-add">תכנון חדש</button></div></div>' +
+    el.innerHTML = '<div class="a-head"><h2>תכנון תקופות</h2><div class="a-tools"><button type="button" class="a-btn is-pri" data-st="new" id="st-add">תכנון חדש</button></div></div>' +
       (live.length ? live.map(card).join('') : '<div class="a-card a-empty"><p>מה לומדים בתקופה הקרובה?</p><p class="muted">נותנים שם לתקופה, בוחרים מסכת או ספר מאוצריא, ומקבלים חלוקה לחודשים, לשבועות ולימים, עם יעדי כתיבה, חזרות ותזכורת.</p><button type="button" class="a-btn is-pri" data-st="new">תכנון חדש</button></div>') +
       (old.length ? '<details class="a-card" id="st-old"><summary><b>סיומים ותקופות שעברו</b> <span class="muted">(' + old.length + ')</span></summary>' + old.map(card).join('') + '</details>' : '');
     var by = function (id) { return plan.filter(function (p) { return p.id === id; })[0]; };
@@ -116,6 +116,5 @@ var ST = (function () {
       else if (d.pg || d.pk) { p.parts = p.parts || {}; var q = p.parts[d.pg || d.pk] = p.parts[d.pg || d.pk] || {}; if (d.pg) q.g = x.value.trim() || undefined; else q.ok = x.checked || undefined; } else return;
       await A.set('a:plan', plan); if (!d.pg) A.refresh(); };
   }
-  A.page({ id: 'plan', title: 'תכנון', exp: ['plan'], render: render });
-  return { state: state, text: text, behind: behind, isDay: isDay, todayText: todayText, split: split, span: span, edit: edit };
+  return { render: render, state: state, text: text, behind: behind, isDay: isDay, todayText: todayText, split: split, span: span, edit: edit };
 })();
