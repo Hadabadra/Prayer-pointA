@@ -88,6 +88,9 @@ var OL = (function () {
     var mn = Object.keys(put).sort()[0]; if (mn && mn < SD.start('ol')) { var c0 = await A.get('a:conf', {}); c0.start = Object.assign({}, c0.start, { ol: mn }); await A.set('a:conf', c0); }
     undo = u; anchor = sh[0].mo.keys[0]; if (!cfg().on) await save({ on: true }); A.toast(n ? (n === 1 ? 'יום אחד יובא' : n + ' ימים יובאו') + ' לטבלה' : 'לא נוספו שעות: בכל הימים שבקובץ כבר יש רישום', n ? 'ok' : 'error'); A.go('ol');
   }
+  // פרטי הקשר של החבורה, כפי שהם מופיעים במיילים שלה. מוצג בעמוד שלה וב״אודות״
+  function contact() { return '<section class="a-card ol-c" id="ol-contact"><h3>יצירת קשר עם החבורה</h3><p>ישיבת ר׳ חיים שע״י חבורת מקבלי עול תורה</p><p>מייל: <button type="button" class="a-link ltr selectable" data-olc="mail">' + MAIL + '</button></p><p><button type="button" class="a-link" data-olc="rep">דיווח השעות החודשי ושותפות, בנדרים פלוס</button></p></section>'; }
+  function contactClick(e) { var b = e.target.closest('[data-olc]'); if (!b) return false; if (b.dataset.olc === 'rep') A.openUrl(REPORT); else XT.compose({ to: MAIL, title: 'מייל לחבורת מקבלי עול תורה', subject: '', body: '' }); return true; }
   async function render(el, opts) {
     anchor = anchor || A.today(); if (opts && opts.focus === '#ol-sent') anchor = A.month(A.today()).prev; var o = cfg(), mo = A.month(anchor), me = await A.get('a:me', {}), fr = await A.get('a:frames', []); await PL.loadAll(A.range(A.add(mo.keys[0], -8), A.add(mo.keys[mo.keys.length - 1], 7)));
     var t = A.today(), wk = A.range(A.add(t, -A.wd(t)), t), need = weekNeed(t), tp = total(t), tot, wm; await PL.loadAll(wk);
@@ -99,9 +102,9 @@ var OL = (function () {
     el.innerHTML = '<div class="a-head"><h2><img class="ol-logo" src="icon/ol.png" alt="">מקבלי עול תורה</h2><div class="a-tools"><span class="a-seg" id="ol-q"><button type="button" data-q="9" class="' + (o.q === 9 ? 'is-on' : '') + '">ט׳ שעות</button><button type="button" data-q="10" class="' + (o.q === 10 ? 'is-on' : '') + '">י׳ שעות</button></span><button type="button" class="a-btn is-i" data-ol="prev" title="חודש קודם">›</button><b class="a-mlabel">' + A.esc(mo.label) + '</b><button type="button" class="a-btn is-i" data-ol="next" title="חודש הבא">‹</button></div></div>' +
       '<div class="ol-acts"><button type="button" class="a-btn is-pri" data-ol="xl" id="ol-xl">' + IC('exp') + 'הורדת אקסל</button><button type="button" class="a-btn" data-ol="im" id="ol-im">' + IC('file') + 'ייבוא מאקסל</button><button type="button" class="a-btn" data-ol="rules" id="ol-rules">הכללים</button><button type="button" class="a-btn" data-ol="rep" id="ol-rep">דיווח השעות בנדרים פלוס</button><button type="button" class="a-btn" data-ol="mail" id="ol-mail">' + IC('mail') + 'מייל לחבורה</button></div>' +
       '<label class="ol-rem"><input type="checkbox" class="sw" id="ol-rem"' + (o.on && o.rem ? ' checked' : '') + '> תזכורת בסוף כל חודש לדווח, ועוד אחת לפני ה׳ בחודש</label><label class="ol-rem"><input type="checkbox" class="sw" id="ol-sent"' + (sent(mo.keys[0]) ? ' checked' : '') + '> דיווחתי על חודש ' + A.esc(mo.label) + '</label><div id="ol-live">' + build() + '</div>' +
-      '<p class="muted ol-note">הטבלה נבנית מהרישומים ב״שמירת סדרים״, וממה שכותבים בה או מייבאים. החישוב לפי דפי החבורה, והדף החודשי שלהם הוא הקובע.</p>';
+      '<p class="muted ol-note">הטבלה נבנית מהרישומים ב״שמירת סדרים״, וממה שכותבים בה או מייבאים. החישוב לפי דפי החבורה, והדף החודשי שלהם הוא הקובע.</p>' + contact();
     el.onclick = async function (e) {
-      var q = e.target.closest('[data-q]'); if (q) { await save({ q: +q.dataset.q, on: true }); return A.refresh(); }
+      if (contactClick(e)) return; var q = e.target.closest('[data-q]'); if (q) { await save({ q: +q.dataset.q, on: true }); return A.refresh(); }
       var b = e.target.closest('[data-ol]'); if (!b) return; var a = b.dataset.ol, f = { q: o.q, month: mo.keys[0], name: me.name, phone: me.phone, title: (fr[0] || {}).name };
       if (a === 'prev' || a === 'next') { anchor = mo[a]; return A.refresh(); }
       if (a === 'xl') return EX.olDialog(f);
@@ -138,5 +141,5 @@ var OL = (function () {
   function rules(k) { var s = EX.hRules(k); return A.dialog('הכללים', '<div class="ol-rules selectable">' + s.rows.slice(1).map(function (r, i) { return !r.length || (r.link || r.credit) ? '' : s.heads.indexOf(i + 1) >= 0 ? '<h4>' + A.esc(r[0] ? r[0] + ' · ' : '') + A.esc(r[1]) + '</h4>' : '<p>' + (r[0] ? '<b>' + A.esc(r[0]) + '</b> ' : '') + A.esc(r[1]) + '</p>'; }).join('') + '</div>', [['סגירה', '']]); }
   function mail(mo, h, d, me) { return XT.compose({ to: MAIL, title: 'מייל לחבורת מקבלי עול תורה', subject: 'שעות הלימוד — ' + mo.label + (me.name ? ' — ' + me.name : ''), body: 'לכבוד חבורת מקבלי עול תורה,\n\nשעות הלימוד שלי בחודש ' + mo.label + ' (מסלול ' + A.gem(cfg().q) + ' שעות): ' + h + '\nחיסורי ימים: ' + d + '\n\n' + (me.name || '') + (me.phone ? '\nטלפון: ' + me.phone : '') + '\n', note: 'כדי לצרף את הטבלה: מורידים את האקסל בכפתור שבעמוד, וגוררים אותו להודעה שנפתחת.' }); }
   A.page({ id: 'ol', title: 'מקבלי עול תורה', set: ['start'], render: render });
-  return { cfg: cfg, save: save, hide: hide, due: due, sent: sent, homeCard: homeCard, homeClick: homeClick, importFile: importFile };
+  return { contact: contact, contactClick: contactClick, cfg: cfg, save: save, hide: hide, due: due, sent: sent, homeCard: homeCard, homeClick: homeClick, importFile: importFile };
 })();
