@@ -228,6 +228,12 @@ function flyChip(on) { let c = $("flyChip");
   $("flyGo").onclick = flyStart; $("flyStop").onclick = flyStop; $("flyUpd").onclick = flyUpdate; $("flyNow").onclick = flyTakeoff;
   $("flyCopy").onclick = () => { const t = flyText(); if (t) copyText(t).then(ok => $("flyMsg").textContent = ok ? "הלוח הועתק. אפשר להדביק בכל מקום." : "ההעתקה לא הצליחה.") };
   $("flyPrint").onclick = flyPrint;
+  /* 5.6.0: מחשבון זמני הטיסה של "עתים לבינה". הכתובת גם מועתקת, למי שאין לו אינטרנט במחשב הזה */
+  $("flyItimGo").onclick = () => {
+    const u = "https://itimlabina.co.il/flight", say = t => { $("flyItimMsg").textContent = t };
+    const opened = O ? O.call("app.openUrl", { url: u }).then(r => !(r && r.success === false), () => false) : Promise.resolve(window.open(u, "_blank", "noopener")).then(() => true);
+    Promise.all([opened, copyText(u)]).then(([op, cp]) => say((op ? "" : "הדפדפן לא נפתח. ") + (cp ? "הכתובת הועתקה ללוח: " : "הכתובת: ") + u));
+  };
   $("flyNotify").onchange = async () => {
     if ($("flyNotify").checked && O) { try { const r = dat(await O.call("notifications.requestPermissions")); if (r && r.granted === false) { $("flyNotify").checked = false; $("flyMsg").textContent = "אוצריא לא קיבלה הרשאה להתראות מערכת. ההודעה בתוך התוסף תמשיך לעבוד." } } catch (e) {} }
     FLY.schedKey = null; if (FLY.on) flyDraw() };

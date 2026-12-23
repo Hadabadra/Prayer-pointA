@@ -219,11 +219,16 @@
   });
 })();
 
-/* 2.9.4: חלונית "מה חדש" לוקחת את הרשימה של הגרסה האחרונה מתוך "מה חדש" שבהגדרות (כדי שלא תתיישן) */
-(function () {
-  try {
-    const sum = [...document.querySelectorAll("details.sd > summary")].find(x => x.textContent.trim() === "מה חדש");
-    const first = sum && sum.parentNode.querySelector("details ul"), dst = document.getElementById("newsList");
-    if (first && dst) dst.replaceChildren(...[...first.children].map(li => li.cloneNode(true)));
-  } catch (e) {}
-})();
+/* 5.6.0: חלונית "מה חדש" נבנית מרשימת השינויים (hb-final-data.js), שנטענת אחרי הקובץ הזה; הרשימה הישנה שבהגדרות הוסרה והחלונית נשארה ריקה */
+addEventListener("DOMContentLoaded", () => {
+  const dst = document.getElementById("newsList"), log = (window.HB_FINAL_DATA || {}).changelog || [], e = log.find(x => x.v === window.VER) || log[0];
+  if (!dst || !e) return;
+  dst.replaceChildren(...e.items.map(t => {
+    const li = document.createElement("li"); let at = 0;
+    for (const m of t.matchAll(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g)) {
+      const a = document.createElement("a"); a.href = "#"; a.dataset.url = m[2]; a.textContent = m[1];
+      li.append(t.slice(at, m.index).replace(/\*\*/g, ""), a); at = m.index + m[0].length;
+    }
+    li.append(t.slice(at).replace(/\*\*/g, "")); return li;
+  }));
+});

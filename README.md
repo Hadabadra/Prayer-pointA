@@ -1,7 +1,7 @@
 # כיוון תפילה — Hadabadra (חד בדרא)
 
 ## הורדה
-- **כיוון תפילה 5.5.1 (יציבה):** [kivun-tefila-5.5.1.otzplugin](https://github.com/Hadabadra/Prayer-pointA/raw/%D7%9B%D7%99%D7%95%D7%95%D7%9F-%D7%AA%D7%A4%D7%99%D7%9C%D7%94/kivun-tefila-5.5.1.otzplugin) · או מחנות התוספים של אוצריא. זמין גם בחנות התוספים של אוצריא. קבצי המקור נמצאים בתיקייה [kivun-tefila](kivun-tefila).
+- **כיוון תפילה 5.6.0 (יציבה):** [kivun-tefila-5.6.0.otzplugin](https://github.com/Hadabadra/Prayer-pointA/raw/%D7%9B%D7%99%D7%95%D7%95%D7%9F-%D7%AA%D7%A4%D7%99%D7%9C%D7%94/kivun-tefila-5.6.0.otzplugin) · או מחנות התוספים של אוצריא. זמין גם בחנות התוספים של אוצריא. קבצי המקור נמצאים בתיקייה [kivun-tefila](kivun-tefila).
 - **סידורון 3.7.2 התואם** (כפתור לפתיחת כיוון תפילה, ושליחת התפילה הפתוחה לבקשתו; התוסף של Y-PLONI, נערך באישורו): [com.moshenahari.siduron-3.7.2.otzplugin](https://github.com/Hadabadra/Prayer-pointA/raw/%D7%9B%D7%99%D7%95%D7%95%D7%9F-%D7%AA%D7%A4%D7%99%D7%9C%D7%94/siduron/com.moshenahari.siduron-3.7.2.otzplugin). הוגש כבקשת מיזוג לריפו שלו: [Y-PLONI/siduron_plugin#1](https://github.com/Y-PLONI/siduron_plugin/pull/1). פירוט השינויים בתיקיית [siduron](siduron).
 
 ### קבצי נתונים להורדה (אופציונלי, להורדה פעם אחת מתוך ההגדרות בתוסף)
@@ -17,6 +17,11 @@
 כל הגרסאות, עם סידורון התואם מצורף: [דף ההורדות](https://github.com/Hadabadra/Prayer-pointA/releases?q=kivun-tefila&expanded=true).
 
 ---
+
+## מה חדש ב-5.6.0
+
+- מצב טיסה: הסבר וקישור למחשבון ״זמני היום בטיסה״ של אתר ״עתים לבינה״, שמחשב גם לפי מספר טיסה ונותן טבלה להדפסה ([#177](https://github.com/Hadabadra/Prayer-pointA/issues/177))
+- חלונית ״מה חדש״ שנפתחת אחרי עדכון מציגה שוב את רשימת השינויים (היא נפתחה ריקה)
 
 ## מה חדש ב-5.5.1
 
