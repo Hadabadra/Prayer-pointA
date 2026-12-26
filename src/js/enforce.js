@@ -66,7 +66,7 @@ var EN = (function () {
   // ------------------------------------------------------------ הגדרות
   function html() {
     if (window.AVRECH_STANDALONE) return '<p class="muted" id="set-enf">צלצול ונעילה פועלים רק בתוסף שבתוך אוצריא, במחשב עם ״אחת שאלתי״.</p>';
-    var c = conf(), R = ring(), K = lock(), ck = function (id, on, t) { return '<label class="sd-inl"><input type="checkbox" class="sw" id="' + id + '"' + (on ? ' checked' : '') + '> ' + t + '</label>'; }, nm = function (id, v, a, b) { return '<input type="number" id="' + id + '" min="' + a + '" max="' + b + '" value="' + v + '">'; };
+    var c = conf(), R = ring(), K = lock(), ck = function (id, on, t) { return '<label class="sd-inl"><input type="checkbox" class="sw" id="' + id + '"' + (on ? ' checked' : '') + '> ' + t + '</label><br>'; }, nm = function (id, v, a, b) { return '<input type="number" id="' + id + '" min="' + a + '" max="' + b + '" value="' + v + '">'; };
     return '<div id="set-enf"><p class="muted">פועל דרך התוכנה ״אחת שאלתי״ (גרסה 1.0.12 ומעלה). אין צלצול ואין נעילה בשבת, ביום טוב ובערבם מ־12:00.</p><p><b>מה נחשב חובה</b></p>' + ck('en-s', c.seder, 'סדר שהתחיל ולא נרשמה בו כניסה') + ck('en-p', c.plan, 'הלימוד של היום בתכנון לא סומן') + ck('en-g', c.goal, 'היעד היומי בשעות לא הושלם (כולל הטיימר)') +
       '<label>תכנון ויעד נבדקים משעה <input type="time" id="en-at" value="' + A.esc(c.at) + '"> עד <input type="time" id="en-end" value="' + A.esc(c.end) + '"></label>' +
       '<p><b>צלצול</b></p>' + ck('en-r', R.on, 'לצלצל') + '<label>אחרי ' + nm('en-ra', R.after, 0, 240) + ' דקות, וחוזר כל ' + nm('en-re', R.every, 1, 120) + ' דקות · עוצמה ' + nm('en-rv', R.vol, 0, 100) + '%</label><p><button type="button" class="a-btn is-s" data-en="ring">צלצול לדוגמה</button></p>' +
