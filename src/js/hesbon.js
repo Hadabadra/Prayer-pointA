@@ -121,5 +121,5 @@ var HS = (function () {
   }
 
   A.page({ id: 'hesbon', title: 'בואו חשבון', set: ['hesbon', 'cats', 'show'], exp: ['hesbon'], render: render });
-  return { cats: cats, DEF_CATS: DEF_CATS, totals: totals, fill: fill, chart: chart };
+  return { slots: slots, cfg: cfg, cats: cats, DEF_CATS: DEF_CATS, totals: totals, fill: fill, chart: chart };
 })();

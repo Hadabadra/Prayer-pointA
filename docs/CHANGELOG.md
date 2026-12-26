@@ -4,6 +4,8 @@
 
 ## מתוכנן
 - **מצב עיצוב אישי:** כפתור שמפעיל מצב עריכה. במצב הזה בוחרים משבצת וגוררים אותה למקום הנוח, משנים את סדר העמודים, ושומרים. עדיין לא בוצע.
+- **כתיבה חופשית (מוכן, ייכנס בגרסה הבאה):** כותבים משפט במילים רגילות, והתוסף מבין ורושם במקום המתאים: מבחנים ואירועים, כניסה ויציאה מהסדרים, איחורים וחיסורים, מה למדתי, משימות, תכנון, חשבון כספי, יצוא ושאלות. רואים מה הובן לפני הרישום, ואפשר לבטל אחריו. [#186](https://github.com/Hadabadra/Prayer-pointA/issues/186)
+- **צלצול ונעילה לפי חובות הלימוד, דרך ״אחת שאלתי״:** בתכנון. [#187](https://github.com/Hadabadra/Prayer-pointA/issues/187) [#188](https://github.com/Hadabadra/Prayer-pointA/issues/188)
 
 ## 0.8.3 — י״ג טבת תשפ״ז (23.12.2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.8.3/kollel-0.8.3.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.8.3/kollel-standalone-0.8.3.html)

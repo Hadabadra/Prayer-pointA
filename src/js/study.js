@@ -66,7 +66,7 @@ var ST = (function () {
 
   // ------------------------------------------------------------ עריכה
   async function edit(p) {
-    var isNew = !p; p = p || { from: A.today(), to: A.add(A.today(), 90), unit: 'דפים', days: [0, 1, 2, 3, 4], reviews: 2, src: 'free', subs: ['month', 'week'], goals: [] };
+    var isNew = !p || !!p.isNew; p = p || { from: A.today(), to: A.add(A.today(), 90), unit: 'דפים', days: [0, 1, 2, 3, 4], reviews: 2, src: 'free', subs: ['month', 'week'], goals: [] };
     var pick = { src: p.src || 'free', book: p.book, units: p.units, file: p.file }, src = function () { return pick.src === 'book' && pick.book ? 'הספר: ' + pick.book + (pick.units ? ' (' + pick.units[0][0] + ' עד ' + pick.units[pick.units.length - 1][0] + ')' : '') : pick.file ? 'הקובץ: ' + pick.file.name : ''; };
     var chip = function (a, v, t, on) { return '<label class="chip"><input type="checkbox" data-' + a + '="' + v + '"' + (on ? ' checked' : '') + '>' + t + '</label>'; };
     var r = await A.dialog(isNew ? 'תכנון חדש' : 'עריכת התכנון', '<div class="a-form"><label>שם התקופה <input type="text" id="p-n" value="' + A.esc(p.name || '') + '" placeholder="זמן חורף, סדר א׳"></label><div class="f-row"><label>מתאריך <input type="date" id="p-f" value="' + p.from + '"></label><label>עד <input type="date" id="p-t" value="' + p.to + '"></label></div>' +
@@ -86,7 +86,7 @@ var ST = (function () {
     var o = Object.assign({ id: A.uid('p'), log: {} }, p, { name: v('#p-n') || v('#p-w') || 'תקופה', what: v('#p-w'), from: f, to: t, total: tot, unit: v('#p-u') || 'דפים', reviews: +v('#p-r') || 0, alert: v('#p-a'), remind: v('#p-m') || undefined, days: ck('wd').map(Number), subs: ck('sub'),
       goals: v('#p-g').split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean).map(function (s) { return og.filter(function (g) { return g.t === s; })[0] || { t: s }; }), src: pick.src, book: pick.book, file: pick.file, units: pick.units && pick.units.length === tot ? pick.units : undefined });
     if (!f || !t || t < f || !tot || A.num(t) - A.num(f) > 1100) { A.toast('צריך תאריכים תקינים (עד 3 שנים) וכמות', 'error'); return isNew ? undefined : edit(p); }
-    var i = l.findIndex(function (q) { return q.id === o.id; }); if (i >= 0) l[i] = o; else l.push(o); await A.set('a:plan', l); A.refresh();
+    delete o.isNew; var i = l.findIndex(function (q) { return q.id === o.id; }); if (i >= 0) l[i] = o; else l.push(o); await A.set('a:plan', l); A.refresh();
   }
 
   // ------------------------------------------------------------ עמוד
@@ -116,5 +116,5 @@ var ST = (function () {
       else if (d.pg || d.pk) { p.parts = p.parts || {}; var q = p.parts[d.pg || d.pk] = p.parts[d.pg || d.pk] || {}; if (d.pg) q.g = x.value.trim() || undefined; else q.ok = x.checked || undefined; } else return;
       await A.set('a:plan', plan); if (!d.pg) A.refresh(); };
   }
-  return { render: render, state: state, text: text, behind: behind, isDay: isDay, todayText: todayText, split: split, span: span, edit: edit };
+  return { render: render, state: state, text: text, behind: behind, isDay: isDay, todayText: todayText, todayAmount: todayAmount, split: split, span: span, edit: edit };
 })();
