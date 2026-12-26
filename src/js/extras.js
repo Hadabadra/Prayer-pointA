@@ -71,5 +71,5 @@ var XT = (function () {
   }
   function init() { A.page({ id: 'tasks', title: 'משימות ואירועים', exp: ['tasks', 'events'], render: A.combo('tasks', [renderTasks, PL.renderEvents]) }); }
   init();
-  return { due: due, when: when, send: send, report: report, streak: streak, compare: compare, text: text, compose: compose };
+  return { editTask: editTask, due: due, when: when, send: send, report: report, streak: streak, compare: compare, text: text, compose: compose };
 })();

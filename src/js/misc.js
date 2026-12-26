@@ -66,6 +66,7 @@ var AW = (function () {
   // ------------------------------------------------------------ חיפוש
   // כל פריט: [מילים, תיאור, עמוד, סלקטור למקום המדויק]
   var IDX = [
+    ['כתיבה חופשית לכתוב משפט רישום מהיר במילים', 'כתיבה חופשית', '__free', ''],
     ['שמירת סדרים לוח חודש', 'לוח החודש', 'sedarim', '#sd-board'], ['טבלה טווח מילוי שעות', 'הטבלה ובחירת טווח', 'sedarim', '#sd-range', { sdTable: 1 }],
     ['הוספת סדר חדש קבוע גמיש סדר ג', 'הוספת סדר', 'sedarim', '#sd-add'], ['היום כניסה יציאה נכנסתי יצאתי יעד יומי', 'היום — כניסה ויציאה', 'sedarim', '#sd-today'],
     ['סיכום טווח איחורים חיסורים שורת סיכום', 'שורת הסיכום', 'sedarim', '#sd-sums'], ['בואו חשבון סדר היום משבצות', 'בואו חשבון', 'hesbon', '#hs-grid'],
@@ -86,7 +87,7 @@ var AW = (function () {
     ['אשף הגדרה ראשונה', 'אשף ההגדרה', 'settings', '#set-wizard'], ['עמוד פתיחה ראשי', 'עמוד הפתיחה', 'settings', '#set-start'], ['טיימר שעון עצר', 'טיימר', '__timer', '']
   ];
   // המקור של כל תוצאה, בסוגריים: באיזה עמוד הפונקציה נמצאת
-  function where(it) { var p = A.real(it[2]); return A.pages[p] ? A.titleOf(p) : { __seder: 'שמירת סדרים', __exp: 'כפתור ״יצוא״ בכל עמוד', __yes: 'יצוא ← דוח לכולל', __fb: 'אודות', __timer: 'הסרגל העליון' }[p] || ''; }
+  function where(it) { var p = A.real(it[2]); return A.pages[p] ? A.titleOf(p) : { __seder: 'שמירת סדרים', __exp: 'כפתור ״יצוא״ בכל עמוד', __yes: 'יצוא ← דוח לכולל', __fb: 'אודות', __timer: 'הסרגל העליון', __free: 'הסרגל העליון' }[p] || ''; }
   function norm(s) { return String(s || '').replace(/[\u0591-\u05C7״׳"'.,:()\-–—]/g, '').replace(/[ךםןףץ]/g, function (c) { return { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }[c]; }).toLowerCase(); }
   function stem(w) { return w.replace(/^(ה|ו|ב|ל|מ|ש|כ)(?=..)/, '').replace(/(ים|ות|ה)$/, ''); }
   function find(q) {
@@ -98,7 +99,7 @@ var AW = (function () {
       .filter(function (x) { return x[0] > 0; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 8).map(function (x) { return x[1]; });
   }
   async function jump(it) {
-    if (it[2] === '__timer') return timerMenu(); if (it[2] === '__exp') return EX.open((A.pages[A.cur()] || {}).exp); if (it[2] === '__yes') return EX.open(null, 'kol'); if (it[2] === '__fb') return feedback();
+    if (it[2] === '__timer') return timerMenu(); if (it[2] === '__free') return FT.open(); if (it[2] === '__exp') return EX.open((A.pages[A.cur()] || {}).exp); if (it[2] === '__yes') return EX.open(null, 'kol'); if (it[2] === '__fb') return feedback();
     if (it[2] === '__seder') { await A.go('sedarim'); return SD.sederDialog(SD.byId(it[3])); }
     if (it[4] && it[4].sdTable) { var c = await A.get('a:conf', {}); c.sdView = 'table'; await A.set('a:conf', c); }
     await A.go(it[2], { focus: it[3] });
@@ -106,9 +107,9 @@ var AW = (function () {
   async function searchBox() {
     var r = A.dialog('חיפוש באברך', '<input type="search" id="q" class="q-in" placeholder="למשל: גמיש, קנס, גיבוי, טיימר, תענ״ד…" autocomplete="off"><div id="qr" class="aw-res"></div>', [['סגירה', '']], function (box) {
       var q = box.querySelector('#q'), out = box.querySelector('#qr'), res = [];
-      q.addEventListener('input', function () { res = find(q.value); out.innerHTML = res.map(function (it, i) { return '<button type="button" class="aw-hit" data-i="' + i + '"><b>' + A.esc(it[1]) + '</b> <small>(' + A.esc(where(it)) + ')</small></button>'; }).join('') || (q.value ? '<p class="muted">לא נמצא.</p>' : ''); });
+      q.addEventListener('input', function () { res = find(q.value); var fr = FT.peek(q.value); out.innerHTML = (fr ? '<button type="button" class="aw-hit" data-free-q="1"><b>לכתיבה חופשית: ' + A.esc(fr[0].title) + '</b></button>' : '') + res.map(function (it, i) { return '<button type="button" class="aw-hit" data-i="' + i + '"><b>' + A.esc(it[1]) + '</b> <small>(' + A.esc(where(it)) + ')</small></button>'; }).join('') || (q.value && !fr ? '<p class="muted">לא נמצא.</p>' : ''); });
       q.addEventListener('keydown', function (e) { if (e.key === 'Enter' && res[0]) { box.closest('.a-dlg-bg').remove(); jump(res[0]); } });
-      out.addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (!b) return; e.stopPropagation(); box.closest('.a-dlg-bg').remove(); jump(res[+b.dataset.i]); });
+      out.addEventListener('click', function (e) { if (e.target.closest('[data-free-q]')) { e.stopPropagation(); box.closest('.a-dlg-bg').remove(); FT.open(q.value); return; } var b = e.target.closest('[data-i]'); if (!b) return; e.stopPropagation(); box.closest('.a-dlg-bg').remove(); jump(res[+b.dataset.i]); });
     });
     return r;
   }
@@ -382,5 +383,5 @@ var AW = (function () {
     await A.get('a:frames', []); await A.get('a:events', []); await SD.autoIn(); await A.go(A.hidden(c.home || 'home') ? 'sedarim' : c.home || 'home'); autoBackup(); RM.later();
     await sp; if (fresh || (!c.wizardDone && !c.sedarim.length)) wizard(); else { if (await A.get('a:ask', null)) await SD.askIn(); expNotice(); }
   }
-  return { dump: dump, restore: restore, boot: boot, wizard: wizard, timer: timer, timerBtns: timerBtns, tick: tick, running: function () { var r = A.peek('a:run'); return !!(r && r.at); }, find: find, applyNav: applyNav, drawer: drawer, feedback: feedback, sendFb: sendFb, plugLink: plugLink, plugClick: plugClick };
+  return { dump: dump, restore: restore, boot: boot, wizard: wizard, timer: timer, timerBtns: timerBtns, tick: tick, jump: jump, running: function () { var r = A.peek('a:run'); return !!(r && r.at); }, find: find, applyNav: applyNav, drawer: drawer, feedback: feedback, sendFb: sendFb, plugLink: plugLink, plugClick: plugClick };
 })();
