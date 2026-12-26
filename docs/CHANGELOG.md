@@ -4,7 +4,13 @@
 
 ## מתוכנן
 - **מצב עיצוב אישי:** כפתור שמפעיל מצב עריכה. במצב הזה בוחרים משבצת וגוררים אותה למקום הנוח, משנים את סדר העמודים, ושומרים. עדיין לא בוצע.
-- **צלצול ונעילה לפי חובות הלימוד, דרך ״אחת שאלתי״:** בתכנון. [#187](https://github.com/Hadabadra/Prayer-pointA/issues/187) [#188](https://github.com/Hadabadra/Prayer-pointA/issues/188)
+
+## 0.10.0 — טבת תשפ״ז
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.10.0/kollel-0.10.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.10.0/kollel-standalone-0.10.0.html)
+- **צלצול:** פעמון חד כשסדר התחיל ולא נרשמה בו כניסה. אפשר להוסיף גם את הלימוד של היום בתכנון ואת היעד היומי. קובעים אחרי כמה דקות, כל כמה זמן ובאיזו עוצמה. [#187](https://github.com/Hadabadra/Prayer-pointA/issues/187)
+- **נעילת המחשב:** המחשב ננעל על אוצריא עד שמשלימים את החובה, ונפתח מיד אחרי הרישום. סיסמת הנעילה וקוד השחזור פותחים תמיד. [#188](https://github.com/Hadabadra/Prayer-pointA/issues/188)
+- **שני אלה כבויים** עד שמפעילים אותם בהגדרות ← ״חובות הלימוד״. נדרשת התוכנה ״אחת שאלתי״ 1.0.12 ומעלה. אין צלצול ואין נעילה בשבת וביום טוב, מ־12:00 בצהריי הערב.
+_נארז: C_
 
 ## 0.9.0 — י״ז טבת תשפ״ז (26.12.2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.9.0/kollel-0.9.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.9.0/kollel-standalone-0.9.0.html)

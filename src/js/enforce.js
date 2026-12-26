@@ -1,0 +1,89 @@
+/* אברך — חובות הלימוד: צלצול ונעילת המחשב דרך ״אחת שאלתי״ (#187, #188). כבוי עד שמפעילים בהגדרות.
+   a:conf.enf = { seder, plan, goal, at:'20:00', end:'23:00', ring:{on,after,every,vol}, lock:{on,after} }
+   x:bridge = { t: מפתח הצימוד, g: הרשאת הנעילה } — מחוץ ל-a:, ולכן לא נכנס לגיבוי ולקובץ שמורידים.
+   הגשר משחרר לבד נעילה שלא הוארכה 15 דקות, ולא נועל בשבת וביום טוב. */
+'use strict';
+
+var EN = (function () {
+  var PORTS = [47917, 47918, 47919, 47920, 47921], port = 0, busy = false, soon = null, held = false, bg = false;
+  function conf() { return Object.assign({ seder: true, plan: false, goal: false, at: '20:00', end: '23:00' }, (A.peek('a:conf') || {}).enf); }
+  function ring() { return Object.assign({ on: false, after: 10, every: 5, vol: 60 }, conf().ring); }
+  function lock() { return Object.assign({ on: false, after: 30 }, conf().lock); }
+  function active() { return !window.AVRECH_STANDALONE && A.has() && (ring().on || lock().on); }
+
+  // ------------------------------------------------------------ הגשר
+  function err(code, msg) { var e = new Error(msg || code); e.code = code; return e; }
+  async function keys() { return (await A.get('x:bridge', {})) || {}; }
+  async function http(p, path, body, ms) {
+    var k = await keys(), h = { 'X-Otzaria-Bridge': '1', 'Content-Type': 'application/json' }; if (k.t) h['X-Otzaria-Token'] = k.t;
+    var q = { url: 'http://127.0.0.1:' + p + path, method: body ? 'POST' : 'GET', headers: h, timeoutMs: ms || 8000 }; if (body) q.body = JSON.stringify(body);
+    var it = Otzaria.call('network.fetchStream', q), t = ''; if (it && typeof it.then === 'function') it = await it; if (!it || it.success === false || !it[Symbol.asyncIterator]) throw err('offline');
+    for await (var c of it) if (c && c.type === 'data' && typeof c.body === 'string') t += c.body;
+    var j = null; try { j = JSON.parse(t); } catch (e) {} if (!j) throw err('offline'); if (!j.ok) throw err((j.error || {}).code || 'internal', (j.error || {}).message); return j.data;
+  }
+  async function find() { for (var i = 0; i < PORTS.length; i++) { try { var d = await http(PORTS[i], '/health', null, 2500); if (d.name === 'otzaria-bridge') { port = PORTS[i]; return d; } } catch (e) {} } port = 0; throw err('offline', '״אחת שאלתי״ אינה פועלת במחשב הזה'); }
+  async function call(path, body, ms) { if (!port) await find(); try { return await http(port, path, body || {}, ms); } catch (e) { if (e.code === 'offline') port = 0; throw e; } }
+  async function pair() { await find(); var d = await http(port, '/pair/request', { client: 'avrech', name: 'אברך' }, 120000), k = await keys(); k.t = d.token; await A.set('x:bridge', k); }
+  // מצומד, ואם לא — מבקש אישור. רק מתוך לחיצה של המשתמש
+  async function ensure() { var d = await find(); if (!d.paired) await pair(); }
+  async function grant() { await ensure(); var s = await call('/study/status', { grant: (await keys()).g }); if (s.granted) return s; var d = await call('/study/grant', { client: 'avrech', name: 'אברך' }, 120000), k = await keys(); k.g = d.grant; await A.set('x:bridge', k); return d; }
+  function why(e) { return { offline: '״אחת שאלתי״ אינה פועלת במחשב הזה. מתקינים או מפעילים אותה, ומנסים שוב', not_found: 'צריך לעדכן את ״אחת שאלתי״ לגרסה 1.0.12 ומעלה', forbidden: 'הבקשה לא אושרה', unpaired: 'החיבור ל״אחת שאלתי״ לא אושר' }[e && e.code] || (e && e.message) || 'הפעולה לא הצליחה'; }
+
+  // ------------------------------------------------------------ החובות
+  // שבת, חג, וערבם מ-12:00. הגשר בודק זאת גם בעצמו
+  function holy(k) { var x = HD.info(k); return A.wd(k) === 6 || !!(x && x.t === 'yt'); }
+  function quiet() { var d = new Date(), k = A.keyOf(d); return holy(k) && d.getHours() < 21 || holy(A.add(k, 1)) && d.getHours() >= 12; }
+  // [{ id, text, m: דקות מאז שהחובה חלה }]
+  async function debts() {
+    var c = conf(), k = A.today(), n = A.nowMin(), o = [], at = A.toMin(c.at), end = A.toMin(c.end), late = at != null && n >= at && (end == null || end <= at || n < end); await SD.load([k]);
+    if (c.seder) { var L = ((A.peek('a:conf') || {}).late || {}).grace || 0; SD.on(k).map(function (s) { return SD.eff(k, s); }).forEach(function (s) { var a = A.toMin(s.from), b = A.toMin(s.to), r = SD.rec(k, s.id); if (s.kind === 'flex' || a == null || b == null || r.in || r.abs || r.min) return; if (b < a) b += 1440; var x = n < a && b > 1440 ? n + 1440 : n; if (x > a + L && x < b) o.push({ id: 's' + s.id, text: s.name + ' התחיל ב־' + s.from + ', ועוד לא נרשמה כניסה', m: x - a }); }); }
+    if (c.plan && late) (await A.get('a:plan', [])).forEach(function (p) { if (ST.isDay(p, k) && !(p.log || {})[k] && ST.state(p).done < (+p.total || 0)) o.push({ id: 'p' + p.id, text: 'לא סומן הלימוד של היום: ' + p.name + ' (' + ST.todayText(p) + ')', m: n - at }); });
+    if (c.goal && late) { await A.get('a:tl:' + A.ym(k), {}); var g = SD.goalOf(k), m = SD.dayMin(k), r = await A.get('a:run', null); if (r) m += Math.floor(TM.elapsed(r) / 6e4); if (g > m) o.push({ id: 'goal', text: 'ליעד היומי חסרות ' + A.dur(g - m) + ' שעות לימוד', m: n - at }); }
+    return o;
+  }
+
+  async function tick(force) {
+    if (busy) return; busy = true;
+    try {
+      if (bg) A.fresh(); await A.get('a:conf', {}); if (!A.has() || window.AVRECH_STANDALONE) return;
+      var st = (await A.call('storage.get', { key: 'x:enf' })) || {}, now = Date.now(); held = !!st.locked; if (!active() && !st.locked) return;
+      if (!force && now - (st.t || 0) < 40000) return; st.t = now; // העמוד ומופע הרקע רצים יחד: רק אחד פועל בכל דקה
+      var k = await keys(), l = active() && !quiet() ? await debts() : [], R = ring(), K = lock(), rq = R.on ? l.filter(function (d) { return d.m >= R.after; }) : [], lq = K.on && k.g ? l.filter(function (d) { return d.m >= K.after; }) : [];
+      if (!k.t) return;
+      try {
+        if (lq.length) { var s = await call('/study/lock', { grant: k.g, minutes: 15, reason: lq[0].text }); if (s.byStudy && !st.locked) A.raw('notifications.showInApp', { message: 'אברך: המחשב נעול. ' + lq[0].text, type: 'info', tapOpenPlugin: true }); st.locked = !!s.byStudy; }
+        else if (st.locked) { await call('/study/unlock', { grant: k.g }); st.locked = false; await call('/study/ring/stop'); A.raw('notifications.showInApp', { message: 'אברך: הושלם. המחשב נפתח', type: 'info' }); }
+      } catch (e) { if (/^(no_grant|skipped|quiet)$/.test(e.code)) st.locked = false; }
+      if (rq.length && now - (st.ring || 0) >= R.every * 6e4 - 5000) { try { await call('/study/ring', { seconds: 6, volume: R.vol }); st.ring = now; A.raw('notifications.showInApp', { message: 'אברך: ' + rq[0].text, type: 'info', tapOpenPlugin: true }); } catch (e) {} }
+      else if (!rq.length && st.ring) { st.ring = 0; try { await call('/study/ring/stop'); } catch (e) {} }
+      held = !!st.locked; await A.call('storage.set', { key: 'x:enf', value: st });
+    } finally { busy = false; }
+  }
+  // רישום שמשלים חובה פותח את המחשב מיד, בלי לחכות לדקה הבאה
+  function later() { clearTimeout(soon); soon = setTimeout(function () { tick(true).catch(function () {}); }, 800); }
+  function start(inBg) { bg = !!inBg; A.onSet(function (k) { if (/^a:(d:|plan$|tl:|run$|conf$)/.test(k)) later(); }); setInterval(function () { tick().catch(function () {}); }, 60000); setTimeout(function () { tick().catch(function () {}); }, 5000); }
+
+  // ------------------------------------------------------------ הגדרות
+  function html() {
+    if (window.AVRECH_STANDALONE) return '<p class="muted" id="set-enf">צלצול ונעילה פועלים רק בתוסף שבתוך אוצריא, במחשב עם ״אחת שאלתי״.</p>';
+    var c = conf(), R = ring(), K = lock(), ck = function (id, on, t) { return '<label class="sd-inl"><input type="checkbox" class="sw" id="' + id + '"' + (on ? ' checked' : '') + '> ' + t + '</label>'; }, nm = function (id, v, a, b) { return '<input type="number" id="' + id + '" min="' + a + '" max="' + b + '" value="' + v + '">'; };
+    return '<div id="set-enf"><p class="muted">פועל דרך התוכנה ״אחת שאלתי״ (גרסה 1.0.12 ומעלה). אין צלצול ואין נעילה בשבת, ביום טוב ובערבם מ־12:00.</p><p><b>מה נחשב חובה</b></p>' + ck('en-s', c.seder, 'סדר שהתחיל ולא נרשמה בו כניסה') + ck('en-p', c.plan, 'הלימוד של היום בתכנון לא סומן') + ck('en-g', c.goal, 'היעד היומי בשעות לא הושלם (כולל הטיימר)') +
+      '<label>תכנון ויעד נבדקים משעה <input type="time" id="en-at" value="' + A.esc(c.at) + '"> עד <input type="time" id="en-end" value="' + A.esc(c.end) + '"></label>' +
+      '<p><b>צלצול</b></p>' + ck('en-r', R.on, 'לצלצל') + '<label>אחרי ' + nm('en-ra', R.after, 0, 240) + ' דקות, וחוזר כל ' + nm('en-re', R.every, 1, 120) + ' דקות · עוצמה ' + nm('en-rv', R.vol, 0, 100) + '%</label><p><button type="button" class="a-btn is-s" data-en="ring">צלצול לדוגמה</button></p>' +
+      '<p><b>נעילת המחשב</b></p>' + ck('en-l', K.on, 'לנעול את המחשב על אוצריא עד להשלמה') + '<label>אחרי ' + nm('en-la', K.after, 1, 240) + ' דקות</label><p class="muted">בהפעלה הראשונה נפתח חלון של ״אחת שאלתי״ לאישור בסיסמת הנעילה. סיסמה או קוד השחזור פותחים תמיד, ואז הנעילה חוזרת רק למחרת. לחיצה ארוכה על כפתור ההפעלה מכבה את המחשב, ואי אפשר למנוע זאת.</p><p id="en-st" class="muted"></p></div>';
+  }
+  function save(c, el) {
+    var g = function (i) { return el.querySelector('#' + i); }, n = function (i, a, b, d) { var v = parseInt(g(i).value, 10); return isNaN(v) ? d : Math.min(b, Math.max(a, v)); }; if (!g('en-s')) return; if (held) return A.toast('המחשב נעול לפי חובות הלימוד, ולכן ההגדרות האלה לא ישתנו עד להשלמה. אפשר לפתוח בסיסמת הנעילה', 'error');
+    c.enf = { seder: g('en-s').checked, plan: g('en-p').checked, goal: g('en-g').checked, at: g('en-at').value || '20:00', end: g('en-end').value || '23:00', ring: { on: g('en-r').checked, after: n('en-ra', 0, 240, 10), every: n('en-re', 1, 120, 5), vol: n('en-rv', 0, 100, 60) }, lock: { on: g('en-l').checked, after: n('en-la', 1, 240, 30) } };
+  }
+  function note(t) { var e = A.$('en-st'); if (e) e.textContent = t; }
+  // הפעלת מתג: קודם אישור בגשר. בלי אישור המתג חוזר לכבוי
+  async function onSwitch(e) {
+    var t = e.target; if (!t || !/^en-(r|l)$/.test(t.id) || !t.checked) return; note('ממתין לאישור בחלון של ״אחת שאלתי״…');
+    try { if (t.id === 'en-l') await grant(); else await ensure(); await call('/study/status', {}); note('מחובר ל״אחת שאלתי״'); later(); }
+    catch (x) { t.checked = false; t.dispatchEvent(new Event('change', { bubbles: true })); note(why(x)); A.toast(why(x), 'error'); }
+  }
+  async function onClick(e) { var b = e.target.closest && e.target.closest('[data-en]'); if (!b) return; try { await ensure(); await call('/study/ring', { seconds: 3, volume: +A.$('en-rv').value || 60 }); note('מצלצל'); } catch (x) { note(why(x)); A.toast(why(x), 'error'); } }
+  if (typeof document !== 'undefined') { document.addEventListener('change', onSwitch); document.addEventListener('click', onClick); }
+  return { start: start, tick: tick, debts: debts, quiet: quiet, html: html, save: save, conf: conf };
+})();
