@@ -235,6 +235,14 @@ var FP = (function () {
     // ---- חיסור (גם מראש)
     if (has(s0, '«(?:לא הייתי|לא הגעתי|לא באתי|לא למדתי|לא נכנסתי|נעדרתי|החסרתי|חיסרתי|הפסדתי|חיסור|לא אהיה|לא אגיע|לא אוכל להגיע|לא אבוא|אעדר|איעדר|אחסיר)»')) return absent();
 
+    // ---- חיוג: חברותא רשומה, איש קשר או מספר
+    if (take(P, '^(?:תחייג|חייג|לחייג|תתקשר|התקשר|תתקשרי|חיוג)»(?: אל)?')) {
+      x = tidy(P.s).replace(/^ל-?(?=\S{2})/, ''); if (/^\d[\d\- ]{2,}$/.test(x)) { act('dial', 'חיוג אל ' + x, { p: x }); return r; }
+      var ph = (A.peek('a:events') || []).filter(function (q) { return q.kind === 'chav' && q.phone; }), cv = ph.filter(function (q) { return q.who && strip(norm(q.who)) === strip(norm(x)) || /^ה?חברותא/.test(x) && (!x.split(' ').slice(1).length || strip(norm(q.who || '')).indexOf(strip(norm(x.replace(/^ה?חברותא(?: עם)? ?/, '')))) >= 0); }), L0 = cv.length ? cv.map(function (q) { return [q.phone, q.who || q.title]; }) : CT.find(x, 6).map(function (q) { return [q[1], q[0]]; });
+      if (!L0.length) { a = act('open', 'לא נמצא איש קשר בשם ' + x, { q: 'אנשי קשר', no: true }); return r; }
+      a = act('dial', '', { chav: !!cv.length }); a.d.p = L0.length > 1 ? ask(a, 'dl', 'למי?', L0.map(function (q) { return [q[0], q[1]]; }), L0[0][0]) : L0[0][0]; a.title = 'חיוג אל ' + L0.filter(function (q) { return q[0] === a.d.p; })[0][1]; a.lines.push(a.d.p); return r;
+    }
+
     // ---- קבלות
     if (take(P, '^(?:קבלה(?: חדשה| אישית)?:? |(?:אני )?(?:קיבלתי|מקבל|לקבל) על עצמי )(?=\\S)')) return kab();
     if (has(s0, '^(?:לא )?(?:עמדתי|עמידה) בקבלה|^(?:לא )?קיימתי את הקבלה')) { d = when(-1); var kd = A.peek('a:kab') || { list: [] }, kl = (kd.list || []).filter(function (q) { return KB.on(q, d.k); }), q1 = kl.filter(function (q) { return strip(norm(q.t)).split(' ').some(function (w) { return w.length > 3 && strip(s0).indexOf(w) >= 0; }); }); q1 = q1.length ? q1 : kl; if (q1.length) { var no = /^לא /.test(s0); a = act('kab', '', { k: d.k, v: no ? -1 : 1 }); a.d.id = q1.length > 1 ? ask(a, 'kb', 'איזו קבלה?', q1.map(function (q) { return [q.id, q.t]; }), q1[0].id) : q1[0].id; a.title = (no ? 'לא עמדתי: ' : 'עמדתי: ') + q1.filter(function (q) { return q.id === a.d.id; })[0].t; a.lines.push(day(d.k)); return r; } }

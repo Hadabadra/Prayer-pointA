@@ -10,11 +10,12 @@
      a:run             טיימר פעיל   a:tl:YYYY-MM  מדידות טיימר
      a:events          אירועים, מבחנים ותזכורות   a:tasks  משימות   a:plan  תכנון לימוד   a:money  הכנסות והוצאות
      a:kab             קבלות   a:rec  הקלטות ותמלולים של חברותות   a:up  הערות ורשימות בעמודים אישיים
+     a:lines  קווי שיעורים   x:cont  אנשי קשר (לא נכנס לגיבוי)
      a:kol             כוללים שהמשתמש שמר   a:ask  כניסה שנרשמה לבד ומחכה לאישור   b:YYYY-MM-DD  גיבויים   b:undo  לפני שחזור או איפוס */
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.12.2';
+  var VERSION = '0.13.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
