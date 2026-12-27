@@ -3,7 +3,7 @@
 'use strict';
 
 var RM = (function () {
-  var timer = null, KEYS = /^a:(events|tasks|plan|conf|frames)$/;
+  var timer = null, KEYS = /^a:(events|tasks|plan|conf|frames|sp)$/;
   function conf() { return A.peek('a:conf') || {}; }
   function id(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) & 0x3fffffff; return h || 1; }
   function at(k, t) { var p = k.split('-'), m = A.toMin(t); return new Date(+p[0], +p[1] - 1, +p[2], Math.floor(m / 60), m % 60); }
@@ -12,8 +12,8 @@ var RM = (function () {
     var evs = await A.get('a:events', []), tasks = await A.get('a:tasks', []), plans = await A.get('a:plan', []), frames = await A.get('a:frames', []), ol = conf().ol || {};
     days.forEach(function (k) {
       evs.forEach(function (e) {
-        if (PL.occurs(e, k) && !(e.done && e.done[k])) { if (e.time) { var m = A.toMin(e.time); push('e' + e.id, k, A.hhmm(Math.max(0, m - 30)), e.title, 'היום ב־' + e.time); } else if (e.rep !== 'day') push('e' + e.id, k, '09:00', e.title, 'היום'); }
-        if (e.rep !== 'day' && e.remind && PL.occurs(e, A.add(k, e.remind))) push('f' + e.id, k, '09:00', e.title, 'בעוד ' + (e.remind === 1 ? 'יום' : e.remind + ' ימים') + (e.material ? '. החומר: ' + e.material : ''));
+        if (PL.occurs(e, k) && !(e.done && e.done[k])) { if (e.time) { var m = A.toMin(e.time); push('e' + e.id, k, A.hhmm(Math.max(0, m - (e.bef == null ? 30 : e.bef))), e.title, 'היום ב־' + e.time + (e.ref ? '. ' + BK.name(e.ref) : e.material ? '. ' + e.material : '')); } else if (e.rep !== 'day' && e.rep !== 'days') push('e' + e.id, k, '09:00', e.title, 'היום'); }
+        if (e.rep !== 'day' && e.rep !== 'days' && e.remind && PL.occurs(e, A.add(k, e.remind))) push('f' + e.id, k, '09:00', e.title, 'בעוד ' + (e.remind === 1 ? 'יום' : e.remind + ' ימים') + (e.material ? '. החומר: ' + e.material : ''));
       });
       tasks.forEach(function (x) { if (!x.done && x.due === k) push('t' + x.id, k, '09:00', 'משימה להיום', x.t); });
       plans.forEach(function (p) { if (p.remind && ST.isDay(p, k) && !(k === t && (p.log || {})[k])) push('p' + p.id, k, p.remind, p.name, 'הלימוד של היום: ' + ST.todayText(p)); });
@@ -21,6 +21,7 @@ var RM = (function () {
       if (ol.on && ol.rem !== false && (last ? !OL.sent(k) : h.d === 4 && !OL.sent(A.month(k).prev))) push('ol', k, last ? '20:00' : '12:00', 'מקבלי עול תורה', last ? 'סוף החודש — לדווח את שעות הלימוד' : 'מחר ה׳ בחודש, היום האחרון לדיווח על החודש שעבר');
       frames.forEach(function (f) { if ((f.report || f.mail) && f.repDay && last) push('r' + f.id, k, '20:00', f.name, 'סוף החודש — לשלוח את הדיווח לכולל'); });
     });
+    if (!conf().spOff) { var spd = (await A.get('a:sp', {})).done || {}; SP.runs(t, A.add(t, 17)).forEach(function (r) { var k = A.add(r.from, -SP.LEAD); if (k >= t && !spd[r.t + '|' + r.from] && !(conf().hg || {})[r.t]) push('sp' + r.t, k, '20:00', 'מתקרב: ' + r.n, 'מה היעד והתכנון לימים האלה?'); }); }
     return o.sort(function (a, b) { return a.when - b.when; }).slice(0, 40);
   }
   async function sync() {

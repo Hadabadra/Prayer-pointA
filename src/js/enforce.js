@@ -38,7 +38,7 @@ var EN = (function () {
     var c = conf(), k = A.today(), n = A.nowMin(), o = [], at = A.toMin(c.at), end = A.toMin(c.end), late = at != null && n >= at && (end == null || end <= at || n < end); await SD.load([k]);
     if (c.seder) { var L = ((A.peek('a:conf') || {}).late || {}).grace || 0; SD.on(k).map(function (s) { return SD.eff(k, s); }).forEach(function (s) { var a = A.toMin(s.from), b = A.toMin(s.to), r = SD.rec(k, s.id); if (s.kind === 'flex' || a == null || b == null || r.in || r.abs || r.min) return; if (b < a) b += 1440; var x = n < a && b > 1440 ? n + 1440 : n; if (x > a + L && x < b) o.push({ id: 's' + s.id, text: s.name + ' התחיל ב־' + s.from + ', ועוד לא נרשמה כניסה', m: x - a }); }); }
     if (c.plan && late) (await A.get('a:plan', [])).forEach(function (p) { if (ST.isDay(p, k) && !(p.log || {})[k] && ST.state(p).done < (+p.total || 0)) o.push({ id: 'p' + p.id, text: 'לא סומן הלימוד של היום: ' + p.name + ' (' + ST.todayText(p) + ')', m: n - at }); });
-    if (c.goal && late) { await A.get('a:tl:' + A.ym(k), {}); var g = SD.goalOf(k), m = SD.dayMin(k), r = await A.get('a:run', null); if (r) m += Math.floor(TM.elapsed(r) / 6e4); if (g > m) o.push({ id: 'goal', text: 'ליעד היומי חסרות ' + A.dur(g - m) + ' שעות לימוד', m: n - at }); }
+    if (c.goal && late) { await A.get('a:tl:' + A.ym(k), {}); var g = SD.goalOf(k), m = SD.goalMin(k), r = await A.get('a:run', null); if (r) m += Math.floor(TM.elapsed(r) / 6e4); if (g > m) o.push({ id: 'goal', text: 'ליעד היומי חסרות ' + A.dur(g - m) + ' שעות לימוד', m: n - at }); }
     return o;
   }
 

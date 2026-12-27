@@ -24,6 +24,8 @@ var OL = (function () {
   function weekNeed(t) { var a = A.add(t, -A.wd(t)), n = cfg().q * 360; return a >= SD.start('ol') ? n : A.range(a, A.add(a, 6)).reduce(function (x, k) { return x + quota(k); }, 0); }
   function total(k) { var s = EX.hSpec(k); return s.total && A.hebParts(k).d >= (s.from || 1) ? s.total[cfg().q === 9 ? 0 : 1] : 0; }
   function quota(k) { if (k < SD.start('ol')) return 0; var q = cfg().q * 60; return A.wd(k) > 4 || EX.hSpec(k).half === A.hebParts(k).d ? q / 2 : q; }
+  // היעד היומי לפי המכסה. בתקופה שיש לה רק סך שעות כולל — החלק היחסי של היום
+  function dayNeed(k) { var T = total(k); if (!T) return quota(k); var ks = A.month(k).keys, f = EX.hSpec(k).from || 1; return Math.round(T * 60 / ks.filter(function (x) { return A.hebParts(x).d >= f; }).length); }
   async function nums() {
     var t = A.today(), wk = A.range(A.add(t, -A.wd(t)), t), mk = A.month(t).keys.filter(function (k) { return k <= t; }), sum = function (l) { return l.reduce(function (a, k) { return a + EX.hOl(k); }, 0); };
     await PL.loadAll(wk.concat(mk)); return { day: EX.hOl(t), week: sum(wk), month: sum(mk), need: weekNeed(t), dq: quota(t), total: total(t) * 60 };
@@ -141,5 +143,5 @@ var OL = (function () {
   function rules(k) { var s = EX.hRules(k); return A.dialog('הכללים', '<div class="ol-rules selectable">' + s.rows.slice(1).map(function (r, i) { return !r.length || (r.link || r.credit) ? '' : s.heads.indexOf(i + 1) >= 0 ? '<h4>' + A.esc(r[0] ? r[0] + ' · ' : '') + A.esc(r[1]) + '</h4>' : '<p>' + (r[0] ? '<b>' + A.esc(r[0]) + '</b> ' : '') + A.esc(r[1]) + '</p>'; }).join('') + '</div>', [['סגירה', '']]); }
   function mail(mo, h, d, me) { return XT.compose({ to: MAIL, title: 'מייל לחבורת מקבלי עול תורה', subject: 'שעות הלימוד — ' + mo.label + (me.name ? ' — ' + me.name : ''), body: 'לכבוד חבורת מקבלי עול תורה,\n\nשעות הלימוד שלי בחודש ' + mo.label + ' (מסלול ' + A.gem(cfg().q) + ' שעות): ' + h + '\nחיסורי ימים: ' + d + '\n\n' + (me.name || '') + (me.phone ? '\nטלפון: ' + me.phone : '') + '\n', note: 'כדי לצרף את הטבלה: מורידים את האקסל בכפתור שבעמוד, וגוררים אותו להודעה שנפתחת.' }); }
   A.page({ id: 'ol', title: 'מקבלי עול תורה', set: ['start'], render: render });
-  return { contact: contact, contactClick: contactClick, cfg: cfg, save: save, hide: hide, due: due, sent: sent, homeCard: homeCard, homeClick: homeClick, importFile: importFile };
+  return { render: render, dayNeed: dayNeed, contact: contact, contactClick: contactClick, cfg: cfg, save: save, hide: hide, due: due, sent: sent, homeCard: homeCard, homeClick: homeClick, importFile: importFile };
 })();

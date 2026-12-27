@@ -3,7 +3,7 @@
 
    אחסון (באחסון התוסף של אוצריא; בקובץ העצמאי — localStorage):
      a:conf            הגדרות: סדרים, קטגוריות, יעדים, סימונים, אשף
-     a:d:YYYY-MM       ימים: { 'YYYY-MM-DD': { s:{<סדר>:{in,out,abs,why,note,tanad,list,min}}, musar:{am,pm}, mk:{<סימון>:1}, mt:{<סימון>:שעה}, w:{<סדר>|'*':מה למדתי}, ex:[{n,t,m,c,sid}], g:{<יעד>:1}, note } }
+     a:d:YYYY-MM       ימים: { 'YYYY-MM-DD': { s:{<סדר>:{in,out,abs,why,note,tanad,list,min}}, musar:{am,pm}, mk:{<סימון>:1}, mt:{<סימון>:שעה}, w:{<סדר>|'*':מה למדתי}, wr:{<סדר>|'*':[הפניות לספרים ולקבצים]}, ex:[{n,t,m,c,sid}], g:{<יעד>:1}, note } }
      a:sl:YYYY-MM      בואו חשבון — סימוני שעות { 'YYYY-MM-DD': { '<דקה>': '<קטגוריה>' } }
      a:frames          מסגרות (כולל, חבורה, סדר ג׳…)
      a:me              פרטים אישיים (רק במחשב הזה)
@@ -13,7 +13,7 @@
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.10.0';
+  var VERSION = '0.11.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 

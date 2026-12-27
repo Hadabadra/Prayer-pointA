@@ -8,6 +8,7 @@
 
   async function startup() {
     var c = await load(); if (!c || !(c.sedarim || []).length) return;
+    if ((await A.get('x:ver', '')) !== A.VERSION && (await A.get('x:vern', '')) !== A.VERSION) { await A.set('x:vern', A.VERSION); await msg('התוסף התעדכן לגרסה ' + A.VERSION + '. עכשיו אפשר לכתוב במילים שלכם, והתוסף רושם. לחיצה כאן לפרטים', {}); }
     var r = await SD.autoIn(true); if (r) return msg('נרשמה כניסה ל' + r.name + ' ב־' + r.t + '. התחלת קודם? לחיצה כאן לשינוי', { ask: 1 });
     await remind();
   }
