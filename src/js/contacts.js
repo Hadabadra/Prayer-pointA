@@ -76,12 +76,12 @@ var CT = (function () {
   async function click(e) {
     var b = e.target.closest('[data-ct]'); if (!b) return false; var z = b.dataset, a = z.ct;
     if (a === 'dial') await CH.dial(z.n); else if (a === 'sync') { open = 'cont'; await sync(); } else if (a === 'calls') await calls(); else if (a === 'chav') await PL.editEvent({ kind: 'chav', date: A.today(), rep: 'days', days: [0, 1, 2, 3, 4], remind: 0, who: z.w, phone: z.n, mode: 'phone' });
-    else if (a === 'ladd') await line(); else if (a === 'ledit' || a === 'line') { var x = (await A.get('a:lines', [])).filter(function (q) { return q.id === z.id; })[0]; if (a === 'ledit') await line(x); else { await CH.dial(x.p, { timer: true }); if (x.x) wait('אחרי המענה מקישים: ' + x.x); } }
+    else if (a === 'ladd') await line(); else if (a === 'ledit' || a === 'line') { var x = (await A.get('a:lines', [])).filter(function (q) { return q.id === z.id; })[0]; if (a === 'ledit') await line(x); else { await CH.dial(x.p, { timer: true, who: x.n, ext: x.x }); if (x.x) wait('אחרי המענה מקישים: ' + x.x); } }
     else if (a === 'task') { var l = await A.get('a:tasks', []); l.push({ id: A.uid('t'), t: 'לחזור אל ' + z.w, due: A.today() }); await A.set('a:tasks', l); A.toast('נוסף למשימות של היום', 'ok'); }
     else if (a === 'clear' && (await A.confirm('מחיקת אנשי הקשר', 'למחוק את הרשימה מהתוסף? בטלפון לא משתנה כלום.'))) { await A.set('x:cont', { list: [] }); A.refresh(); } return true;
   }
   async function change(e) { if (e.target.id !== 'ct-file') return false; var f = e.target.files[0]; if (!f) return true; var l = read(await f.text()); if (!l.length) { A.toast('לא נמצאו בקובץ שמות עם מספרים', 'error'); return true; } open = 'cont'; var n = await save(l, 'add'); A.toast(l.length + ' מספרים נקראו. ברשימה ' + n, 'ok'); A.refresh(); return true; }
   // השלמת שם בזמן הקלדה: input + datalist, ומילוי המספר כשנבחר שם מהרשימה
   function complete(inp, dl, tel) { inp.setAttribute('list', dl.id); inp.addEventListener('input', function () { var v = inp.value.trim(), l = v ? find(v, 15) : []; dl.innerHTML = l.map(function (c) { return '<option value="' + A.esc(c[0]) + '">' + A.esc(c[1]) + '</option>'; }).join(''); var x = l.filter(function (c) { return c[0] === v; })[0]; if (x && tel && (!tel.value || tel._ct)) { tel.value = x[1]; tel._ct = 1; } }); }
-  return { load: load, find: find, read: read, html: html, wire: wire, click: click, change: change, complete: complete, num: num, nameOf: nameOf, missed: missed };
+  return { load: load, phone: phone, find: find, read: read, html: html, wire: wire, click: click, change: change, complete: complete, num: num, nameOf: nameOf, missed: missed };
 })();
