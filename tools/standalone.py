@@ -35,6 +35,8 @@ html = re.sub(r'<script src="([^"]+)"></script>', js, html)
 icon = base64.b64encode((src / 'icon' / 'icon.png').read_bytes()).decode()
 ol = base64.b64encode((src / 'icon' / 'ol.png').read_bytes()).decode()
 html = html.replace('src="icon/ol.png"', 'src="data:image/png;base64,' + ol + '"')
+for n in ('otz', 'had'):
+    html = html.replace(f'src="icon/{n}.png"', 'src="data:image/png;base64,' + base64.b64encode((src / 'icon' / f'{n}.png').read_bytes()).decode() + '"')
 html = html.replace('src="icon/icon.png"', 'src="data:image/png;base64,' + icon + '"')
 i = html.find('<body>') + len('<body>'); html = html[:i] + '\n<script>' + SHIM + '</script>' + html[i:]
 out.write_text(html, encoding='utf-8')

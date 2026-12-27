@@ -6,7 +6,7 @@ var FR = (function () {
   var SEAT = [['row', 'טור'], ['bench', 'ספסל'], ['spot', 'מקום'], ['chav', 'חברותא'], ['seat', 'הערה']];
   // מקום הישיבה במילים: מהסדר עצמו, ומה שחסר — מהמסגרת
   function seatOf(s, f) { var g = function (k) { return (s && s[k]) || (f && f[k]) || ''; }; return [g('row') && 'טור ' + g('row'), g('bench') && 'ספסל ' + g('bench'), g('spot') && 'מקום ' + g('spot'), g('seat'), g('chav') && 'חברותא: ' + g('chav')].filter(Boolean).join(', '); }
-  var PAY = [['base', 'מלגת בסיס (₪ לחודש)'], ['perHour', 'לשעה (₪)'], ['perSeder', 'לסדר מלא (₪)'], ['lateFine', 'קנס לאיחור (₪)'], ['bigFine', 'קנס לאיחור גדול (₪, במקום הרגיל)'], ['absentFine', 'קנס לחיסור (₪)'], ['testPay', 'למבחן (₪)']];
+  var PAY = [['base', 'מלגת בסיס (₪ לחודש)'], ['perHour', 'לשעה (₪)'], ['perSeder', 'לסדר מלא (₪)'], ['lateFine', 'קנס לאיחור (₪)'], ['bigFine', 'קנס לאיחור גדול (₪, במקום הרגיל)'], ['absentFine', 'קנס לחיסור (₪)'], ['lateFree', 'איחורים בחודש בלי קנס (מספר)'], ['absentFree', 'חיסורים בחודש בלי קנס (מספר)'], ['testPay', 'למבחן (₪)']];
   var PER = [['month', 'לחודש'], ['musar', 'ליום מוסר'], ['hour', 'לשעה'], ['seder', 'לסדר מלא'], ['test', 'למבחן']];
   var R0 = {};
 
@@ -22,7 +22,8 @@ var FR = (function () {
     var o = SD.summary(keys, ids.length ? ids : ['__none']), p = f.pay || {}, hand = tKeys(keys).reduce(function (n, y) { return n + (+(f.tests || {})[y] || 0); }, 0), mn = mN(keys), ev = doneTests(f, keys), tests = hand + ev;
     var G = SD.grades(), gf = 0, gn = 0; G.forEach(function (g, i) { if (g.f) { gn += o.gr[i] || 0; gf += g.f * (o.gr[i] || 0); } }); // לדרגה שיש לה קנס — הוא במקום הקנס הרגיל
     var lf = gn ? Math.max(0, o.late - gn) * (+p.lateFine || 0) + gf : (+p.lateFine || 0) * (p.bigFine ? o.late - o.big : o.late) + (+p.bigFine || 0) * o.big;
-    var money = (+p.base || 0) * mn + (+p.perHour || 0) * o.min / 60 + (+p.perSeder || 0) * o.full - lf - (+p.absentFine || 0) * o.abs + (+p.testPay || 0) * tests;
+    var lfr = (+p.lateFree || 0) * mn, absN = Math.max(0, o.abs - (+p.absentFree || 0) * mn); if (lfr && o.late) lf = lf * Math.max(0, o.late - lfr) / o.late; // הקנס מתחיל רק אחרי המספר שהכולל מוותר עליו
+    var money = (+p.base || 0) * mn + (+p.perHour || 0) * o.min / 60 + (+p.perSeder || 0) * o.full - lf - (+p.absentFine || 0) * absN + (+p.testPay || 0) * tests;
     var ex = (f.extra || []).map(function (x) { var q = x.per === 'musar' ? o.musar : x.per === 'hour' ? o.min / 60 : x.per === 'seder' ? o.full : x.per === 'test' ? tests : mn; return { name: x.name, sum: Math.round((+x.sum || 0) * q) }; });
     ex.forEach(function (x) { money += x.sum; });
     return { o: o, mn: mn, n: ids.length, tests: tests, hand: hand, ev: ev, ex: ex, money: Math.round(money) };
