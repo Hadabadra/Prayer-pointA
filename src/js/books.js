@@ -42,5 +42,6 @@ var BK = (function () {
     var url = await new Promise(function (res) { var f = new FileReader(); f.onload = function () { res(String(f.result)); }; f.onerror = function () { res(''); }; f.readAsDataURL(blob); });
     var r = url ? await A.raw('plugin.openOther', { pluginId: WORD, param: { name: fname, dataUrl: url } }) : { ok: false }; if (!r.ok || r.data === false) fall('״וורד לאוצריא״ אינו מותקן או לא נפתח. המסמך ירד לתיקיית ההורדות');
   }
-  return { name: name, current: current, selection: selection, open: open, pick: pick, read: read, word: word, WORD_STORE: WORD_STORE };
+  async function openWord() { var r = await A.raw('plugin.openOther', { pluginId: WORD }); if (!r.ok || r.data === false) A.openUrl(WORD_STORE); }
+  return { openWord: openWord, name: name, current: current, selection: selection, open: open, pick: pick, read: read, word: word, WORD_STORE: WORD_STORE };
 })();

@@ -235,8 +235,9 @@ var FP = (function () {
     // ---- חיסור (גם מראש)
     if (has(s0, '«(?:לא הייתי|לא הגעתי|לא באתי|לא למדתי|לא נכנסתי|נעדרתי|החסרתי|חיסרתי|הפסדתי|חיסור|לא אהיה|לא אגיע|לא אוכל להגיע|לא אבוא|אעדר|איעדר|אחסיר)»')) return absent();
 
-    // ---- חיוג: חברותא רשומה, איש קשר או מספר
-    if (take(P, '^(?:תחייג|חייג|לחייג|תתקשר|התקשר|תתקשרי|חיוג)»(?: אל)?')) {
+    // ---- חיוג: חברותא רשומה, איש קשר או מספר. מספר טלפון לבדו הוא חיוג
+    if (/^\s*(?:0\d{1,2}[- ]?\d{3}[- ]?\d{3,4}|\*\d{3,5}|1[- ]?[78]00[- ]?\d{3}[- ]?\d{3})\s*$/.test(P.s)) { x = P.s.trim(); act('dial', 'חיוג אל ' + x, { p: x }); return r; }
+    if (take(P, '^(?:תחייג|חייג|לחייג|תתקשר|התקשר|להתקשר|תתקשרי|חיוג|צלצל|תצלצל|לצלצל|לצול|צלצול|טלפן|תטלפן|לטלפן|שיחה)»(?: אל| עם)?')) {
       x = tidy(P.s).replace(/^ל-?(?=\S{2})/, ''); if (/^\d[\d\- ]{2,}$/.test(x)) { act('dial', 'חיוג אל ' + x, { p: x }); return r; }
       var ph = (A.peek('a:events') || []).filter(function (q) { return q.kind === 'chav' && q.phone; }), cv = ph.filter(function (q) { return q.who && strip(norm(q.who)) === strip(norm(x)) || /^ה?חברותא/.test(x) && (!x.split(' ').slice(1).length || strip(norm(q.who || '')).indexOf(strip(norm(x.replace(/^ה?חברותא(?: עם)? ?/, '')))) >= 0); }), L0 = cv.length ? cv.map(function (q) { return [q.phone, q.who || q.title]; }) : CT.find(x, 6).map(function (q) { return [q[1], q[0]]; });
       if (!L0.length) { a = act('open', 'לא נמצא איש קשר בשם ' + x, { q: 'אנשי קשר', no: true }); return r; }
