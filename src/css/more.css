@@ -14,7 +14,7 @@
 .kb-m { flex: 1 1 14em; min-width: 0; }
 .kb-m b, .kb-m small { display: block; overflow-wrap: anywhere; }
 .kb-w { display: inline-flex; gap: 3px; }
-.kb-w i { width: .6em; height: 1.2em; border-radius: 2px; background: var(--color-surface-container-highest); }
+.kb-w i { width: .6em; height: 1.2em; border-radius: .15em; background: var(--color-surface-container-highest); }
 .kb-w i.is-y { background: var(--color-tertiary); }
 .kb-w i.is-n { background: var(--color-error); }
 .ch-i { display: inline-flex; color: var(--color-primary); }
@@ -38,8 +38,8 @@
 .cp-i textarea { width: 100%; box-sizing: border-box; margin-top: .35em; }
 .cp-r { max-height: 14em; overflow: auto; }
 .pk-sv { position: relative; height: 8.5em; margin: .7em 0 .5em; border-radius: var(--radius); cursor: crosshair; touch-action: none; direction: ltr; }
-.pk-sv i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); pointer-events: none; }
-.pk-hue { width: 100%; height: 1em; padding: 0; min-height: 0; margin: 0 0 .5em; border: 0; appearance: none; -webkit-appearance: none; border-radius: 1em; direction: ltr; background: linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red); }
-.pk-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 1.2em; height: 1.2em; border-radius: 50%; background: white; border: 1px solid rgba(0, 0, 0, .5); }
+.pk-sv i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid var(--color-surface); border-radius: 50%; box-shadow: 0 0 0 1px var(--color-on-surface); pointer-events: none; }
+.pk-hue { width: 100%; height: 1em; padding: 0; min-height: 0; margin: 0 0 .5em; border: 0; appearance: none; -webkit-appearance: none; border-radius: var(--radius); direction: ltr; }
+.pk-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 1.2em; height: 1.2em; border-radius: 50%; background: var(--color-surface); border: 1px solid var(--color-on-surface); }
 .pk-now { display: inline-block; width: 2.4em; height: 1.6em; border-radius: var(--radius); }
 #set-ui input[type=range] { flex: 0 1 14em; padding: 0; min-height: 0; accent-color: var(--color-primary); }
