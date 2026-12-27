@@ -265,8 +265,8 @@ var SD = (function () {
     else h += mode === 'table' ? table(keys) : board(all, keys);
     // הסיכומים מתחת ללוח ולטבלה
     if (MK.show('sums')) h += sumRow(o, keys); if (MK.show('perSeder') && list().length) h += perSeder(keys);
-    h += '<div class="print-only">' + A.footHtml() + '</div>';
-    el.innerHTML = h; wire(el);
+    h += await CT.missHtml(); h += '<div class="print-only">' + A.footHtml() + '</div>';
+    el.innerHTML = h; wire(el); el.addEventListener('click', function (e) { if (e.target.closest('[data-ct]')) CT.click(e); });
   }
 
   // כשהתצוגה חוצה חודש, שם החודש כתוב בכל יום

@@ -140,7 +140,7 @@ var A = (function () {
 
   // ------------------------------------------------------------ עמודים
   // page: { id, title, render(el, opts), set?: [קבוצות הגדרות לחלונית ⚙], exp?: [חלקים מסומנים ביצוא], hidden? }
-  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'kab', 'chav', 'goals', 'plan', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
+  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'kab', 'chav', 'lessons', 'goals', 'plan', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
   // עמודים שאוחדו ב-0.8.0: השם הישן מוביל לעמוד המשותף
   var ALIAS = { events: 'tasks', daily: 'plan' };
   function real(id) { return ALIAS[id] || id; }
@@ -153,9 +153,9 @@ var A = (function () {
     cur = id; curOpts = opts || {};
     document.querySelectorAll('[data-go]').forEach(function (b) { b.classList.toggle('is-on', b.dataset.go === id); });
     var old = $('main'), el = document.createElement('main'), y = keep ? window.scrollY : 0; el.className = 'a-main'; el.id = 'main';
-    try { await pages[id].render(el, curOpts); } catch (e) { console.error(e); el.innerHTML = '<div class="a-card">אירעה תקלה בעמוד הזה: ' + esc(e && e.message) + '</div>'; }
+    try { await pages[id].render(el, curOpts); } catch (e) { if (window.ER) ER.log(e, titleOf(id)); else console.error(e); el.innerHTML = '<div class="a-card">העמוד הזה לא נטען. מה שרשמתם נשמר. אפשר לעבור לעמוד אחר, או לשלוח דיווח בהודעה שלמטה.</div>'; }
     if (cur !== id) return;
-    pageTools(el, pages[id]);
+    pageTools(el, pages[id]); if (window.LY) try { await LY.apply(el, id); } catch (e) { ER.log(e, titleOf(id)); } if (window.ER) ER.guard(el); if (cur !== id) return;
     ($('main') || old).replaceWith(el); window.scrollTo(0, y);
     if (curOpts.focus) setTimeout(function () { mark(curOpts.focus); }, 30);
     document.dispatchEvent(new CustomEvent('a:page', { detail: id }));
