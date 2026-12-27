@@ -43,3 +43,6 @@
 .pk-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 1.2em; height: 1.2em; border-radius: 50%; background: var(--color-surface); border: 1px solid var(--color-on-surface); }
 .pk-now { display: inline-block; width: 2.4em; height: 1.6em; border-radius: var(--radius); }
 #set-ui input[type=range] { flex: 0 1 14em; padding: 0; min-height: 0; accent-color: var(--color-primary); }
+.ct-l { max-height: 24em; overflow: auto; margin-top: .5em; }
+.ct-r { padding: .4em 0; }
+#ch-num { flex: 0 1 18em; }

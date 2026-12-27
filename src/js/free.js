@@ -4,10 +4,10 @@
 var FT = (function () {
   var draft = '', choices = {}, off = {}, acts = [], undoL = null, barT = null;
   var EX1 = { home: 'יש לי מבחן על בבא קמא פרק א׳ ביום שלישי הבא בשעה 4', kab: 'קבלה: להיכנס לסדר בזמן, כל יום, תזכורת ב8:30', chav: 'חברותא עם משה בימים א׳ עד ה׳ בשעה 4', sedarim: 'הייתי בסדר א׳ מ9 עד 1, ובסדר ב׳ איחרתי 10 דקות כי הייתי אצל רופא', hesbon: 'ישנתי מ2 עד 3', done: 'למדתי בסדר א׳ תוספות בדף ב׳', goals: 'למדתי מ10 עד 11 בלילה', plan: 'לסיים בבא קמא עד פסח 118 דפים', tasks: 'צריך לסכם את הסוגיה עד יום חמישי', money: 'קיבלתי מלגה 1500 ש״ח', graphs: 'כמה למדתי השבוע?' };
-  var HELP = [['מבחנים ואירועים', ['מבחן חודשי ביום שלישי הבא בשעה 4, החומר: בבא קמא פרק א׳, מלגה 300 ש״ח, להזכיר שבוע לפני ויום לפני', 'יש לי מבחן על בבא קמא פרק א׳ בכ״ה שבט בשעה 4', 'חתונה של דוד בעוד שבועיים בערב', 'תזכיר לי להתקשר לראש הכולל מחר ב10:00', 'חברותא עם משה בימים א׳ עד ה׳ בשעה 4']], ['שמירת סדרים', ['נכנסתי לסדר א׳ ב9:10 ויצאתי ב1', 'אתמול הייתי בכל הסדרים', 'לא הייתי בסדר ב׳ כי הייתי חולה', 'איחרתי רבע שעה לסדר א׳']], ['לימוד וסימונים', ['למדתי מ10 עד 11 בלילה', 'למדתי בסדר א׳ בבא קמא דף ב׳', 'מוסר בוקר', 'לסיים בבא קמא עד פסח 118 דפים']], ['קבלות', ['קבלה: להיכנס לסדר בזמן, כל יום, תזכורת ב8:30', 'עמדתי בקבלה']], ['משימות וכסף', ['צריך לסכם את הסוגיה עד יום חמישי', 'שילמתי 50 ש״ח על ספרים']], ['יצוא ושאלות', ['תוציא את הסדרים של חודש שעבר לאקסל', 'דוח נוכחות לכולל', 'כמה למדתי השבוע?', 'מה יש לי מחר?']]];
+  var HELP = [['מבחנים ואירועים', ['מבחן חודשי ביום שלישי הבא בשעה 4, החומר: בבא קמא פרק א׳, מלגה 300 ש״ח, להזכיר שבוע לפני ויום לפני', 'יש לי מבחן על בבא קמא פרק א׳ בכ״ה שבט בשעה 4', 'חתונה של דוד בעוד שבועיים בערב', 'תזכיר לי להתקשר לראש הכולל מחר ב10:00', 'חברותא עם משה בימים א׳ עד ה׳ בשעה 4']], ['שמירת סדרים', ['נכנסתי לסדר א׳ ב9:10 ויצאתי ב1', 'אתמול הייתי בכל הסדרים', 'לא הייתי בסדר ב׳ כי הייתי חולה', 'איחרתי רבע שעה לסדר א׳']], ['לימוד וסימונים', ['למדתי מ10 עד 11 בלילה', 'למדתי בסדר א׳ בבא קמא דף ב׳', 'מוסר בוקר', 'לסיים בבא קמא עד פסח 118 דפים']], ['חיוג', ['תתקשר למשה כהן', 'חייג לחברותא']], ['קבלות', ['קבלה: להיכנס לסדר בזמן, כל יום, תזכורת ב8:30', 'עמדתי בקבלה']], ['משימות וכסף', ['צריך לסכם את הסוגיה עד יום חמישי', 'שילמתי 50 ש״ח על ספרים']], ['יצוא ושאלות', ['תוציא את הסדרים של חודש שעבר לאקסל', 'דוח נוכחות לכולל', 'כמה למדתי השבוע?', 'מה יש לי מחר?']]];
 
   // הנתונים שההבנה נשענת עליהם
-  async function preload() { var t = A.today(); await PL.loadAll(A.range(A.add(t, -70), A.add(t, 70))); for (var i = 0, l = ['a:events', 'a:tasks', 'a:plan', 'a:money', 'a:frames']; i < l.length; i++) await A.get(l[i], []); await A.get('a:kab', {}); }
+  async function preload() { var t = A.today(); await PL.loadAll(A.range(A.add(t, -70), A.add(t, 70))); for (var i = 0, l = ['a:events', 'a:tasks', 'a:plan', 'a:money', 'a:frames']; i < l.length; i++) await A.get(l[i], []); await A.get('a:kab', {}); await CT.load(); }
 
   // ------------------------------------------------------------ תשובות לשאלות
   async function answer(d) {
@@ -33,6 +33,7 @@ var FT = (function () {
     switch (a.type) {
       case 'event': x = { id: A.uid('e'), kind: d.kind, title: d.title, date: d.date, time: d.time, rep: d.rep, pay: d.pay, more: d.more, material: d.material, submit: d.submit, remind: d.remind, days: d.days, to: d.to, who: d.who, bef: d.bef, frame: d.frame, note: d.note, done: {} }; await push('a:events', x); a.fix = function () { return PL.editEvent(x); };
         if (d.plan) a.after = function () { return ST.edit({ name: d.title, what: d.material || '', from: A.today(), to: A.add(d.date, -1), unit: 'דפים', days: [0, 1, 2, 3, 4], reviews: 1, src: 'free', subs: ['day'], goals: [], isNew: true }); }; return;
+      case 'dial': a.after = function () { return CH.dial(d.p, { timer: d.chav }); }; return;
       case 'kab+': await keep('a:kab'); x = await KB.add({ t: d.t, days: d.days, from: d.from, to: d.to, rem: d.rem }); a.fix = function () { return A.go('kab', { focus: '#kb-' + x.id }); }; return;
       case 'kab': await keep('a:kab'); return KB.put(d.k, d.id, d.v);
       case 'task': x = { id: A.uid('t'), t: d.t, due: d.due }; await push('a:tasks', x); a.fix = function () { return XT.editTask(x); }; return;
@@ -70,7 +71,7 @@ var FT = (function () {
   }
   async function runAll(list) {
     undoL = []; var done = [], bad = null; for (var i = 0; i < list.length; i++) { try { await exec(list[i]); done.push(list[i]); } catch (e) { console.error(e); bad = list[i]; } }
-    await A.refresh(); if (bad) A.toast('לא הצלחתי לרשום: ' + bad.title, 'error'); bar(done.filter(function (a) { return a.type !== 'exp' && a.type !== 'timer'; }));
+    await A.refresh(); if (bad) A.toast('לא הצלחתי לרשום: ' + bad.title, 'error'); bar(done.filter(function (a) { return a.type !== 'exp' && a.type !== 'timer' && a.type !== 'dial'; }));
     for (i = 0; i < done.length; i++) if (done[i].after) await done[i].after();
   }
   async function undo() { var l = undoL || []; undoL = null; for (var i = 0; i < l.length; i++) { if (l[i][1] == null) await A.del(l[i][0]); else await A.set(l[i][0], JSON.parse(l[i][1])); } RM.later(); AW.applyNav(); await A.refresh(); A.toast('בוטל. הכול חזר למה שהיה', 'ok'); }
