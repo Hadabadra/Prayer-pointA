@@ -7,11 +7,15 @@ var FR = (function () {
   // מקום הישיבה במילים: מהסדר עצמו, ומה שחסר — מהמסגרת
   function seatOf(s, f) { var g = function (k) { return (s && s[k]) || (f && f[k]) || ''; }; return [g('row') && 'טור ' + g('row'), g('bench') && 'ספסל ' + g('bench'), g('spot') && 'מקום ' + g('spot'), g('seat'), g('chav') && 'חברותא: ' + g('chav')].filter(Boolean).join(', '); }
   var PAY = [['base', 'מלגת בסיס (₪ לחודש)'], ['perHour', 'לשעה (₪)'], ['perSeder', 'לסדר מלא (₪)'], ['lateFine', 'קנס לאיחור (₪)'], ['bigFine', 'קנס לאיחור גדול (₪, במקום הרגיל)'], ['absentFine', 'קנס לחיסור (₪)'], ['lateFree', 'איחורים בחודש בלי קנס (מספר)'], ['absentFree', 'חיסורים בחודש בלי קנס (מספר)'], ['testPay', 'למבחן (₪)']];
-  var PER = [['month', 'לחודש'], ['musar', 'ליום מוסר'], ['hour', 'לשעה'], ['seder', 'לסדר מלא'], ['test', 'למבחן']];
+  var PER = [['month', 'לחודש'], ['musar', 'ליום מוסר'], ['hour', 'לשעה'], ['seder', 'לסדר מלא'], ['test', 'למבחן'], ['chab', 'לחבורה שמסרתי'], ['write', 'לכתיבה שהוגשה']];
+  // גם כל סימון של המשתמש יכול לזכות במלגה: לכל פעם שסומן
+  function pers() { return PER.concat(MK.defs().filter(function (m) { return !/^(am|pm)$/.test(m.id); }).map(function (m) { return ['mk:' + m.id, 'לכל סימון: ' + m.name]; })); }
+  function times(id, keys, sids) { var m = MK.byId(id), ss = SD.list().filter(function (s) { return !sids.length || sids.indexOf(s.id) >= 0; }); return m ? keys.reduce(function (n, k) { return n + MK.times(SD.day(k), m, ss); }, 0) : 0; }
   var R0 = {};
 
   // מבחנים בחודש: מה שנרשם ידנית + מבחנים שסומנו ״בוצע״ בעמוד האירועים ושייכים למסגרת
-  function doneTests(f, keys) { return ((A.peek('a:events')) || []).reduce(function (n, e) { if (e.kind !== 'test' || e.frame !== f.id) return n; return n + Object.keys(e.done || {}).filter(function (k) { return keys.indexOf(k) >= 0; }).length; }, 0); }
+  function doneOf(f, keys, kind, pay) { return ((A.peek('a:events')) || []).reduce(function (n, e) { if (kind && e.kind !== kind || e.frame !== f.id || (pay ? !e.pay : e.pay)) return n; return n + Object.keys(e.done || {}).filter(function (k) { return keys.indexOf(k) >= 0; }).length * (pay ? e.pay : 1); }, 0); }
+  function doneTests(f, keys) { return doneOf(f, keys, 'test'); }
 
   // חודשים שלמים שבטווח: טווח שאינו חודש עברי שלם נחשב לפי אורכו (כ׳ עד כ׳ = חודש אחד)
   function mN(keys) { return Math.max(1, Math.round(keys.length / 29.53)); }
@@ -24,7 +28,8 @@ var FR = (function () {
     var lf = gn ? Math.max(0, o.late - gn) * (+p.lateFine || 0) + gf : (+p.lateFine || 0) * (p.bigFine ? o.late - o.big : o.late) + (+p.bigFine || 0) * o.big;
     var lfr = (+p.lateFree || 0) * mn, absN = Math.max(0, o.abs - (+p.absentFree || 0) * mn); if (lfr && o.late) lf = lf * Math.max(0, o.late - lfr) / o.late; // הקנס מתחיל רק אחרי המספר שהכולל מוותר עליו
     var money = (+p.base || 0) * mn + (+p.perHour || 0) * o.min / 60 + (+p.perSeder || 0) * o.full - lf - (+p.absentFine || 0) * absN + (+p.testPay || 0) * tests;
-    var ex = (f.extra || []).map(function (x) { var q = x.per === 'musar' ? o.musar : x.per === 'hour' ? o.min / 60 : x.per === 'seder' ? o.full : x.per === 'test' ? tests : mn; return { name: x.name, sum: Math.round((+x.sum || 0) * q) }; });
+    var ex = (f.extra || []).map(function (x) { var q = x.per === 'musar' ? o.musar : x.per === 'hour' ? o.min / 60 : x.per === 'seder' ? o.full : x.per === 'test' ? tests : x.per === 'chab' || x.per === 'write' ? doneOf(f, keys, x.per) : /^mk:/.test(x.per) ? times(x.per.slice(3), keys, ids) : mn; return { name: x.name, sum: Math.round((+x.sum || 0) * q) }; });
+    var own = doneOf(f, keys, '', 1); if (own) ex.push({ name: 'מלגות שנרשמו באירועים', sum: own });
     ex.forEach(function (x) { money += x.sum; });
     return { o: o, mn: mn, n: ids.length, tests: tests, hand: hand, ev: ev, ex: ex, money: Math.round(money) };
   }
@@ -79,13 +84,13 @@ var FR = (function () {
     var l = await A.get('a:frames', []), f = i == null ? { id: A.uid('f'), pay: {} } : l[i];
     var b = '<div class="a-form">' + FIELDS.map(function (x) { return '<label>' + x[1] + ' <input type="text" data-k="' + x[0] + '" value="' + A.esc(f[x[0]] || '') + '"></label>'; }).join('') +
       '<label class="sd-inl"><input type="checkbox" class="sw" id="fr-rd"' + (f.repDay ? ' checked' : '') + '> תזכורת בסוף החודש לשלוח דיווח</label><h4>תשלום</h4>' + PAY.map(function (x) { return '<label>' + x[1] + ' <input type="number" min="0" data-p="' + x[0] + '" value="' + A.esc((f.pay || {})[x[0]] || '') + '"></label>'; }).join('') +
-      '<h4>מלגות נוספות (מלגת מוסר, או בכל שם שתרצו)</h4>' + [0, 1, 2].map(function (n) { var x = (f.extra || [])[n] || {}; return '<label><input type="text" data-xn="' + n + '" placeholder="' + (n ? 'שם המלגה' : 'מלגת מוסר') + '" value="' + A.esc(x.name || '') + '"><input type="number" min="0" data-xs="' + n + '" placeholder="₪" value="' + A.esc(x.sum || '') + '"><select data-xp="' + n + '">' + PER.map(function (q) { return '<option value="' + q[0] + '"' + (x.per === q[0] || (!x.per && !n && q[0] === 'musar') ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select></label>'; }).join('') + '</div>';
+      '<h4>מלגות נוספות (מוסר, חבורה, כתיבה, כל סימון שלכם, או בכל שם שתרצו)</h4>' + [0, 1, 2, 3, 4, 5].map(function (n) { var x = (f.extra || [])[n] || {}; return '<label><input type="text" data-xn="' + n + '" placeholder="' + (n ? 'שם המלגה' : 'מלגת מוסר') + '" value="' + A.esc(x.name || '') + '"><input type="number" min="0" data-xs="' + n + '" placeholder="₪" value="' + A.esc(x.sum || '') + '"><select data-xp="' + n + '">' + pers().map(function (q) { return '<option value="' + q[0] + '"' + (x.per === q[0] || (!x.per && !n && q[0] === 'musar') ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select></label>'; }).join('') + '</div>';
     var r = await A.dialog(i == null ? 'מסגרת חדשה' : 'עריכת מסגרת', b, i == null ? [['ביטול', ''], ['הוספה', 'ok']] : [['מחיקה', 'del'], ['ביטול', ''], ['שמירה', 'ok']]);
     if (r.v === 'del') { if (await A.confirm('מחיקת מסגרת', 'למחוק את ״' + (f.name || '') + '״?')) { l.splice(i, 1); await A.set('a:frames', l); A.refresh(); } return; }
     if (r.v !== 'ok') return;
     r.box.querySelectorAll('[data-k]').forEach(function (x) { f[x.dataset.k] = x.value.trim(); });
     f.repDay = r.box.querySelector('#fr-rd').checked || undefined; f.pay = {}; r.box.querySelectorAll('[data-p]').forEach(function (x) { if (x.value) f.pay[x.dataset.p] = +x.value; });
-    f.extra = [0, 1, 2].map(function (n) { var g = function (a) { return r.box.querySelector('[data-' + a + '="' + n + '"]').value.trim(); }; return { name: g('xn') || (n ? 'מלגה נוספת' : 'מלגת מוסר'), sum: +g('xs') || 0, per: g('xp') }; }).filter(function (x) { return x.sum; });
+    f.extra = [0, 1, 2, 3, 4, 5].map(function (n) { var g = function (a) { return r.box.querySelector('[data-' + a + '="' + n + '"]').value.trim(); }; return { name: g('xn') || (n ? 'מלגה נוספת' : 'מלגת מוסר'), sum: +g('xs') || 0, per: g('xp') }; }).filter(function (x) { return x.sum; });
     if (i == null) l.push(f); await A.set('a:frames', l); A.refresh();
   }
 

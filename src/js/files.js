@@ -20,11 +20,11 @@ var FL = (function () {
     A.toast((await A.copy(link)) ? 'הנתיב הועתק. מדביקים אותו בסרגל הכתובת של סייר הקבצים' : 'הנתיב: ' + link, 'ok');
   }
   // כתיבה לקובץ שהמשתמש בחר. בלי token — נפתחת ״שמירה בשם״. מחזיר { token, name } או null
-  async function write(name, ext, text, token) {
-    if (!can()) return null; var b = new Blob([text], { type: 'application/json' }), w = await A.raw('fs.beginBinaryWrite', { purpose: 'user-file', expectedSize: b.size });
+  async function write(name, ext, text, token, title) {
+    if (!can()) return null; var b = text instanceof Blob ? text : new Blob([text], { type: 'application/json' }), w = await A.raw('fs.beginBinaryWrite', { purpose: 'user-file', expectedSize: b.size });
     if (!w.ok || !w.data) return null;
-    try { var p = await fetch(w.data.uploadUrl, { method: 'PUT', headers: { 'Content-Type': b.type }, body: b }); if (!p.ok) return null; } catch (e) { return null; }
-    var c = await A.raw('fs.commitUserFileWrite', token ? { writeToken: w.data.writeToken, targetToken: token } : { writeToken: w.data.writeToken, suggestedName: name, extension: ext, title: 'היכן לשמור את הגיבוי' });
+    try { var p = await fetch(w.data.uploadUrl, { method: 'PUT', headers: { 'Content-Type': b.type || 'application/octet-stream' }, body: b }); if (!p.ok) return null; } catch (e) { return null; }
+    var c = await A.raw('fs.commitUserFileWrite', token ? { writeToken: w.data.writeToken, targetToken: token } : { writeToken: w.data.writeToken, suggestedName: name, extension: ext, title: title || 'היכן לשמור את הגיבוי' });
     return c.ok && c.data && !c.data.cancelled ? { token: c.data.token || token, name: c.data.name || name } : null;
   }
   return { can: can, pick: pick, openFile: openFile, openLink: openLink, write: write };

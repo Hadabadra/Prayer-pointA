@@ -168,7 +168,7 @@ var FP = (function () {
   function clauses(text) {
     var o = []; norm(text).split(/\n|;|(?<![\d])\.(?=\s|$)|\.(?=\s+[א-ת])|(?<=\?)\s/).forEach(function (s) {
       s = s.trim(); if (!s) return; var p = [], at = 0, re = rx('(?:, ?ו?|(?<=[^\\s]) ו)-?(?=(?:' + STARTS + ')»)', 'g'), m;
-      while ((m = re.exec(s))) { var left = s.slice(at, m.index), right = s.slice(m.index + m[0].length); if (/^(?:יצאתי|סיימתי)/.test(right) && rx('«(?:נכנסתי|הגעתי|התחלתי)»').test(left) && !rx('«(?:יצאתי|סיימתי)»').test(left)) continue; if (/^(?:להזכיר|תזכיר|תזכורת).{0,25}(?:לפני|קודם)/.test(right)) continue; if (rx('«(?:על|כי|של)$').test(left.trim()) || (/^(?:סדר|בסדר)/.test(right) && m[0].indexOf(',') < 0 && !/\d|דקות|שעה|איחרתי/.test(left))) continue; p.push(left); at = m.index + m[0].length; }
+      while ((m = re.exec(s))) { var left = s.slice(at, m.index), right = s.slice(m.index + m[0].length); if (/^(?:יצאתי|סיימתי)/.test(right) && rx('«(?:נכנסתי|הגעתי|התחלתי)»').test(left) && !rx('«(?:יצאתי|סיימתי)»').test(left)) continue; if (/^(?:להזכיר|תזכיר|תזכורת).{0,25}(?:לפני|קודם)/.test(right)) continue; if (/^(?:להזכיר|תזכיר|תזכורת)/.test(right) && /^(?:(?:אני )?(?:קיבלתי|מקבל|לקבל) על עצמי|קבלה)/.test(s)) continue; if (rx('«(?:על|כי|של)$').test(left.trim()) || (/^(?:סדר|בסדר)/.test(right) && m[0].indexOf(',') < 0 && !/\d|דקות|שעה|איחרתי/.test(left))) continue; p.push(left); at = m.index + m[0].length; }
       p.push(s.slice(at)); p.forEach(function (x) { x = x.trim(); if (x) o.push(x); });
     });
     return o;
@@ -178,7 +178,19 @@ var FP = (function () {
   function has(s, re) { return rx(re).test(s); }
   function t2(m) { return A.hhmm(m); }
   function day(k) { var n = A.num(k) - A.num(A.today()); return 'יום ' + A.DOW[A.wd(k)] + ' ' + A.heb(k) + ' (' + A.greg(k) + ')' + (Math.abs(n) < 3 ? ', ' + { '0': 'היום', '1': 'מחר', '2': 'מחרתיים', '-1': 'אתמול', '-2': 'שלשום' }[n] : n > 0 && n < 100 ? ', בעוד ' + n + ' ימים' : ''); }
-  function parse(text, o) { o = o || {}; var out = [], cx = {}; clauses(text).forEach(function (c) { var r = one(c, o.choices || {}, cx, o.page || ''); r.forEach(function (a) { a.src = c; out.push(a); }); }); return out; }
+  // ״מלגה 300 ש״ח״ או ״להזכיר שבוע לפני״ שנכתבו כמשפט נפרד אחרי מבחן או חבורה — שייכים אליו
+  var PAYRX = '(?:,? ?ו?-?[בלהמ]?(?:עם |על זה |תמורת )?(?:ה?מלגה|מלגת|ה?מלגת מבחן|פרס|ה?תשלום)(?: היא| הוא| של| בסך| על סך| עליו| עליה|:)*|,? ?ו?(?:משלמים|מקבלים)(?: על זה| עליו| עליה)?) ?-?(\\d[\\d,]*) ?(?:₪|ש"ח|שח(?=\\s|$|,)|שקלים|שקל)?', PAYRX2 = '(\\d[\\d,]*) ?(?:₪|ש"ח|שח|שקלים|שקל) (?:מלגה|פרס)';
+  function takePay(P) { var n = 0, f = function (m) { n = +m[1].replace(/,/g, ''); return true; }; if (!take(P, PAYRX2, f)) take(P, PAYRX, f); return n; }
+  function takeRem(P, o) {
+    var l = []; take(P, '(?:,? ?ו?(?:להזכיר|תזכיר|תזכורת|תזכורות|עם תזכורת|עם תזכורות))(?: לי)? ((?:' + SPAN + ')(?: (?:לפני|קודם)(?: כן)?)?(?:(?:,| ו-?|, ו| וגם) ?(?:' + SPAN + ')(?: (?:לפני|קודם)(?: כן)?)?)*)»', function (m) { if (!/לפני|קודם/.test(m[1])) return null; m[1].replace(/(?:לפני|קודם)(?: כן)?/g, ',').split(/,| ו-?(?=[א-ת\d])/).forEach(function (x) { x = x.replace(/^\s*(?:ו?גם )?/, '').trim(); if (!x) return; var s = span(x); if (s && typeof s === 'object') s = 30 * s.mo; if (s > 0) l.push(Math.min(60, s)); }); return l.length ? true : null; });
+    l = l.filter(function (x, i) { return l.indexOf(x) === i; }).sort(function (a, b) { return b - a; }); if (l.length) { o.remind = l[0]; if (l.length > 1) o.more = l.slice(1); } return l;
+  }
+  function extra(c, a) {
+    if (!a || a.type !== 'event' || a.d.kind === 'simcha') return false; var P = { s: c }, p = takePay(P), t = {}, l = takeRem(P, t); if (!p && !l.length || tidy(P.s).replace(/[\s.,:]/g, '').length > 3) return false;
+    if (p) { a.d.pay = p; a.lines.push('מלגה: ' + PL.shek(p)); } if (l.length) { a.d.remind = t.remind; a.d.more = t.more; a.lines = a.lines.filter(function (x) { return !/^תזכורת /.test(x); }); a.lines.push(remLine(a.d)); } a.src += '. ' + c; return true;
+  }
+  function remLine(o) { return 'תזכורת ' + [o.remind].concat(o.more || []).map(function (n) { return n === 1 ? 'יום' : n === 7 ? 'שבוע' : n + ' ימים'; }).join(', ') + ' לפני'; }
+  function parse(text, o) { o = o || {}; var out = [], cx = {}; clauses(text).forEach(function (c) { if (extra(c, out[out.length - 1])) return; var r = one(c, o.choices || {}, cx, o.page || ''); r.forEach(function (a) { a.src = c; out.push(a); }); }); return out; }
 
   function one(c, CH, cx, page) {
     var P = { s: c.replace(rx('^(?:בבקשה|נא|אנא|תוכל|אפשר|שלום|היי),? '), '') }, s0 = P.s, r = [], key = function (k) { return c + '|' + k; };
@@ -223,6 +235,14 @@ var FP = (function () {
     // ---- חיסור (גם מראש)
     if (has(s0, '«(?:לא הייתי|לא הגעתי|לא באתי|לא למדתי|לא נכנסתי|נעדרתי|החסרתי|חיסרתי|הפסדתי|חיסור|לא אהיה|לא אגיע|לא אוכל להגיע|לא אבוא|אעדר|איעדר|אחסיר)»')) return absent();
 
+    // ---- קבלות
+    if (take(P, '^(?:קבלה(?: חדשה| אישית)?:? |(?:אני )?(?:קיבלתי|מקבל|לקבל) על עצמי )(?=\\S)')) return kab();
+    if (has(s0, '^(?:לא )?(?:עמדתי|עמידה) בקבלה|^(?:לא )?קיימתי את הקבלה')) { d = when(-1); var kd = A.peek('a:kab') || { list: [] }, kl = (kd.list || []).filter(function (q) { return KB.on(q, d.k); }), q1 = kl.filter(function (q) { return strip(norm(q.t)).split(' ').some(function (w) { return w.length > 3 && strip(s0).indexOf(w) >= 0; }); }); q1 = q1.length ? q1 : kl; if (q1.length) { var no = /^לא /.test(s0); a = act('kab', '', { k: d.k, v: no ? -1 : 1 }); a.d.id = q1.length > 1 ? ask(a, 'kb', 'איזו קבלה?', q1.map(function (q) { return [q.id, q.t]; }), q1[0].id) : q1[0].id; a.title = (no ? 'לא עמדתי: ' : 'עמדתי: ') + q1.filter(function (q) { return q.id === a.d.id; })[0].t; a.lines.push(day(d.k)); return r; } }
+
+    // ---- חבורה וכתיבה, עם או בלי מלגה
+    if (has(s0, '^(?:יש לי |אני )?(?:(?:למסור |מוסר |מסירת )(?:חבורה|שיעור)|חבורה )') && !has(s0, '«(?:עול תורה|לחבורה)»|^חבורה שילמ')) { P.s = P.s.replace(rx('^(?:יש לי |אני )?(?:למסור |מוסר |מסירת )?'), ''); return event('chab'); }
+    if (has(s0, '^(?:יש לי |צריך )?(?:להגיש|הגשת|לכתוב|כתיבת) ') && has(s0, '«(?:ב|ה)?(?:מלגה|פרס)»')) { P.s = P.s.replace(rx('^(?:יש לי |צריך )?(?:להגיש|הגשת|לכתוב|כתיבת) '), ''); return event('write'); }
+
     // ---- כסף
     m = P.s.match(/(\d[\d,]*(?:\.\d+)?) ?(?:₪|ש"ח|שח(?=\s|$)|שקלים|שקל)/); var mv = has(s0, '«(?:שילמתי|הוצאתי|קניתי|הוצאה|תרמתי)»') ? 'out' : has(s0, '«(?:קיבלתי|הכנסה|הרווחתי|נכנס לי|נכנסו לי|מלגה|זיכוי)»') ? 'in' : '';
     if ((m || (mv && /\d/.test(s0) && has(s0, '«(?:מלגה|שילמתי|הוצאה|הכנסה)»'))) && !has(s0, '«(?:ציון|מבחן|בחינה)»')) return money(m, mv || 'out');
@@ -261,7 +281,7 @@ var FP = (function () {
     function event(kind) {
       var o = { kind: kind }, md, rep, tm; dir = 1;
       take(P, '«(?:להגיש|הגשה|להגשה) עד (.{2,25}?)(?=,|$| ו)', function (m) { var z = { s: 'עד ' + m[1] }, q = date(z, 1); if (!q || !q.k) return null; o.submit = q.k; return true; });
-      take(P, '(?:,? ?ו?(?:להזכיר|תזכיר|תזכורת|עם תזכורת))(?: לי)? (' + SPAN + ') (?:לפני|קודם)(?: כן)?»', function (m) { var s = span(m[1]); if (typeof s === 'object') s = 30 * s.mo; o.remind = Math.min(60, s); return true; });
+      takeRem(P, o); if (kind !== 'simcha') { x = takePay(P); if (x) o.pay = x; }
       if (take(P, '«(?:כל|בכל) יום (?=(?:' + WDW + ')»)')) { rep = 'week'; P.s = P.s.replace(/\u0001/, 'ביום'); } else if (take(P, '«(?:כל יום|בכל יום|מדי יום|יום יום)»')) rep = 'day'; else if (take(P, '«(?:כל שבוע|בכל שבוע|מדי שבוע)»')) rep = 'week'; else if (take(P, '«(?:כל חודש|בכל חודש|מדי חודש)»')) rep = 'month'; else if (take(P, '«(?:כל שנה|בכל שנה|מדי שנה)»')) rep = 'year';
       if (kind === 'chav') { var dl = take(P, "«ב?(?:ימים|ימי) ((?:[א-ו]'?)(?:(?: ?- ?| עד | ו|, ?| )[א-ו]'?)*)»", function (m) { return m[1]; }), L6 = 'אבגדהו', dd = []; if (dl) { var rg0 = strip(dl).match(/^([א-ו])(?: ?- ?| עד )([א-ו])$/); if (rg0) for (var z6 = L6.indexOf(rg0[1]); z6 <= L6.indexOf(rg0[2]); z6++) dd.push(z6); else strip(dl).replace(/ ו(?=[א-ו])/g, ' ').replace(/[א-ו]/g, function (c) { if (dd.indexOf(L6.indexOf(c)) < 0) dd.push(L6.indexOf(c)); return c; }); } if (dd.length) { rep = 'days'; o.days = dd.sort(); } take(P, "«עם (?:ה?ר' |ה?רב )?([א-ת\"']+(?: (?!בימים|ביום|בשעה|על|כל|ב\\d|מ\\d)[א-ת\"']+)?)", function (m) { o.who = show(m[0].replace(/^.*?עם /, '').trim()); return true; }); }
       if (rep) o.rep = rep;
@@ -285,12 +305,17 @@ var FP = (function () {
       if (o.date && !rep && !md && tm && o.time && A.toMin(o.time) <= A.nowMin()) o.date = A.add(o.date, 1);
       if (o.date) a.lines.push(day(o.date) + (o.time ? ', בשעה ' + o.time : '')); if (o.rep) a.lines.push({ days: 'בימים ' + (o.days || []).map(function (i) { return A.DOWS[i]; }).join(', '), day: 'חוזר כל יום', week: 'חוזר כל שבוע ביום ' + A.DOW[A.wd(o.date || A.today())], month: 'חוזר כל חודש', year: 'חוזר כל שנה' }[o.rep]);
       if (o.note) a.lines.push(o.note + ' (לא נכתבה שעה)'); if (o.material) a.lines.push('החומר: ' + o.material); if (o.submit) a.lines.push('להגיש עד ' + day(o.submit)); if (fr) a.lines.push('המסגרת: ' + fr.name);
-      if (o.remind == null) o.remind = kind === 'test' || kind === 'simcha' ? 3 : 0; if (o.remind) a.lines.push('תזכורת ' + (o.remind === 1 ? 'יום' : o.remind + ' ימים') + ' לפני');
+      if (o.remind == null) o.remind = /^(?:test|simcha|chab|write)$/.test(kind) ? 3 : 0; if (o.remind) a.lines.push(remLine(o)); if (o.pay) a.lines.push('מלגה: ' + PL.shek(o.pay));
       if (o.date && o.date < A.today() && !rep) a.lines.push('שימו לב: התאריך כבר עבר');
       if (kind === 'test' && o.date > A.add(A.today(), 2)) a.d.plan = ask(a, 'ev-p', 'לחלק את החומר לימים עד המבחן?', [['', 'לא'], ['1', 'כן, לפתוח תכנון']], '');
       return r;
     }
 
+    function kab() {
+      var o = { from: A.today() }, z; take(P, '(?:,? ?ו?(?:להזכיר|תזכיר|תזכורת|עם תזכורת))(?: לי)? (.+)$', function (m) { var q = { s: /^ב/.test(m[1]) ? m[1] : 'ב' + m[1] }, c = clock(q); if (!c) return null; o.rem = t2(c.m); return true; });
+      if (take(P, '«(?:רק )?(?=(?:היום|מחר)»)')) { z = date(P, 1); if (z && z.k) o.from = o.to = z.k; } var wd = days(P); if (wd) o.days = wd; else take(P, '«(?:כל יום|בכל יום|מדי יום)»'); var mt = !o.to && P.s.match(/(?:^|\s)עד (?!ה?שעה|\d{1,2}(?::\d\d)?(?:\s|$)|חצי|רבע)([^,]{2,24})$/); if (mt) { z = date({ s: 'עד ' + mt[1] }, 1) || {}; if (!z.k && /^(?:סוף ה?חודש|ראש ה?חודש|ר"ח)/.test(mt[1])) { z.k = A.month(o.from).next; if (/^סוף/.test(mt[1])) z.k = A.add(z.k, -1); } if (z.k && z.k > o.from) { o.to = z.k; P.s = P.s.slice(0, mt.index); } }
+      o.t = tidy(P.s); a = act('kab+', 'קבלה: ' + o.t, o); if (!o.t) { z = need(a, 'kt', 'מה הקבלה?', 'text'); if (z) { o.t = z; a.title = 'קבלה: ' + z; } } a.lines.push(o.to === o.from ? day(o.from) : (o.days ? 'ימים ' + o.days.map(function (w) { return A.DOWS[w]; }).join(' ') : 'כל יום') + (o.to ? ', עד ' + day(o.to) : '')); if (o.rem) a.lines.push('תזכורת ב־' + o.rem); return r;
+    }
     function task() { d = date(P, 1); if (d && d.part && !d.k) d = null; x = tidy(P.s); a = act('task', 'משימה: ' + x, { t: x, due: d && d.k || undefined }); dateAsk(a, d); if (d && d.k) { a.d.due = d.k; a.lines.push('עד ' + day(d.k)); } if (!x) { x = need(a, 'tk', 'מה המשימה?', 'text'); if (x) { a.d.t = x; a.title = 'משימה: ' + x; } } return r; }
 
     function money(m, kind) {
