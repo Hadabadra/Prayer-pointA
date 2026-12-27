@@ -1,0 +1,45 @@
+/* אברך 0.12.0 — קבלות, חברותא, מילוי היום, עמודים אישיים, הספר הנפתח ובורר הצבע */
+.bk-a { display: inline-block; flex: none; width: 5.6em; aspect-ratio: 1; background: url(../icon/book.webp) 0 0 / 100% 2400% no-repeat; animation: bk-open 1.8s steps(23, end) .2s both; }
+.bk-a:hover { animation-name: bk-again; }
+@keyframes bk-open { from { background-position: 0 0; } to { background-position: 0 100%; } }
+@keyframes bk-again { from { background-position: 0 0; } to { background-position: 0 100%; } }
+.sp-two > .bk-a { width: 12em; max-width: 32vw; }
+.hm-otz.bk-a { width: 6.4em; }
+@media (prefers-reduced-motion: reduce) { .bk-a { animation: none; background-position: 0 100%; } }
+.is-lock { cursor: default; }
+.sp-lk { display: flex; flex-direction: column; align-items: center; gap: .7em; width: 17em; margin: 0 auto; }
+.sp-lk input { width: 100%; text-align: center; }
+.kb-r, .ch-r { display: flex; align-items: center; gap: .9em; padding: .65em 0; border-bottom: 1px solid var(--color-outline-variant); flex-wrap: wrap; }
+.kb-r:last-child, .ch-r:last-child { border-bottom: 0; }
+.kb-m { flex: 1 1 14em; min-width: 0; }
+.kb-m b, .kb-m small { display: block; overflow-wrap: anywhere; }
+.kb-w { display: inline-flex; gap: 3px; }
+.kb-w i { width: .6em; height: 1.2em; border-radius: 2px; background: var(--color-surface-container-highest); }
+.kb-w i.is-y { background: var(--color-tertiary, #3e6b4f); }
+.kb-w i.is-n { background: var(--color-error); }
+.ch-i { display: inline-flex; color: var(--color-primary); }
+.ch-i .ic { width: 1.6em; height: 1.6em; }
+.ch-b { display: inline-flex; align-items: center; gap: .5em; flex-wrap: wrap; }
+.ch-on { background: var(--surface-warning-container); color: var(--surface-on-warning-container); display: flex; align-items: center; gap: .7em; flex-wrap: wrap; }
+.ch-on b { display: inline-flex; align-items: center; gap: .4em; }
+.ch-tx { width: 100%; box-sizing: border-box; resize: vertical; user-select: text; }
+#ch-how li { margin: .4em 0; }
+.hs-dtl { display: block; }
+.hs-dtl textarea { display: block; width: 100%; box-sizing: border-box; margin: .4em 0; resize: vertical; }
+.dt-l { display: grid; gap: .5em; }
+.dt-r { display: flex; align-items: center; gap: .5em; flex-wrap: wrap; padding: .5em .6em; border-radius: var(--radius); background: var(--color-surface-container-low); }
+.dt-r small { flex-basis: 100%; }
+.dt-r.is-need { background: var(--surface-warning-container); color: var(--surface-on-warning-container); }
+.cp-off { display: none !important; }
+.cp-part > .a-head h2 { font-size: 1.15em; }
+.cp-i { padding: .45em 0; border-bottom: 1px solid var(--color-outline-variant); }
+.cp-i > div { display: flex; align-items: center; gap: .3em; }
+.cp-i > div > span { flex: 1; }
+.cp-i textarea { width: 100%; box-sizing: border-box; margin-top: .35em; }
+.cp-r { max-height: 14em; overflow: auto; }
+.pk-sv { position: relative; height: 8.5em; margin: .7em 0 .5em; border-radius: var(--radius); cursor: crosshair; touch-action: none; direction: ltr; }
+.pk-sv i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); pointer-events: none; }
+.pk-hue { width: 100%; height: 1em; padding: 0; min-height: 0; margin: 0 0 .5em; border: 0; appearance: none; -webkit-appearance: none; border-radius: 1em; direction: ltr; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.pk-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 1.2em; height: 1.2em; border-radius: 50%; background: #fff; border: 1px solid rgba(0, 0, 0, .5); }
+.pk-now { display: inline-block; width: 2.4em; height: 1.6em; border-radius: var(--radius); }
+#set-ui input[type=range] { flex: 0 1 14em; padding: 0; min-height: 0; accent-color: var(--color-primary); }

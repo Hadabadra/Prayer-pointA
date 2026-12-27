@@ -12,7 +12,7 @@ var HS = (function () {
     { id: 'sleep', name: 'שינה', color: '#5D6A7E' }, { id: 'other', name: 'אחר', color: '#7A7A7A' }
   ];
   var QUOTE = 'על כן יאמרו המושלים בואו חשבון (במדבר כא, כז) — בואו ונחשב חשבונו של עולם (בבא בתרא עח ע״ב).';
-  var day = null, brush = 'study', painting = false;
+  var day = null, dt = '', brush = 'study', painting = false;
   function conf() { return A.peek('a:conf') || {}; }
   function cats() { return (conf().cats && conf().cats.length) ? conf().cats : DEF_CATS; }
   function cat(id) { return cats().filter(function (c) { return c.id === id; })[0]; }
@@ -21,8 +21,8 @@ var HS = (function () {
   // לכל יום נשמר ב-_s גודל המשבצת שבו סומן. כשהחלוקה משתנה, הסימונים מתורגמים לחלוקה החדשה ולא נעלמים
   function conv(o, sl) {
     var from = o._s || (conf().hesbon || {}).s0 || sl, r = {}, five = {}; if (from === sl) { Object.keys(o).forEach(function (m) { if (m !== '_s') r[m] = o[m]; }); return r; }
-    Object.keys(o).forEach(function (m) { if (m === '_s') return; for (var i = 0; i < from; i += 5) five[+m + i] = o[m]; });
-    slots().forEach(function (m) { var n = {}, best = ''; for (var i = 0; i < sl; i += 5) { var c = five[m + i]; if (c) { n[c] = (n[c] || 0) + 5; if (!best || n[c] > n[best]) best = c; } } if (best && n[best] >= sl / 2) r[m] = best; }); return r;
+    Object.keys(o).forEach(function (m) { if (m === '_s') return; for (var i = 0; i < from; i++) five[+m + i] = o[m]; });
+    slots().forEach(function (m) { var n = {}, best = ''; for (var i = 0; i < sl; i++) { var c = five[m + i]; if (c) { n[c] = (n[c] || 0) + 1; if (!best || n[c] > n[best]) best = c; } } if (best && n[best] >= sl / 2) r[m] = best; }); return r;
   }
   function marks(k) { var o = ((A.peek('a:sl:' + A.ym(k)) || {})[k]); return o ? conv(o, cfg().slot) : {}; }
   // היום לכתיבה, בחלוקה הנוכחית. all — הנתונים של החודש
@@ -36,16 +36,26 @@ var HS = (function () {
     (((A.peek('a:tl:' + A.ym(k)) || {})[k]) || []).forEach(function (x) { if (x.s && x.e) iv = iv.concat(SD.tSpans(x)); });
     return iv;
   }
-  function catAt(k, m, iv) {
-    var own = marks(k)[m]; if (own) return { id: own, auto: false };
+  function catAt(k, m, iv, mk) {
+    var own = (mk || marks(k))[m]; if (own) return { id: own, auto: false };
     var sl = cfg().slot, mm = m % 1440;
     for (var i = 0; i < iv.length; i++) { var a = iv[i][0], b = iv[i][1]; var ov = Math.min(b, m + sl) - Math.max(a, m); var ov2 = Math.min(b, mm + 1440 + sl) - Math.max(a, mm + 1440); if (ov >= sl / 2 || ov2 >= sl / 2) return { id: 'study', auto: true }; }
     return null;
   }
-  function totals(k) { var iv = studyAt(k), sl = cfg().slot, t = {}; slots().forEach(function (m) { var c = catAt(k, m, iv); if (c) t[c.id] = (t[c.id] || 0) + sl; }); return t; }
+  function totals(k) { var mk = marks(k), iv = studyAt(k), sl = cfg().slot, t = {}; slots().forEach(function (m) { var c = catAt(k, m, iv, mk); if (c) t[c.id] = (t[c.id] || 0) + sl; }); return t; }
 
   // כמה מהיום מולא ביד: 'none' — כלום, 'part' — חלק, 'full' — הכול, עד שעה שלא סומנה
-  function fill(k) { if (!Object.keys(marks(k)).length) return 'none'; var iv = studyAt(k), n = slots().filter(function (m) { return !catAt(k, m, iv); }).length * cfg().slot; return n > 60 ? 'part' : 'full'; }
+  function fill(k) { var mk = marks(k); if (!Object.keys(mk).length) return 'none'; var iv = studyAt(k), n = slots().filter(function (m) { return !catAt(k, m, iv, mk); }).length * cfg().slot; return n > 60 ? 'part' : 'full'; }
+  // שעת הקימה והשינה לפי מה שסומן: סוף השינה של הבוקר, ותחילת השינה של הלילה. בדקות, או null
+  function sleep(k) {
+    var L = slots(), sl = cfg().slot, mk = marks(k), z = function (i) { return mk[L[i]] === 'sleep'; }, o = { up: null, bed: null }, i = 0, n = L.length;
+    while (i < n && !mk[L[i]]) i++; if (i < n && z(i) && L[i] < 600) { while (i < n && z(i)) i++; if (i < n) o.up = L[i]; }
+    i = n - 1; while (i > 0 && !mk[L[i]]) i--; if (z(i) && L[i] + sl > 1200) { while (i > 0 && z(i - 1)) i--; if (L[i] >= 1200) o.bed = L[i]; } return o;
+  }
+  // משבצת בכל גודל: מהרשימה, או ״אחר…״ במספר דקות חופשי
+  var SIZES = [[5, 'חמש דקות'], [10, 'עשר דקות'], [15, 'רבע שעה'], [20, 'עשרים דקות'], [30, 'חצי שעה'], [60, 'שעה']];
+  function sizes(v) { return (SIZES.some(function (x) { return x[0] === v; }) ? SIZES : SIZES.concat([[v, v === 1 ? 'דקה' : v + ' דקות']]).sort(function (a, b) { return a[0] - b[0]; })).concat([['x', 'אחר…']]); }
+  async function askSize() { var r = await A.dialog('חלוקת השעה', '<div class="a-form"><label>דקות בכל משבצת <input type="number" id="hs-sz" min="1" max="120" value="' + cfg().slot + '"></label><p class="muted">מה שכבר סומן נשמר, ומתורגם לחלוקה החדשה.</p></div>', [['ביטול', ''], ['אישור', 'ok']]), n = r.v === 'ok' ? Math.round(+r.box.querySelector('#hs-sz').value) : 0; return n >= 1 && n <= 120 ? n : 0; }
   function bar(t, days) {
     // ״לא סומן״ — כל המשבצות שבטווח השעות פחות מה שסומן
     var used = 0, L = cats().filter(function (c) { return t[c.id]; }); L.forEach(function (c) { used += t[c.id]; });
@@ -65,7 +75,7 @@ var HS = (function () {
     return o;
   }
   // פס דק של כל היום, שעה אחרי שעה — לייצוא
-  function strip(k) { var iv = studyAt(k), L = slots(); return '<div class="hs-strip">' + L.map(function (m) { var c = catAt(k, m, iv), cc = c && cat(c.id); return '<i title="' + A.hhmm(m) + (cc ? ' · ' + A.esc(cc.name) : '') + '"' + (cc ? ' style="background:' + cc.color + '"' : '') + '></i>'; }).join('') + '</div>'; }
+  function strip(k) { var mk = marks(k), iv = studyAt(k), L = slots(); return '<div class="hs-strip">' + L.map(function (m) { var c = catAt(k, m, iv, mk), cc = c && cat(c.id); return '<i title="' + A.hhmm(m) + (cc ? ' · ' + A.esc(cc.name) : '') + '"' + (cc ? ' style="background:' + cc.color + '"' : '') + '></i>'; }).join('') + '</div>'; }
   // הגרף הצבעוני לייצוא: סיכום הטווח, ופס לכל יום
   function chart(keys) {
     var sum = {}, act = keys.filter(function (k) { var t = totals(k), any = false; Object.keys(t).forEach(function (c) { sum[c] = (sum[c] || 0) + t[c]; any = true; }); return any; }); if (!act.length) return '';
@@ -80,18 +90,19 @@ var HS = (function () {
     var t = totals(day), study = 0, waste = 0; cats().forEach(function (c) { if (c.study) study += t[c.id] || 0; if (c.waste) waste += t[c.id] || 0; });
     var note = (SD.day(day).note) || '';
     var h = '<div class="a-head"><h2>בואו חשבון</h2><div class="a-tools"><button type="button" class="a-btn" data-hd="-1" title="יום קודם">›</button><b class="a-mlabel">' + A.esc(A.dayTitle(day)) + '</b><button type="button" class="a-btn" data-hd="1" title="יום הבא">‹</button>' +
-      '<button type="button" class="a-btn" data-hd="0">היום</button><input type="date" id="hs-date" value="' + day + '" title="מעבר ליום"><select id="hs-slot" title="חלוקת השעה">' + PL.opts([[5, 'חמש דקות'], [10, 'עשר דקות'], [15, 'רבע שעה'], [30, 'חצי שעה'], [60, 'שעה']], cfg().slot) + '</select></div></div>';
+      '<button type="button" class="a-btn" data-hd="0">היום</button><input type="date" id="hs-date" value="' + day + '" title="מעבר ליום"><select id="hs-slot" title="חלוקת השעה">' + PL.opts(sizes(cfg().slot), cfg().slot) + '</select></div></div>';
     // שורת הסיכום — מעל הטבלה
     h += '<div class="a-card hs-sum" id="hs-sum">' + bar(t) + '<div class="hs-nums"><span><b>' + A.dur(study) + '</b> לימוד</span>' + (waste ? '<span class="is-warn"><b>' + A.dur(waste) + '</b> בזבוז</span>' : '') +
       '<span><b>' + A.dur(SD.dayMin(day)) + '</b> בסדרים ובטיימר</span></div><label class="hs-note">מה היה היום <input type="text" id="hs-note" value="' + A.esc(note) + '" placeholder="הערה חופשית ליום"></label></div>';
+    if (MK.show('hsText')) h += '<div class="a-card" id="hs-dt"><label class="hs-dtl"><b>מה עשיתי היום</b><textarea id="hs-dtx" rows="2" maxlength="3000" placeholder="קמתי ב7, התפללתי עד 8 וחצי, אכלתי רבע שעה, למדתי מ9 עד 1, נסעתי חצי שעה">' + A.esc(dt) + '</textarea></label><p class="f-src"><button type="button" class="a-btn is-pri" id="hs-dtb">למלא את היום</button> <span class="muted">כותבים ברצף, והתוסף מחלק לקטגוריות. לפני הרישום רואים מה הובן, ואפשר לתקן.</span></p></div>';
     h += '<div class="hs-brushes" id="hs-brushes">' + cats().map(function (c) { return '<button type="button" class="hs-brush' + (c.id === brush ? ' is-on' : '') + '" data-brush="' + c.id + '" style="--c:' + c.color + '">' + A.esc(c.name) + '</button>'; }).join('') +
       '<button type="button" class="hs-brush' + (brush === '' ? ' is-on' : '') + '" data-brush="">מחיקה</button><button type="button" class="a-link" data-newcat="1" id="hs-newcat">הוספת קטגוריה</button></div><p class="muted">בוחרים קטגוריה ומסמנים בגרירה. משבצות מקווקוות — מולאו מעצמן מהסדרים ומהטיימר (סימון ידני גובר).</p>';
     var tp = MK.show('hsTips') ? tips(day) : []; if (tp.length) h += '<div class="a-card hs-tips" id="hs-tips"><b>שימו לב</b><ul>' + tp.map(function (x) { return '<li>' + A.esc(x) + '</li>'; }).join('') + '</ul></div>';
-    var iv = studyAt(day), rows = {}, sl = cfg().slot;
+    var mkD = marks(day), iv = studyAt(day), rows = {}, sl = cfg().slot;
     slots().forEach(function (m) { var hr = Math.floor((m % 1440) / 60); (rows[Math.floor(m / 60)] = rows[Math.floor(m / 60)] || { hr: hr, ms: [] }).ms.push(m); });
     h += '<div class="hs-grid" id="hs-grid">';
     Object.keys(rows).forEach(function (r) { var R = rows[r];
-      h += '<div class="hs-row"><span class="hs-h ltr">' + A.pad(R.hr) + ':00</span>' + R.ms.map(function (m) { var c = catAt(day, m, iv), cc = c && cat(c.id);
+      h += '<div class="hs-row"><span class="hs-h ltr">' + A.pad(R.hr) + ':00</span>' + R.ms.map(function (m) { var c = catAt(day, m, iv, mkD), cc = c && cat(c.id);
         return '<span class="hs-slot' + (c && c.auto ? ' is-auto' : '') + '" data-m="' + m + '"' + (cc ? ' style="--c:' + cc.color + '"' : '') + ' title="' + A.hhmm(m) + (cc ? ' · ' + A.esc(cc.name) : '') + '"></span>'; }).join('') + '</div>'; });
     h += '</div>' + week(wk) + '<p class="hs-quote">' + A.esc(QUOTE) + '</p>';
     el.innerHTML = h; wire(el);
@@ -121,7 +132,8 @@ var HS = (function () {
       if (b.dataset.goDay) { day = b.dataset.goDay; return A.refresh(); }
       var n = +b.dataset.hd; day = n ? A.add(day, n) : A.today(); A.refresh();
     };
-    el.querySelector('#hs-slot').onchange = async function (e) { await setSlot(+e.target.value); A.refresh(); };
+    el.querySelector('#hs-slot').onchange = async function (e) { var n = e.target.value === 'x' ? await askSize() : +e.target.value; if (n) await setSlot(n); A.refresh(); };
+    var dx = el.querySelector('#hs-dtx'); if (dx) { dx.oninput = function () { dt = dx.value; }; el.querySelector('#hs-dtb').onclick = async function () { if (await DT.run(day, dx.value)) { dt = ''; A.refresh(); } }; }
     el.querySelector('#hs-date').onchange = function (e) { if (e.target.value) { day = e.target.value; A.refresh(); } };
     el.querySelector('#hs-note').onchange = async function (e) { var v = e.target.value.trim(); await SD.edit(day, function (x) { if (v) x.note = v; else delete x.note; }); };
     var g = el.querySelector('#hs-grid');
@@ -131,5 +143,5 @@ var HS = (function () {
   }
 
   A.page({ id: 'hesbon', title: 'בואו חשבון', set: ['hesbon', 'cats', 'show'], exp: ['hesbon'], render: render });
-  return { own: own, slots: slots, cfg: cfg, cats: cats, DEF_CATS: DEF_CATS, totals: totals, fill: fill, chart: chart };
+  return { sleep: sleep, sizes: sizes, askSize: askSize, own: own, slots: slots, cfg: cfg, cats: cats, DEF_CATS: DEF_CATS, totals: totals, fill: fill, chart: chart };
 })();

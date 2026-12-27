@@ -9,11 +9,12 @@
      a:me              פרטים אישיים (רק במחשב הזה)
      a:run             טיימר פעיל   a:tl:YYYY-MM  מדידות טיימר
      a:events          אירועים, מבחנים ותזכורות   a:tasks  משימות   a:plan  תכנון לימוד   a:money  הכנסות והוצאות
+     a:kab             קבלות   a:rec  הקלטות ותמלולים של חברותות   a:up  הערות ורשימות בעמודים אישיים
      a:kol             כוללים שהמשתמש שמר   a:ask  כניסה שנרשמה לבד ומחכה לאישור   b:YYYY-MM-DD  גיבויים   b:undo  לפני שחזור או איפוס */
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.11.0';
+  var VERSION = '0.12.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
@@ -50,7 +51,9 @@ var A = (function () {
   // מפתח יום = 'YYYY-MM-DD' לועזי. מספור ימים מוחלט = ימים מ-1970 (UTC), כך שאין בעיות שעון קיץ.
   function pad(n) { return String(n).padStart(2, '0'); }
   function keyOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  function today() { var d = new Date(); var h = d.getHours(), c = (cache['a:conf'] || {}).dayStart || 0; if (h < c) d.setDate(d.getDate() - 1); return keyOf(d); }
+  // dayStartM — הדקה שבה מתחלף היום (0 עד 720). dayStart, בשעות, נשאר מהגרסאות הקודמות
+  function dayStart() { var c = cache['a:conf'] || {}; return c.dayStartM != null ? c.dayStartM : (c.dayStart || 0) * 60; }
+  function today() { var d = new Date(); if (d.getHours() * 60 + d.getMinutes() < dayStart()) d.setDate(d.getDate() - 1); return keyOf(d); }
   function num(k) { var p = k.split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
   function fromNum(n) { var d = new Date(n * 864e5); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
   function add(k, n) { return fromNum(num(k) + n); }
@@ -136,13 +139,13 @@ var A = (function () {
 
   // ------------------------------------------------------------ עמודים
   // page: { id, title, render(el, opts), set?: [קבוצות הגדרות לחלונית ⚙], exp?: [חלקים מסומנים ביצוא], hidden? }
-  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'goals', 'plan', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
+  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'kab', 'chav', 'goals', 'plan', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
   // עמודים שאוחדו ב-0.8.0: השם הישן מוביל לעמוד המשותף
   var ALIAS = { events: 'tasks', daily: 'plan' };
   function real(id) { return ALIAS[id] || id; }
   // עמוד שמורכב מכמה חלקים; כל חלק מצויר באלמנט משלו עם המאזינים שלו
   function combo(id, parts) { return async function (el, o) { el.innerHTML = '<div class="a-head"><h2>' + esc(titleOf(id)) + '</h2></div>'; for (var i = 0; i < parts.length; i++) { var d = document.createElement('div'); d.className = 'a-sub'; await parts[i](d, o); el.appendChild(d); } }; }
-  function page(p) { pages[p.id] = p; if (!p.hidden && order.indexOf(p.id) < 0) { order.push(p.id); order.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); }); } }
+  function page(p) { pages[p.id] = p; if (!p.hidden && order.indexOf(p.id) < 0) { order.push(p.id); var ps = function (i) { var n = ORDER.indexOf(i); return n < 0 ? ORDER.indexOf('goals') - .5 : n; }; order.sort(function (a, b) { return ps(a) - ps(b); }); } }
   // כל ציור — אל אלמנט חדש שמחליף את הקודם: בלי מאזינים שנשארים מעמוד אחר ובלי קפיצה לראש העמוד ברענון
   async function go(id, opts, keep) {
     id = real(id); if (!pages[id]) id = order[0];
@@ -187,7 +190,7 @@ var A = (function () {
 
   return {
     raw: raw, fresh: fresh, onSet: onSet, copy: copy, REL: REL, REPO: REPO, IDEA: IDEA, STORE: STORE, CREDIT: CREDIT, LINKS: LINKS, foot: foot, footHtml: footHtml,
-    VERSION: VERSION, call: call, on: on, has: has, get: get, peek: peek, set: set, del: del, keys: keys,
+    VERSION: VERSION, dayStart: dayStart, call: call, on: on, has: has, get: get, peek: peek, set: set, del: del, keys: keys,
     keyOf: keyOf, today: today, num: num, fromNum: fromNum, add: add, range: range, wd: wd, DOW: DOW, DOWS: DOWS,
     hebParts: hebParts, gem: gem, heb: heb, greg: greg, dayTitle: dayTitle, month: month, ym: ym, yms: yms,
     toMin: toMin, hhmm: hhmm, dur: dur, nowMin: nowMin, span: span, pad: pad,

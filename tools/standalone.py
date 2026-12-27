@@ -28,7 +28,8 @@ window.AVRECH_STANDALONE = true;
   };
 })();
 """
-def css(m): return '<style>' + (src / m.group(1)).read_text(encoding='utf-8') + '</style>'
+BOOK = 'data:image/webp;base64,' + base64.b64encode((src / 'icon' / 'book.webp').read_bytes()).decode()
+def css(m): return '<style>' + (src / m.group(1)).read_text(encoding='utf-8').replace('../icon/book.webp', BOOK) + '</style>'
 html = re.sub(r'<link rel="stylesheet" href="([^"]+)">', css, html)
 def js(m): return '<script>' + (src / m.group(1)).read_text(encoding='utf-8').replace('</script', '<\\/script') + '</script>'
 html = re.sub(r'<script src="([^"]+)"></script>', js, html)
@@ -39,5 +40,9 @@ for n in ('otz', 'had'):
     html = html.replace(f'src="icon/{n}.png"', 'src="data:image/png;base64,' + base64.b64encode((src / 'icon' / f'{n}.png').read_bytes()).decode() + '"')
 html = html.replace('src="icon/icon.png"', 'src="data:image/png;base64,' + icon + '"')
 i = html.find('<body>') + len('<body>'); html = html[:i] + '\n<script>' + SHIM + '</script>' + html[i:]
+# python3 tools/standalone.py src out.html plugin.otzplugin — התוסף נארז בתוך הקובץ
+if len(sys.argv) > 3:
+    p = Path(sys.argv[3]); at = html.rfind('</body>') # ״</body>״ מופיע גם בתוך הקוד, ולכן רק האחרון
+    html = html[:at] + '<script>window.AVRECH_FILE = { name: "' + p.name + '", raw: 1, gz: "' + base64.b64encode(p.read_bytes()).decode() + '" };</script>\n' + html[at:]
 out.write_text(html, encoding='utf-8')
 print(out, round(out.stat().st_size / 1e3), 'KB')
