@@ -190,7 +190,11 @@ var FP = (function () {
     if (p) { a.d.pay = p; a.lines.push('מלגה: ' + PL.shek(p)); } if (l.length) { a.d.remind = t.remind; a.d.more = t.more; a.lines = a.lines.filter(function (x) { return !/^תזכורת /.test(x); }); a.lines.push(remLine(a.d)); } a.src += '. ' + c; return true;
   }
   function remLine(o) { return 'תזכורת ' + [o.remind].concat(o.more || []).map(function (n) { return n === 1 ? 'יום' : n === 7 ? 'שבוע' : n + ' ימים'; }).join(', ') + ' לפני'; }
-  function parse(text, o) { o = o || {}; var out = [], cx = {}; clauses(text).forEach(function (c) { if (extra(c, out[out.length - 1])) return; var r = one(c, o.choices || {}, cx, o.page || ''); r.forEach(function (a) { a.src = c; out.push(a); }); }); return out; }
+  function parse(text, o) { o = o || {}; var out = [], cx = {}; clauses(text).forEach(function (c) { if (extra(c, out[out.length - 1])) return; var dz = FZ.days(c), r = one(dz, o.choices || {}, cx, o.page || ''), f; if (dz !== c) fixed(r, dz); if (lost(r)) { var ot = OT.read(c, true); if (ot) { r.length = 0; r.push({ type: 'otz', title: ot.title, d: ot.d, src: c, lines: ot.note ? [ot.note] : [], ask: [], need: [] }); } } if (lost(r)) { f = FZ.fix(FZ.kb(c), FZ.WORDS.concat(SD.list().map(function (s) { return sName(s); }).join(' ').split(' ').filter(function (w) { return w.length > 2; }))); if (f !== c) { var r2 = one(norm(f), o.choices || {}, cx, o.page || ''); if (!lost(r2)) { r = r2; fixed(r, f); } } } r.forEach(function (a) { a.src = c; out.push(a); }); }); return out; }
+
+  // המשפט לא הובן: רק הצעה לרשום כמשימה או כאירוע
+  function fixed(r, f) { if (r[0]) { r[0].lines.unshift('הבנתי: ' + f); r[0].fz = 1; } }
+  function lost(r) { return r.length > 0 && r[0].ask.some(function (q) { return /\|as$/.test(q.key); }) || r.length === 1 && r[0].type === 'open' && r[0].d.no; }
 
   function one(c, CH, cx, page) {
     var P = { s: c.replace(rx('^(?:בבקשה|נא|אנא|תוכל|אפשר|שלום|היי),? '), '') }, s0 = P.s, r = [], key = function (k) { return c + '|' + k; };
@@ -204,6 +208,9 @@ var FP = (function () {
 
     // ---- מחיקה: לא עושים מתוך טקסט
     if (has(s0, '^(?:תמחק|למחוק|מחק|תבטל|לבטל|בטל|תסיר|להסיר|הסר)»')) { a = act('open', 'מחיקה או ביטול נעשים בעמוד עצמו', { q: tidy(s0.replace(/^\S+/, '')) }); return r; }
+
+    // ---- פעולות באוצריא: פתיחה, איתור וחיפוש
+    x = OT.read(s0); if (x) { a = act('otz', x.title, x.d); if (x.note) a.lines.push(x.note); return r; }
 
     // ---- שאלות
     if (has(s0, '^(?:כמה|מתי|מה יש|מה נשאר|מה המצב|האם)»') || /\?\s*$/.test(s0)) {
@@ -241,7 +248,7 @@ var FP = (function () {
       x = tidy(P.s).replace(/^ל-?(?=\S{2})/, ''); if (/^\d[\d\- ]{2,}$/.test(x)) { act('dial', 'חיוג אל ' + x, { p: x }); return r; }
       var ph = (A.peek('a:events') || []).filter(function (q) { return q.kind === 'chav' && q.phone; }), cv = ph.filter(function (q) { return q.who && strip(norm(q.who)) === strip(norm(x)) || /^ה?חברותא/.test(x) && (!x.split(' ').slice(1).length || strip(norm(q.who || '')).indexOf(strip(norm(x.replace(/^ה?חברותא(?: עם)? ?/, '')))) >= 0); }), L0 = cv.length ? cv.map(function (q) { return [q.phone, q.who || q.title]; }) : CT.find(x, 6).map(function (q) { return [q[1], q[0]]; });
       if (!L0.length) { a = act('open', 'לא נמצא איש קשר בשם ' + x, { q: 'אנשי קשר', no: true }); return r; }
-      a = act('dial', '', { chav: !!cv.length }); a.d.p = L0.length > 1 ? ask(a, 'dl', 'למי?', L0.map(function (q) { return [q[0], q[1]]; }), L0[0][0]) : L0[0][0]; a.title = 'חיוג אל ' + L0.filter(function (q) { return q[0] === a.d.p; })[0][1]; a.lines.push(a.d.p); return r;
+      a = act('dial', '', { chav: !!cv.length }); a.d.p = L0.length > 1 ? ask(a, 'dl', 'למי?', L0.map(function (q) { return [q[0], q[1]]; }), L0[0][0]) : L0[0][0]; a.title = 'חיוג אל ' + L0.filter(function (q) { return q[0] === a.d.p; })[0][1]; a.lines.push(a.d.p); if (!cv.length && CT.near(x)) { a.fz = 1; a.lines.push('השם נמצא לפי דמיון ל״' + x + '״'); } return r;
     }
 
     // ---- קבלות
@@ -425,7 +432,7 @@ var FP = (function () {
       // למדתי בלי סדר ובלי נוכחות: שעות ← טיימר, משך ← תוספת ליום, תוכן ← מה עשיתי
       if (!se.length) {
         if (h) { var hh = pin(h, null); a = act('timer+', 'לימוד מחוץ לסדרים: ' + t2(hh[0]) + '–' + t2(hh[1]), { k: k0, s: t2(hh[0]), e: t2(hh[1]), m: (hh[1] - hh[0] + 1440) % 1440 }); if (hh.alt) { x = ask(a, 'th', 'השעות', hh.alt, hh[0] + '-' + hh[1]).split('-').map(Number); a.d.s = t2(x[0]); a.d.e = t2(x[1]); a.title = 'לימוד מחוץ לסדרים: ' + a.d.s + '–' + a.d.e; } }
-        else if (du) { a = act('ex', 'לימוד מחוץ לסדרים: ' + A.dur(du), { k: k0, m: du, n: 'לימוד' + (txt ? ' — ' + txt : '') }); }
+        else if (du && !late) { a = act('ex', 'לימוד מחוץ לסדרים: ' + A.dur(du), { k: k0, m: du, n: 'לימוד' + (txt ? ' — ' + txt : '') }); }
         if (a && txt && a.type === 'timer+') a.d.w = txt; if (!a && txt && learn) a = act('w', 'מה למדתי', { k: k0, id: '*', text: txt }); if (a) { if (se.ask) a.ask.unshift(se.ask); if (txt) a.lines.push(txt); a.lines.push(day(k0)); if (dd) dateAsk(a, dd); }
         if (a && dd && dd.day) a.ask.unshift(dd.day); plus(); return r.length ? r : unknown();
       }
