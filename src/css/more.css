@@ -46,3 +46,6 @@
 .ct-l { max-height: 24em; overflow: auto; margin-top: .5em; }
 .ct-r { padding: .4em 0; }
 #ch-num { flex: 0 1 18em; }
+.ch-lv { white-space: pre-wrap; max-height: 14em; overflow: auto; margin: 0; line-height: 1.6; }
+.ch-set { display: flex; gap: .6em 1.4em; flex-wrap: wrap; align-items: center; margin: .8em 0 0; }
+.ch-on .ltr { direction: ltr; }
