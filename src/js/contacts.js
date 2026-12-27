@@ -10,7 +10,9 @@ var CT = (function () {
   function num(s) { return String(s || '').replace(/[^\d+*#]/g, '').replace(/^(?:\+|00)972(?=\d{8,9}$)/, '0'); }
   function nrm(s) { return String(s || '').replace(/[\u0591-\u05C7״׳"'.,()\-–]/g, '').replace(/[ךםןףץ]/g, function (c) { return { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }[c]; }).toLowerCase().trim(); }
   // לפי שם (כל המילים, בכל סדר) או לפי תחילת המספר
-  function find(q, max) {
+  // לא נמצא: שם דומה, לשגיאות כתיב
+  function find(q, max) { var l = exact(q, max), w = nrm(q).split(/\s+/).filter(Boolean); if (l.length || !w.length || /\d/.test(q)) return l; return data().list.map(function (c) { var n = nrm(c[0]).split(/\s+/), z = 0; return [w.every(function (x) { var b = Math.min.apply(null, n.map(function (y) { return FZ.dist(x, y); })); z += b; return b <= FZ.limit(x.length); }) ? z : -1, c]; }).filter(function (x) { return x[0] >= 0; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, max || 30).map(function (x) { return x[1]; }); }
+  function exact(q, max) {
     var d = num(q), w = nrm(q).split(/\s+/).filter(Boolean); if (!w.length) return [];
     return data().list.map(function (c) { var n = nrm(c[0]), s = 0; if (/^[\d+*#\s-]+$/.test(q)) s = c[1].indexOf(d) === 0 ? 2 : d.length > 3 && c[1].indexOf(d) > 0 ? 1 : 0; else if (w.every(function (x) { return n.indexOf(x) >= 0; })) s = n === nrm(q) ? 4 : n.indexOf(w[0]) === 0 ? 3 : (' ' + n).indexOf(' ' + w[0]) >= 0 ? 2 : 1; return [s, c]; }).filter(function (x) { return x[0]; }).sort(function (a, b) { return b[0] - a[0] || (a[1][0] < b[1][0] ? -1 : 1); }).slice(0, max || 30).map(function (x) { return x[1]; });
   }
@@ -91,5 +93,5 @@ var CT = (function () {
   async function change(e) { if (e.target.id !== 'ct-file') return false; var f = e.target.files[0]; if (!f) return true; var l = read(await f.text()); if (!l.length) { A.toast('לא נמצאו בקובץ שמות עם מספרים', 'error'); return true; } open = 'cont'; var n = await save(l, 'add'); A.toast(l.length + ' מספרים נקראו. ברשימה ' + n, 'ok'); A.refresh(); return true; }
   // השלמת שם בזמן הקלדה: input + datalist, ומילוי המספר כשנבחר שם מהרשימה
   function complete(inp, dl, tel) { inp.setAttribute('list', dl.id); inp.addEventListener('input', function () { var v = inp.value.trim(), l = v ? find(v, 15) : []; dl.innerHTML = l.map(function (c) { return '<option value="' + A.esc(c[0]) + '">' + A.esc(c[1]) + '</option>'; }).join(''); var x = l.filter(function (c) { return c[0] === v; })[0]; if (x && tel && (!tel.value || tel._ct)) { tel.value = x[1]; tel._ct = 1; } }); }
-  return { linesHtml: linesHtml, missHtml: missHtml, load: load, phone: phone, find: find, read: read, html: html, wire: wire, click: click, change: change, complete: complete, num: num, nameOf: nameOf, missed: missed };
+  return { linesHtml: linesHtml, missHtml: missHtml, load: load, phone: phone, find: find, near: function (q) { return !exact(q, 1).length; }, read: read, html: html, wire: wire, click: click, change: change, complete: complete, num: num, nameOf: nameOf, missed: missed };
 })();

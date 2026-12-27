@@ -4,7 +4,7 @@
 var FT = (function () {
   var draft = '', choices = {}, off = {}, acts = [], undoL = null, barT = null;
   var EX1 = { home: 'יש לי מבחן על בבא קמא פרק א׳ ביום שלישי הבא בשעה 4', kab: 'קבלה: להיכנס לסדר בזמן, כל יום, תזכורת ב8:30', chav: 'חברותא עם משה בימים א׳ עד ה׳ בשעה 4', sedarim: 'הייתי בסדר א׳ מ9 עד 1, ובסדר ב׳ איחרתי 10 דקות כי הייתי אצל רופא', hesbon: 'ישנתי מ2 עד 3', done: 'למדתי בסדר א׳ תוספות בדף ב׳', goals: 'למדתי מ10 עד 11 בלילה', plan: 'לסיים בבא קמא עד פסח 118 דפים', tasks: 'צריך לסכם את הסוגיה עד יום חמישי', money: 'קיבלתי מלגה 1500 ש״ח', graphs: 'כמה למדתי השבוע?' };
-  var HELP = [['מבחנים ואירועים', ['מבחן חודשי ביום שלישי הבא בשעה 4, החומר: בבא קמא פרק א׳, מלגה 300 ש״ח, להזכיר שבוע לפני ויום לפני', 'יש לי מבחן על בבא קמא פרק א׳ בכ״ה שבט בשעה 4', 'חתונה של דוד בעוד שבועיים בערב', 'תזכיר לי להתקשר לראש הכולל מחר ב10:00', 'חברותא עם משה בימים א׳ עד ה׳ בשעה 4']], ['שמירת סדרים', ['נכנסתי לסדר א׳ ב9:10 ויצאתי ב1', 'אתמול הייתי בכל הסדרים', 'לא הייתי בסדר ב׳ כי הייתי חולה', 'איחרתי רבע שעה לסדר א׳']], ['לימוד וסימונים', ['למדתי מ10 עד 11 בלילה', 'למדתי בסדר א׳ בבא קמא דף ב׳', 'מוסר בוקר', 'לסיים בבא קמא עד פסח 118 דפים']], ['חיוג', ['תתקשר למשה כהן', 'חייג לחברותא']], ['קבלות', ['קבלה: להיכנס לסדר בזמן, כל יום, תזכורת ב8:30', 'עמדתי בקבלה']], ['משימות וכסף', ['צריך לסכם את הסוגיה עד יום חמישי', 'שילמתי 50 ש״ח על ספרים']], ['יצוא ושאלות', ['תוציא את הסדרים של חודש שעבר לאקסל', 'דוח נוכחות לכולל', 'כמה למדתי השבוע?', 'מה יש לי מחר?']]];
+  var HELP = [['באוצריא', ['פתח בבא קמא דף כ', 'חפש באוצריא מצות תלמוד תורה', 'איתור ספר קצות החושן', 'פתח את התוסף הדרנא', 'להעביר את הרישומים לשמירת סדרים']], ['מבחנים ואירועים', ['מבחן חודשי ביום שלישי הבא בשעה 4, החומר: בבא קמא פרק א׳, מלגה 300 ש״ח, להזכיר שבוע לפני ויום לפני', 'יש לי מבחן על בבא קמא פרק א׳ בכ״ה שבט בשעה 4', 'חתונה של דוד בעוד שבועיים בערב', 'תזכיר לי להתקשר לראש הכולל מחר ב10:00', 'חברותא עם משה בימים א׳ עד ה׳ בשעה 4']], ['שמירת סדרים', ['נכנסתי לסדר א׳ ב9:10 ויצאתי ב1', 'אתמול הייתי בכל הסדרים', 'לא הייתי בסדר ב׳ כי הייתי חולה', 'איחרתי רבע שעה לסדר א׳']], ['לימוד וסימונים', ['למדתי מ10 עד 11 בלילה', 'למדתי בסדר א׳ בבא קמא דף ב׳', 'מוסר בוקר', 'לסיים בבא קמא עד פסח 118 דפים']], ['חיוג', ['תתקשר למשה כהן', 'חייג לחברותא']], ['קבלות', ['קבלה: להיכנס לסדר בזמן, כל יום, תזכורת ב8:30', 'עמדתי בקבלה']], ['משימות וכסף', ['צריך לסכם את הסוגיה עד יום חמישי', 'שילמתי 50 ש״ח על ספרים']], ['יצוא ושאלות', ['תוציא את הסדרים של חודש שעבר לאקסל', 'דוח נוכחות לכולל', 'כמה למדתי השבוע?', 'מה יש לי מחר?']]];
 
   // הנתונים שההבנה נשענת עליהם
   async function preload() { var t = A.today(); await PL.loadAll(A.range(A.add(t, -70), A.add(t, 70))); for (var i = 0, l = ['a:events', 'a:tasks', 'a:plan', 'a:money', 'a:frames']; i < l.length; i++) await A.get(l[i], []); await A.get('a:kab', {}); await CT.load(); }
@@ -33,6 +33,7 @@ var FT = (function () {
     switch (a.type) {
       case 'event': x = { id: A.uid('e'), kind: d.kind, title: d.title, date: d.date, time: d.time, rep: d.rep, pay: d.pay, more: d.more, material: d.material, submit: d.submit, remind: d.remind, days: d.days, to: d.to, who: d.who, bef: d.bef, frame: d.frame, note: d.note, done: {} }; await push('a:events', x); a.fix = function () { return PL.editEvent(x); };
         if (d.plan) a.after = function () { return ST.edit({ name: d.title, what: d.material || '', from: A.today(), to: A.add(d.date, -1), unit: 'דפים', days: [0, 1, 2, 3, 4], reviews: 1, src: 'free', subs: ['day'], goals: [], isNew: true }); }; return;
+      case 'otz': a.after = function () { return OT.run(d); }; return;
       case 'dial': a.after = function () { return CH.dial(d.p, { timer: d.chav }); }; return;
       case 'kab+': await keep('a:kab'); x = await KB.add({ t: d.t, days: d.days, from: d.from, to: d.to, rem: d.rem }); a.fix = function () { return A.go('kab', { focus: '#kb-' + x.id }); }; return;
       case 'kab': await keep('a:kab'); return KB.put(d.k, d.id, d.v);
@@ -71,7 +72,7 @@ var FT = (function () {
   }
   async function runAll(list) {
     undoL = []; var done = [], bad = null; for (var i = 0; i < list.length; i++) { try { await exec(list[i]); done.push(list[i]); } catch (e) { console.error(e); bad = list[i]; } }
-    await A.refresh(); if (bad) A.toast('לא הצלחתי לרשום: ' + bad.title, 'error'); bar(done.filter(function (a) { return a.type !== 'exp' && a.type !== 'timer' && a.type !== 'dial'; }));
+    await A.refresh(); if (bad) A.toast('לא הצלחתי לרשום: ' + bad.title, 'error'); bar(done.filter(function (a) { return a.type !== 'exp' && a.type !== 'timer' && a.type !== 'dial' && a.type !== 'otz'; }));
     for (i = 0; i < done.length; i++) if (done[i].after) await done[i].after();
   }
   async function undo() { var l = undoL || []; undoL = null; for (var i = 0; i < l.length; i++) { if (l[i][1] == null) await A.del(l[i][0]); else await A.set(l[i][0], JSON.parse(l[i][1])); } RM.later(); AW.applyNav(); await A.refresh(); A.toast('בוטל. הכול חזר למה שהיה', 'ok'); }
@@ -101,7 +102,7 @@ var FT = (function () {
       var t = box.querySelector('#ft-t'), p = box.querySelector('#ft-p'), ok = box.querySelector('.a-dlg-f [data-v=ok]'), tm;
       var draw = function () {
         clearTimeout(tm); if (t.value.trim() && !draft.trim()) box.querySelector('.ft-help').open = false; draft = t.value; try { acts = draft.trim() ? FP.parse(draft, { choices: choices, page: page }) : []; } catch (e) { console.error(e); acts = []; }
-        p.innerHTML = acts.map(card).join(''); var l = ready(); ok.disabled = !l; ok.textContent = l && l.every(function (a) { return a.type === 'exp'; }) ? 'ליצא' : 'לרשום';
+        p.innerHTML = acts.map(card).join(''); var l = ready(); ok.disabled = !l; ok.textContent = l && l.every(function (a) { return a.type === 'exp'; }) ? 'ליצא' : l && l.every(function (a) { return /^(?:otz|dial)$/.test(a.type); }) ? 'לבצע' : 'לרשום';
         acts.forEach(function (a, i) { if (a.type === 'ask') answer(a.d).then(function (o) { var e = p.querySelector('[data-fa="' + i + '"]'); if (e && acts[i] === a) e.innerHTML = o.map(function (x) { return '<p>' + A.esc(x) + '</p>'; }).join(''); }); });
       };
       t.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(draw, 180); });
@@ -123,7 +124,7 @@ var FT = (function () {
   // ------------------------------------------------------------ התיבה: כתיבה וחיפוש פונקציה יחד. משמשת בסרגל העליון ובעמוד הבית הנקי
   var loaded = false;
   function read(q) { try { var n = q.trim().split(/\s+/).length, l = FP.parse(q, { page: A.cur() }).filter(function (a) { return a.type !== 'open'; }); return l.length && (n > 2 || l.every(function (a) { return !a.need.length; })) ? l : null; } catch (e) { return null; } }
-  function direct(l) { return l && l.every(function (a) { return a.type !== 'ask' && !a.need.length && !a.d.no && a.ask.every(function (x) { return x.cur != null; }); }); }
+  function direct(l) { return l && l.every(function (a) { return a.type !== 'ask' && !a.fz && !a.need.length && !a.d.no && a.ask.every(function (x) { return x.cur != null; }); }); }
   var TRY = ['הייתי בסדר א׳ מ9 עד 1', 'חברותא עם משה בימים א׳ עד ה׳ בשעה 4', 'כמה למדתי השבוע?'];
   function attach(inp, pan) {
     var tm, seq = 0, l = null, hits = [], cur = -1;
@@ -134,7 +135,7 @@ var FT = (function () {
       clearTimeout(tm); var my = ++seq, q = inp.value.trim(); if (!loaded) { await preload(); loaded = true; } if (my !== seq || !inp.isConnected) return; l = q ? read(q) : null; hits = q ? AW.find(q, !!l && q.split(/\s+/).length > 2).slice(0, 6) : []; var h = '';
       if (!q) h = '<p class="cmd-h">כותבים משפט והוא נרשם, או שם של פונקציה והיא נפתחת. למשל:</p>' + TRY.map(function (x, i) { return row('try', i, 'done', A.esc(x)); }).join('') + row('all', 0, 'about', 'כל מה שאפשר לכתוב');
       else {
-        var act = ''; if (l) { var isQ = l[0].type === 'ask', dr = direct(l); act = isQ ? '<div class="cmd-a"><b>' + A.esc(l[0].title) + '</b><div id="cmd-ans"></div></div>' : row('do', 0, 'check', (dr ? 'לרשום: ' : 'להמשיך: ') + A.esc(l.map(function (a) { return a.title; }).join(' · ')), A.esc(l.reduce(function (o, a) { return o.concat(a.lines); }, []).filter(Boolean).join(' · ') + (dr ? '' : ' — חסר פרט')) + (dr && l.some(function (a) { return a.ask.length || a.type === 'exp'; }) ? row('edit', 0, 'gear', 'לשנות פרטים לפני הרישום', '') : '')); }
+        var act = ''; if (l) { var isQ = l[0].type === 'ask', dr = direct(l); act = isQ ? '<div class="cmd-a"><b>' + A.esc(l[0].title) + '</b><div id="cmd-ans"></div></div>' : row('do', 0, 'check', (l.every(function (a) { return /^(?:otz|dial)$/.test(a.type); }) ? '' : dr ? 'לרשום: ' : 'להמשיך: ') + A.esc(l.map(function (a) { return a.title; }).join(' · ')), A.esc(l.reduce(function (o, a) { return o.concat(a.lines); }, []).filter(Boolean).join(' · ') + (dr ? '' : ' — חסר פרט')) + (dr && l.some(function (a) { return a.ask.length || a.type === 'exp'; }) ? row('edit', 0, 'gear', 'לשנות פרטים לפני הרישום', '') : '')); }
         var fs = hits.map(function (it, i) { return row('fn', i, 'search', A.esc(it[1]), A.esc(AW.where(it))); }).join(''), short = hits.length && (q.split(/\s+/).length < 3 || hits.some(function (h) { return h[1] === q; }));
         h = (short ? fs + act : act + fs) || '<p class="cmd-h">לא הובן, ולא נמצאה פונקציה כזו.</p>'; h += '<div class="cmd-f"><button type="button" class="a-link" data-c="rep">התכוונתי אחרת? לדווח</button><button type="button" class="a-link" data-c="all">כל מה שאפשר לכתוב</button></div>';
       }
