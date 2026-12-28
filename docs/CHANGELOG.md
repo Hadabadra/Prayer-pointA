@@ -5,6 +5,11 @@
 ## מתוכנן
 - **מצב עיצוב אישי:** כפתור שמפעיל מצב עריכה. במצב הזה בוחרים משבצת וגוררים אותה למקום הנוח, משנים את סדר העמודים, ושומרים. עדיין לא בוצע.
 
+## 0.17.0 — י״ח בטבת תשפ״ז (28/12/2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.17.0/kollel-0.17.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.17.0/kollel-standalone-0.17.0.html)
+
+- **ממשק באנגלית ובורר שפה** בסרגל העליון: לפי אוצריא, עברית או English ([#231](https://github.com/Hadabadra/Prayer-pointA/issues/231)).
+
 ## 0.16.0 — י״ז בטבת תשפ״ז (27/12/2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.16.0/kollel-0.16.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.16.0/kollel-standalone-0.16.0.html)
 

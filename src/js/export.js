@@ -104,7 +104,7 @@ var EX = (function () {
   }
   function olWire(box) {
     var q = function (s) { return box.querySelector(s); }; if (!q('#ol-w')) return;
-    box.addEventListener('change', function (e) { if (e.target.id === 'ol-w') q('#ol-r').hidden = e.target.value !== 'r'; var m = e.target.id.match(/^ol-y([12])$/); if (!m) return; var s = q('#ol-m' + m[1]), n = s.options[s.selectedIndex].text, l = hYear(yKey(+e.target.value)).map(function (x) { return [x.keys[0], hMon(x.keys[0])]; }), v = (l.filter(function (x) { return x[1] === n; })[0] || l.filter(function (x) { return x[1] === 'אדר'; })[0])[0]; s.innerHTML = PL.opts(l, v); s.dispatchEvent(new Event('change', { bubbles: true })); });
+    box.addEventListener('change', function (e) { if (e.target.id === 'ol-w') q('#ol-r').hidden = e.target.value !== 'r'; var m = e.target.id.match(/^ol-y([12])$/); if (!m) return; var s = q('#ol-m' + m[1]), n = hMon(s.value), l = hYear(yKey(+e.target.value)).map(function (x) { return [x.keys[0], hMon(x.keys[0])]; }), v = (l.filter(function (x) { return x[1] === n; })[0] || l.filter(function (x) { return x[1] === 'אדר'; })[0])[0]; s.innerHTML = PL.opts(l, v); s.dispatchEvent(new Event('change', { bubbles: true })); });
   }
   function olVal(x) { var w = PL.val(x, '#ol-w'); return w !== 'r' ? w : 'r|' + PL.val(x, '#ol-m1') + '|' + PL.val(x, '#ol-m2'); }
   function olFile(f, v, blank) {

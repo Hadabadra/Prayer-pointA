@@ -15,22 +15,24 @@
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.13.0';
+  var VERSION = '0.17.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
   // ------------------------------------------------------------ אוצריא
   function has() { return typeof window.Otzaria !== 'undefined' && Otzaria && typeof Otzaria.call === 'function'; }
+  // הודעות שאוצריא מציגה (לא בדף עצמו) — בשפת הממשק
+  function tr(m, p) { if (!window.AV_T || !p || !/^(?:ui|notifications)\./.test(m)) return p; var o = Object.assign({}, p); ['message', 'title', 'body', 'content', 'subtitle', 'confirmText', 'cancelText'].forEach(function (k) { if (typeof o[k] === 'string') o[k] = window.AV_T(o[k]); }); return o; }
   async function call(m, p) {
     if (!has()) return null;
-    try { var r = await Otzaria.call(m, p || {}); return r && r.data !== undefined ? r.data : r; } catch (e) { return null; }
+    try { var r = await Otzaria.call(m, tr(m, p) || {}); return r && r.data !== undefined ? r.data : r; } catch (e) { return null; }
   }
   function on(ev, f) { try { if (has() && Otzaria.on) Otzaria.on(ev, f); } catch (e) {} }
 
   // כמו call, אבל עם סיבת הכישלון: { ok, data, error }
   async function raw(m, p) {
     if (!has()) return { ok: false, error: 'standalone' };
-    try { var r = await Otzaria.call(m, p || {}); if (r && r.success === false) return { ok: false, error: String((r.error && (r.error.message || r.error.code)) || r.error || '') }; return { ok: true, data: r && r.data !== undefined ? r.data : r }; } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+    try { var r = await Otzaria.call(m, tr(m, p) || {}); if (r && r.success === false) return { ok: false, error: String((r.error && (r.error.message || r.error.code)) || r.error || '') }; return { ok: true, data: r && r.data !== undefined ? r.data : r }; } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
   }
 
   // ------------------------------------------------------------ אחסון
