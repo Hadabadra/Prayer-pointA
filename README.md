@@ -1,7 +1,7 @@
 # כיוון תפילה — Hadabadra (חד בדרא)
 
 ## הורדה
-- **כיוון תפילה 5.6.0 (יציבה):** [kivun-tefila-5.6.0.otzplugin](https://github.com/Hadabadra/Prayer-pointA/raw/%D7%9B%D7%99%D7%95%D7%95%D7%9F-%D7%AA%D7%A4%D7%99%D7%9C%D7%94/kivun-tefila-5.6.0.otzplugin) · או מחנות התוספים של אוצריא. זמין גם בחנות התוספים של אוצריא. קבצי המקור נמצאים בתיקייה [kivun-tefila](kivun-tefila).
+- **כיוון תפילה 5.7.0 (יציבה):** [kivun-tefila-5.7.0.otzplugin](https://github.com/Hadabadra/Prayer-pointA/raw/%D7%9B%D7%99%D7%95%D7%95%D7%9F-%D7%AA%D7%A4%D7%99%D7%9C%D7%94/kivun-tefila-5.7.0.otzplugin) · או מחנות התוספים של אוצריא. זמין גם בחנות התוספים של אוצריא. קבצי המקור נמצאים בתיקייה [kivun-tefila](kivun-tefila).
 - **סידורון 3.7.2 התואם** (כפתור לפתיחת כיוון תפילה, ושליחת התפילה הפתוחה לבקשתו; התוסף של Y-PLONI, נערך באישורו): [com.moshenahari.siduron-3.7.2.otzplugin](https://github.com/Hadabadra/Prayer-pointA/raw/%D7%9B%D7%99%D7%95%D7%95%D7%9F-%D7%AA%D7%A4%D7%99%D7%9C%D7%94/siduron/com.moshenahari.siduron-3.7.2.otzplugin). הוגש כבקשת מיזוג לריפו שלו: [Y-PLONI/siduron_plugin#1](https://github.com/Y-PLONI/siduron_plugin/pull/1). פירוט השינויים בתיקיית [siduron](siduron).
 
 ### קבצי נתונים להורדה (אופציונלי, להורדה פעם אחת מתוך ההגדרות בתוסף)
@@ -17,6 +17,15 @@
 כל הגרסאות, עם סידורון התואם מצורף: [דף ההורדות](https://github.com/Hadabadra/Prayer-pointA/releases?q=kivun-tefila&expanded=true).
 
 ---
+
+## מה חדש ב-5.7.0
+
+- ממשק באנגלית: תורגמו עוד טקסטים, גם כאלה שמופיעים אחרי הפתיחה. חלק מהמסכים עדיין בעברית
+- באנגלית החוגה והמפה מציגות N, S, E, W
+- באנגלית, שם שנתתם למקום שמור נשאר כמו שכתבתם
+- במסך צר כפתור ⋯ בסרגל העליון כבר לא נחתך
+- מצב טיסה: שורת ההתראה נשברת לשורות ולא נחתכת
+- כפתור ״מפה מאוחדת״ כבר לא עולה על הכפתורים שלידו
 
 ## מה חדש ב-5.6.0
 

@@ -249,6 +249,7 @@ body.mapfull #stRotRow[hidden]{display:none !important}
 
 /* 3.6.0: כפתור שכבות משותף (map-ui.js) בתוך כפתורי המפה, ו"מיקום ידני" כסמל */
 #mapTool .ktLayers { display: inline-block; vertical-align: middle; }
+#mapTool .ktLayers > .mu-ib > .bl { display: none; }
 #mapTool .ktLayers > .mu-ib { width: 2.2em; height: 2.2em; border-radius: 50%; padding: 0; display: inline-grid; place-items: center; }
 #mapTool .ktLayers .mu-pop { text-align: start; font-size: .95rem; }
 #bManT.icoOnly .bl { display: none; }
