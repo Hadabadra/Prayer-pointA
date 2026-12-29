@@ -51,7 +51,12 @@
   };
   document.addEventListener("click", e => { if (!menu.hidden && !menu.contains(e.target)) close() });
   addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { close(); more.focus() } });
-  try { new ResizeObserver(fit).observe(bar) } catch (e) { addEventListener("resize", fit) }
-  new MutationObserver(() => requestAnimationFrame(fit)).observe(bar, { childList: true, attributes: true, attributeFilter: ["hidden"], subtree: false });
+  /* גם כפתור שמופיע או מתרחב אחרי הטעינה (למשל אזהרת "אין מצפן") מפעיל חישוב מחדש */
+  let ro = null;
+  const watch = () => { if (ro) [bar, ...bar.children].forEach(e => ro.observe(e)) };
+  try { ro = new ResizeObserver(() => requestAnimationFrame(fit)); watch() } catch (e) { addEventListener("resize", fit) }
+  new MutationObserver(() => { watch(); requestAnimationFrame(fit) }).observe(bar, { childList: true, attributes: true, attributeFilter: ["hidden"], subtree: false });
+  /* החלפת שפה משנה את רוחב הכפתורים בלי לשנות את רוחב הסרגל */
+  new MutationObserver(() => requestAnimationFrame(fit)).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   requestAnimationFrame(fit); setTimeout(fit, 600);
 })();
