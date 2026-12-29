@@ -120,7 +120,7 @@
     docP = openDoc(u8); try { if (prev) prev.destroy(); } catch (e) { }
     pdf = null; rendered.clear(); sizeKey = "";
     try { await openPdf(); } catch (e) { toast("לא ניתן לפתוח את הקובץ"); ST.ed = "r4"; unstash("r4"); docP = openDoc(bytes()); await openPdf(); return false; }
-    if (ST.side) showTab(); markNotes(); if (!quiet) toast("נפתח: " + edTitle(id)); return true;
+    if (ST.side) showTab(); markNotes(); if (!quiet) { const own = id.startsWith("p:"); toast(own ? T("נפתח:") + " " + edTitle(id) : "נפתח: " + edTitle(id), own); } return true;
   }
   async function addPersonal(file) {
     if (!file) return; if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) { toast("יש לבחור קובץ PDF"); return; }
@@ -414,7 +414,7 @@
     const r = await call("plugin.openOther", { pluginId: PDFV.id, param: { name: T(title).replace(/[\\/:*?"<>|]+/g, " ") + ".pdf", dataUrl: "data:application/pdf;base64," + b64, page: cur, source: T("ברכת המזון") } });
     if (r && r.success === false) return pdfvStore();
   }
-  let tt; function toast(t) { const e = $("#toast"); e.textContent = t; e.classList.remove("hid"); clearTimeout(tt); tt = setTimeout(() => e.classList.add("hid"), 2600); }
+  let tt; function toast(t, raw) { const e = $("#toast"); e.toggleAttribute("data-i18n-skip", !!raw); e.textContent = t; e.classList.remove("hid"); clearTimeout(tt); tt = setTimeout(() => e.classList.add("hid"), 2600); }
   async function copy(t) {
     try { await navigator.clipboard.writeText(t); toast("הועתק"); return; } catch (e) { }
     const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); toast("הועתק"); } catch (e) { toast("ההעתקה לא הצליחה"); } a.remove();
@@ -456,7 +456,7 @@
       const msg = $("#cMsg").value.trim(); if (!msg) { $("#cMsg").focus(); return toast("נא לכתוב הודעה"); }
       const type = (document.querySelector('input[name=ct]:checked') || {}).value || "פנייה";
       const name = $("#cName").value.trim(), from = $("#cFrom").value.trim();
-      const body = T([msg, "", "———", "סוג: " + type, $("#cRef").checked ? "מקום בספר: " + ref(cur) : "", name ? "שם: " + name : "", from ? "מייל לחזרה: " + from : "", "", "נשלח מתוסף \"שיח רינה\" " + VERSION + " לאוצריא"].filter(x => x !== "").join("\n"));
+      const body = [msg, "", "———", T("סוג: " + type), $("#cRef").checked ? T("מקום בספר: " + ref(cur)) : "", name ? T("שם:") + " " + name : "", from ? T("מייל לחזרה:") + " " + from : "", "", T("נשלח מתוסף \"שיח רינה\" " + VERSION + " לאוצריא")].filter(x => x !== "").join("\n");
       if (window.SR_STANDALONE) { /* 3.7.1: מחוץ לאוצריא — דרך תוכנת הדואר */
         const subj = T("שיח רינה — " + type + ($("#cRef").checked ? " (עמ' " + heb(cur) + ")" : ""));
         location.href = "mailto:" + B.email + "?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body.slice(0, 1800));
@@ -706,7 +706,7 @@
   function welcome(show) {
     $("#welcome").classList.toggle("hid", !show); $("#app").classList.toggle("hid", !!show);
     if (show) {
-      $("#wEdition").textContent = edTitle(ST.ed); $("#wSkip").checked = ST.openAt !== "welcome";
+      $("#wEdition").toggleAttribute("data-i18n-skip", String(ST.ed).startsWith("p:")); $("#wEdition").textContent = edTitle(ST.ed); $("#wSkip").checked = ST.openAt !== "welcome";
       paintToday(); paintShelf(); const r = $("#wResume"); r.classList.toggle("hid", !(ST.page > 1)); r.querySelector("span").textContent = "המשך מעמוד " + heb(ST.page || 1);
     } else setTimeout(() => { sizeKey = ""; layout(); go(cur, true); }, 20);
   }

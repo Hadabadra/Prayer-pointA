@@ -404,7 +404,11 @@
     "אפשר לאשר את ההרשאות ולבחור רק חלק מהכפתורים. מתג דלוק — הכפתור מוצג; כיבוי מסתיר אותו מיד.": "You can approve the permissions and choose only some of the buttons. Switch on — the button is shown; turning it off hides it at once.",
     "לא ניתנים להסתרה כאן: כפתורים בשדות החיפוש": "Cannot be hidden here: buttons in the search fields",
     "חפש גם בברכת המזון \"שיח רינה\"": "Also search in Birkat HaMazon “Siach Rina”",
-    "חלון החיפוש": "Search dialog"
+    "חלון החיפוש": "Search dialog",
+    /* prefixes joined to text the user typed (kept as is) */
+    "שם:": "Name:",
+    "מייל לחזרה:": "Email for reply:",
+    "נפתח:": "Opened:"
   };
 
   var PATTERNS = [
@@ -414,6 +418,8 @@
     [/^(.+?) · (.+)$/, function (m, a, b) { return t(a) + ' · ' + t(b); }],
     /* Hebrew date: "29 בכסלו" */
     [/^(\d+) ב([\u05D0-\u05EA\u05F3\u05F4'"]+)$/, function (m, d, mo) { return d + ' ' + t(mo); }],
+    /* the same date drawn with Hebrew numerals, before a live switch to English */
+    [/^([א-ל]{1,2}) ב((?:תשרי|חשון|חשוון|כסלו|טבת|שבט|אדר(?: [אב]['׳]?)?|ניסן|אייר|סיון|סיוון|תמוז|אב|אלול))$/, function (m, d, mo) { return num(d) + ' ' + t(mo); }],
     /* page reference */
     [/^עמ' (.+)$/, function (m, x) { var n = num(x); return 'p. ' + n; }],
     [/^מתוך (.+)$/, function (m, x) { return 'of ' + num(x); }],
@@ -428,11 +434,11 @@
     [/^מוסיפים בברכת המזון: (.+)$/, function (m, x) { return 'In Birkat HaMazon we add: ' + t(x); }],
     [/^(.+) — מוסיפים בברכת המזון: (.+)$/, function (m, a, b) { return t(a) + ' — In Birkat HaMazon we add: ' + t(b); }],
     [/^גרסה ([\d.]+)$/, 'Version $1'],
-    [/^גרסה ([\d.]+)\.\s+([\s\S]+)$/, function (m, v, rest) { return 'Version ' + v + '. ' + t(rest + '.'); }],
+    [/^גרסה ([\d.]+)\.\s+([\s\S]+)$/, function (m, v, rest) { return 'Version ' + v + '. ' + t(rest + '.').replace(/\.$/, ''); }],
     [/^גרסה (.+)$/, function (m, x) { return 'Version ' + x; }],
     [/^גרסת הקובץ: ([\d.]+)$/, 'File version: $1'],
     [/^יש לכם את הגרסה העדכנית \((.+)\)$/, 'You have the latest version ($1)'],
-    [/^מה חדש ב(.+) ([\d.]+)$/, "What's new in $1 $2"],
+    [/^מה חדש ב(.+) ([\d.]+)$/, function (m, x, v) { return "What's new in " + t(x) + ' ' + v; }],
     [/^תוסף (.+)$/, 'plugin $1'],
     [/^התוסף (.+) מותקן אבל כבוי — אפשר להפעיל אותו בפאנל התוספים$/, function (m, x) { return 'The ' + t(x) + ' plugin is installed but turned off — you can turn it on in the plugins panel'; }],
     [/^התוסף ״(.+)״ אינו מותקן$/, function (m, x) { return 'The “' + t(x) + '” plugin is not installed'; }],
@@ -443,8 +449,8 @@
     [/^אפשר לייצא עד (\d+) עמודים בכל פעם\. את הספר המלא אפשר להוריד מחנות התוספים של אוצריא$/, 'You can export up to $1 pages at a time. The full book can be downloaded from the Otzaria plugin store'],
     [/^אפשר להדפיס או לשמור עד (\d+) עמודים בכל פעם\. בתחילת המסמך יופיעו קישור לחנות התוספים, סמל המכון ופרטי יצירת קשר$/, 'You can print or save up to $1 pages at a time. At the start of the document there will be a link to the plugin store, the Institute logo and contact details'],
     [/^הוכנו (\d+) עמודים ראשונים בלבד \(מגבלת ייצוא\)$/, 'Only the first $1 pages were prepared (export limit)'],
-    [/^מכין עמוד (\d+) \((\d+)\/(\d+)\)…$/, 'Preparing page $1 ($2/$3)…'],
-    [/^מוכן: (\d+) עמודים\. בחרו פעולה:$/, 'Ready: $1 pages. Choose an action:'],
+    [/^מכין עמוד (\d+) \((\d+)\/(\d+)\)$/, 'Preparing page $1 ($2/$3)'],
+    [/^מוכן: (\d+) עמודים\. בחרו פעולה$/, 'Ready: $1 pages. Choose an action'],
     [/^סוג: (.+)$/, function (m, x) { return 'Type: ' + t(x); }],
     [/^מקום בספר: (.+)$/, function (m, x) { return 'Place in book: ' + t(x); }],
     [/^שם: (.+)$/, 'Name: $1'],
@@ -522,8 +528,9 @@
   }
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt', 'label'];
-  var NOATTR = '[data-i18n-skip],.tl,.nt,.hit span,.ft-ex';
-  var SKIP = '[data-i18n-skip],.tl,.nt,.hit span,.ft-ex,script,style,textarea';
+  /* .nb: its tooltip is the user's note; #sEd optgroup / #sPers: names of the user's own birkon files */
+  var NOATTR = '[data-i18n-skip],.tl,.nt,.nb,.hit span,.ft-ex,#sEd optgroup option,#sPers b';
+  var SKIP = NOATTR + ',script,style,textarea';
   var GEM = /^[\u05D0-\u05EA]{1,3}[׳״][\u05D0-\u05EA]?$/;
 
   function textNode(n) {
@@ -534,7 +541,8 @@
     /* an option without a value attribute uses its text as the value: keep the Hebrew value */
     if (pe.tagName === 'OPTION' && !pe.hasAttribute('value')) pe.setAttribute('value', pe.value);
     var out;
-    if (GEM.test(g) && pe.closest('.pnum,.pn')) out = val.replace(g, String(num(g)));
+    /* page numbers already drawn as Hebrew letters (no geresh) */
+    if (pe.closest('.pnum,.pn') && (GEM.test(g) || /^[א-ת]{1,4}$/.test(g))) out = val.replace(g, String(num(g)));
     else out = t(val);
     if (out !== val) n.nodeValue = out;
   }
@@ -579,6 +587,23 @@
     } catch (e) {}
   }
 
+  /* English mirrors the interface only: the Hebrew book (spread order, side arrows) stays right-to-left */
+  function addStyle() {
+    var E = 'html[data-ui-lang="en"] ';
+    var st = document.createElement('style');
+    st.textContent =
+      E + '#pages,' + E + '.navz,' + E + '#focusBar{direction:rtl}' +
+      E + '.pager #bNext{order:0}' + E + '#pg{order:1}' + E + '#pgOf{order:2}' + E + '.pager #bPrev{order:3}' +
+      E + '#printArea .phead,' + E + '.hbf-box,' + E + '.hbf-card{direction:ltr}' +
+      /* changelog entries stay in Hebrew: each one keeps its own direction */
+      E + '.hbf-b li,' + E + '.whatsnew li{unicode-bidi:plaintext}' +
+      E + '.hit span,' + E + '.nt{display:block;unicode-bidi:plaintext}' +
+      E + 'textarea,' + E + '#q,' + E + '#cName{unicode-bidi:plaintext}' +
+      /* English labels are wider: keep the whole top bar, with the language selector, on screen */
+      '@media (max-width:90em){' + E + '#bar .pill span{display:none}}';
+    document.head.appendChild(st);
+  }
+
   function applyEnglish() {
     LANG = 'en';
     try {
@@ -587,6 +612,8 @@
       document.documentElement.setAttribute('data-ui-lang', 'en');
       if (document.title) document.title = t(document.title);
       translateRoot(document.body);
+      var pg = document.getElementById('pg');
+      if (pg && pg.value) pg.value = num(pg.value);
       refreshCredit();
       if (!observer && typeof MutationObserver !== 'undefined') {
         observer = new MutationObserver(function (muts) {
@@ -672,11 +699,15 @@
     var wfoot = wInfo && wInfo.closest ? wInfo.closest('.wfoot') : null;
     if (wfoot && !wfoot.querySelector('.ui-lang')) {
       wfoot.appendChild(document.createTextNode(' · '));
-      wfoot.appendChild(makeSelect('uiLangSelectW'));
+      var s2 = makeSelect('uiLangSelectW');
+      s2.style.maxWidth = '100%';
+      wfoot.appendChild(s2);
     }
     return document.querySelectorAll('.ui-lang');
   }
-  function choiceLabel(v) {
+  function choiceLabel(v, short) {
+    if (window.SR_STANDALONE && v === 'auto') return LANG === 'en' ? 'Auto' : 'אוטומטי';
+    if (v === 'auto' && short) return LANG === 'en' ? 'Auto' : 'לפי אוצריא';
     if (v === 'he') return LANG === 'en' ? 'Hebrew' : 'עברית';
     if (v === 'en') return 'English';
     return LANG === 'en' ? 'Follow Otzaria (default)' : 'לפי אוצריא (ברירת מחדל)';
@@ -685,7 +716,7 @@
     var sels = ensureSelects();
     for (var s = 0; s < sels.length; s++) {
       var sel = sels[s], opts = sel.querySelectorAll('option');
-      for (var i = 0; i < opts.length; i++) opts[i].textContent = choiceLabel(opts[i].value);
+      for (var i = 0; i < opts.length; i++) opts[i].textContent = choiceLabel(opts[i].value, sel.id === 'uiLangSelect');
       sel.value = CHOICE;
       sel.setAttribute('aria-label', LANG === 'en' ? 'Interface language' : 'שפת ממשק');
     }
@@ -708,6 +739,7 @@
 
   function boot() {
     CHOICE = readChoice();
+    addStyle();
     detectAndApply();
     paintSelect();
   }
