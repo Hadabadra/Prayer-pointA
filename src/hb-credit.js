@@ -24,6 +24,7 @@
   /* הדפסה ו-PDF: שורת הזכויות בתחתית הדף המודפס */
   try {
     var st = document.createElement("style");
+    st.id = "hb-credit-style";
     st.textContent = '@media print { body::after { content: "' + (L1 + "  " + L2).replace(/"/g, "'") + '"; display: block; margin-top: 1.5em; padding-top: 0.5em; border-top: 0.06em solid; font-size: 0.8em; text-align: center; } }';
     (document.head || document.documentElement).appendChild(st);
   } catch (e) {}
