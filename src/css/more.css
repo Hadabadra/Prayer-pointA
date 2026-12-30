@@ -111,3 +111,11 @@ a.cmd-i, a.a-btn { text-decoration: none; color: inherit; }
 #set-pages .a-btn.is-i { padding: .1em .5em; font-size: .8em; }
 .sf-ao[hidden] { display: none; }
 #tf-find input[type=search] { min-width: 0; width: 11em; }
+/* 0.23.0 — חלונית השיחה, והגדרות לפי עמוד */
+#ch-call, #a-call { flex-direction: column; align-items: stretch; gap: .6em; }
+#a-call { position: fixed; z-index: 45; bottom: 1.2em; inset-inline-start: 1.2em; width: min(27em, calc(100vw - 2.4em)); box-sizing: border-box; padding: 1em; border-radius: var(--radius); border: 1px solid var(--color-outline-variant); max-height: 80vh; overflow: auto; }
+#a-call.is-in { border: 2px solid var(--color-primary); }
+.cl-h { display: flex; align-items: center; gap: .6em; flex-wrap: wrap; } .cl-h .a-x { margin-inline-start: auto; }
+.cl-b, .cl-k { display: flex; align-items: center; gap: .4em; flex-wrap: wrap; }
+.cl-p { display: inline-flex; flex-wrap: wrap; gap: .25em; } .cl-p .a-btn { min-width: 2.2em; }
+.st-h { display: flex; align-items: center; gap: .5em; margin: 1.6em 0 .5em; font-size: 1.15em; } .st-h .ic { width: 1.3em; height: 1.3em; }

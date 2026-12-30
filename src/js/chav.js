@@ -43,29 +43,50 @@ var CH = (function () {
   async function watch(c) {
     var fails = 0, quiet = 0; while (cur === c) {
       await new Promise(function (r) { setTimeout(r, 1500); }); if (cur !== c) return; var s; try { s = await EN.call('/phone/line/status', {}, 15000); fails = 0; } catch (e) { if (++fails > 4) break; continue; }
-      if (!s.call) { if (c.seen || ++quiet > 6) break; continue; } var was = c.s, first = s.call === 'Talking' && !c.talk; if (first) AL.hush(); c.seen = true; c.s = s; var t = A.$('ch-call-t'); if (t) t.textContent = callTx(c);
-      if (first) { c.talk = true; if (c.ext) setTimeout(function () { if (cur === c && c.s.call === 'Talking' && c.ext) line('keys').catch(ER.log); }, 2500); if (cf().chRec === 'auto' && !rec) { c.rec = true; await start({ id: c.ev, who: c.who, les: c.les }); } } if (was.call !== s.call || was.muted !== s.muted || was.onPc !== s.onPc) refreshOn();
+      if (!s.call) { if (c.seen || ++quiet > 6) break; continue; } var was = c.s, first = s.call === 'Talking' && !c.talk; if (first) AL.hush(); c.seen = true; c.s = s; ['', 'f'].forEach(function (q) { var t = A.$('ch-call-t' + q); if (t) t.textContent = callTx(c); });
+      if (first) { c.talk = true; if (c.ext) setTimeout(function () { if (cur === c && c.s.call === 'Talking' && c.ext) line('keys').catch(ER.log); }, 2500); if (cf().chRec === 'auto' && !rec && (!c.phone || s.onPc)) { c.rec = true; await start({ id: c.ev, who: c.who, les: c.les }); } } if (was.call !== s.call || was.muted !== s.muted || was.onPc !== s.onPc) refreshOn();
     }
-    if (cur !== c) return; cur = null; await PH.done(c).catch(ER.log); if (c.rec && rec) await stop(); else refreshOn(); if (c.seen) A.toast(c.rej ? 'השיחה נדחתה' : 'השיחה הסתיימה');
+    if (cur !== c) return; cur = null; paint(); await PH.done(c).catch(ER.log); if (c.rec && rec) await stop(); else refreshOn(); if (c.seen) A.toast(c.rej ? 'השיחה נדחתה' : 'השיחה הסתיימה');
   }
-  // שיחה נכנסת, כשהמשתמש בחר לקבל שיחות במחשב: צלצול לפי הקבוצה, ושקט בזמן סדר (#228). שיחה שלא נענתה נרשמת ב״מי התקשר״ (#226)
+  // שיחות שמגיעות דרך הטלפון, כשהמשתמש בחר להציג אותן (conf.chIn): נכנסת, או שיחה שחויגה בטלפון עצמו. צלצול לפי איש הקשר או הקבוצה, ושקט בזמן סדר (#228).
+  // conf.chPop: '' תמיד | 'quiet' בלי חלונית בשעות הסדרים | 'no' בלי חלונית. conf.chStay: '' הקול של שיחה כזאת נשאר בטלפון | 'pc' עובר למחשב
   var iw = null;
   function inSeder() { var n = A.nowMin(), k = A.today(); return SD.on(k).map(function (s) { return SD.eff(k, s); }).some(function (s) { var a = A.toMin(s.from), b = A.toMin(s.to); if (s.kind === 'flex' || a == null || b == null) return false; if (b < a) b += 1440; return n >= a && n < b; }); }
-  function inWatch() { if (iw || cf().chIn !== 'on' || !A.has() || window.AVRECH_STANDALONE) return; EN.call('/phone/line/status', {}, 15000).then(async function (s) { if (s.ready && !s.connected) { var p = (await CT.load()).phone; if (p) await EN.call('/phone/line/connect', { id: p.id }, 60000); } }).catch(function () {}); iw = setInterval(incoming, 4000); }
+  function inWatch() { if (iw || cf().chIn !== 'on' || !A.has() || window.AVRECH_STANDALONE) return; EN.call('/phone/line/status', {}, 15000).then(async function (s) { if (s.ready && !s.connected) { var p = (await CT.load()).phone; if (p) await EN.call('/phone/line/connect', { id: p.id }, 60000); } prefs(); }).catch(function () {}); iw = setInterval(incoming, 3000); }
+  function prefs() { return EN.call('/phone/line/prefs', { stay: cf().chStay !== 'pc' }, 8000).catch(function () {}); }
   async function incoming() {
-    if (cf().chIn !== 'on') { clearInterval(iw); iw = null; return; } if (cur || document.hidden && incoming.b) return; incoming.b = true; try { var s = await EN.call('/phone/line/status', {}, 10000); if (s.call !== 'Incoming' || cur) return; var n = s.number || '', w = s.name || CT.nameOf(n) || n || 'מספר חסוי', g = CT.ringOf(n), hush = cf().qs === 'quiet' && inSeder() && g.how !== 'ring', c = cur = { n: n, who: w, ext: '', s: s, seen: true, inc: true, at: Date.now() }; if (!hush) { AL.play(g.snd || 'bell', 60, true); A.raw('notifications.sendSystem', { title: 'שיחה נכנסת', body: w }); } A.toast('שיחה נכנסת: ' + w); refreshOn();
-      watch(c).then(async function () { AL.hush(); refreshOn(); }).catch(ER.log); } catch (e) {} finally { incoming.b = false; }
+    if (cf().chIn !== 'on') { clearInterval(iw); iw = null; return; } if (cur || incoming.b) return; incoming.b = true;
+    try {
+      var s = await EN.call('/phone/line/status', {}, 10000); if (!s.call || cur || s.own && s.call !== 'Incoming') return; await CT.load(); var inc = s.call === 'Incoming', n = s.number || '', w = s.name || CT.nameOf(n) || n || 'מספר חסוי', g = CT.ringOf(n), sed = inSeder() && g.how !== 'ring', hide = cf().chPop === 'no' || cf().chPop === 'quiet' && sed, hush = hide || cf().qs === 'quiet' && sed;
+      var c = cur = { n: n, who: w, ext: '', s: s, seen: true, inc: inc || s.direction === 'Incoming', phone: true, hid: hide, at: Date.now() - (s.seconds || 0) * 1000 }; A.call('storage.set', { key: 'x:inc', value: Date.now() });
+      if (inc && !hush) { AL.play(g.snd || cf().chSnd || 'bell', 60, true); if (document.hidden) A.raw('notifications.sendSystem', { title: 'שיחה נכנסת', body: w }); } refreshOn(); watch(c).then(function () { AL.hush(); refreshOn(); }).catch(ER.log);
+    } catch (e) {} finally { incoming.b = false; }
   }
-  function refreshOn() { if (/^(?:chav|lessons|phone)$/.test(A.cur()) && !/^(?:INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) A.refresh(); }
-  function callHtml() {
-    if (!cur) return ''; var s = cur.s, b = function (a, t, pri) { return '<button type="button" class="a-btn' + (pri ? ' is-pri' : '') + '" data-ln="' + a + '">' + t + '</button>'; };
-    return '<section class="a-card ch-on" id="ch-call" role="status"><b>' + IC('phone') + A.esc(cur.who) + '</b> <span id="ch-call-t">' + A.esc(callTx(cur)) + '</span> ' + (s.call === 'Incoming' ? b('answer', 'מענה', 1) : '') + b('end', 'ניתוק', s.call !== 'Incoming') + (s.call === 'Talking' ? b('mute', s.muted ? 'ביטול ההשתקה' : 'השתקה') + b('sound', s.onPc ? 'העברת הקול לטלפון' : 'העברת הקול למחשב') + '<input type="text" id="ch-key" class="ltr" size="8" maxlength="20" placeholder="מקשים" aria-label="מקשים או שלוחה" value="' + A.esc(cur.ext) + '">' + b('keys', 'הקשה') : '') + '</section>';
+  // חלונית השיחה: בכל עמוד שאין בו כרטיס שיחה, ובשיחה נכנסת בכל עמוד
+  function paint() {
+    var x = A.$('a-call'), on = cur && !cur.hid && (cur.s.call === 'Incoming' || !/^(?:chav|lessons|phone)$/.test(A.cur())); if (!on) { if (x) x.remove(); return; }
+    if (!x) { x = document.createElement('div'); x.id = 'a-call'; x.setAttribute('role', 'dialog'); x.setAttribute('aria-label', 'שיחה'); x.addEventListener('click', function (e) { if (e.target.closest('[data-ln=hide]')) { cur.hid = true; AL.hush(); return paint(); } liveClick(e).catch(ER.log); }); document.body.appendChild(x); }
+    if (x.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && x.dataset.c === cur.s.call) return; x.dataset.c = cur.s.call; x.className = 'ch-on' + (cur.s.call === 'Incoming' ? ' is-in' : ''); x.innerHTML = controls('f');
   }
+  function refreshOn() { paint(); if (/^(?:chav|lessons|phone)$/.test(A.cur()) && !/^(?:INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) A.refresh(); }
+  // כל הפעולות של שיחה, זהות בכל העמודים ובחלונית. f: בתוך החלונית
+  function controls(f) {
+    var s = cur.s, st = s.call, b = function (a, t, pri, cl) { return '<button type="button" class="a-btn' + (pri ? ' is-pri' : '') + (cl || '') + '" data-ln="' + a + '">' + t + '</button>'; }, live = st === 'Talking' || st === 'Held', nm = CT.nameOf(cur.n);
+    return '<div class="cl-h"><b>' + IC('phone') + '<span data-i18n-skip>' + A.esc(cur.who) + '</span></b> <span class="cl-t" id="ch-call-t' + (f || '') + '">' + A.esc(callTx(cur)) + '</span>' + (cur.who !== cur.n && cur.n ? ' <small class="ltr">' + A.esc(cur.n) + '</small>' : '') + (live ? ' <small>' + (s.onPc ? 'הקול במחשב' : 'הקול בטלפון') + '</small>' : '') + (f ? '<button type="button" class="a-x" data-ln="hide" title="הסתרה. השיחה נמשכת" aria-label="הסתרה">' + IC('x') + '</button>' : '') + '</div><div class="cl-b">' +
+      (st === 'Incoming' ? b('answer', 'מענה במחשב', 1) + b('end', 'דחייה', 0, ' is-danger') + (f ? b('hide', 'לענות בטלפון') : '') : b('end', 'ניתוק', 0, ' is-danger')) +
+      (live ? b('hold', st === 'Held' ? 'חזרה לשיחה' : 'המתנה', st === 'Held') + b('mute', s.muted ? 'ביטול ההשתקה' : 'השתקה', s.muted) + b('sound', s.onPc ? 'העברה לטלפון' : 'העברה לרמקול המחשב') + (rec ? b('rstop', 'עצירת ההקלטה', 1) : b('rec', IC('mic') + 'הקלטה') + b('rectx', 'הקלטה ותמלול תוך כדי')) : '') + '</div>' +
+      (live ? '<div class="cl-k"><input type="text" id="ch-key' + (f || '') + '" class="ltr ch-key" size="8" maxlength="20" placeholder="שלוחה" aria-label="מקשים או שלוחה" value="' + A.esc(cur.ext) + '">' + b('keys', 'הקשה') + '<span class="cl-p ltr">' + '123456789*0#'.split('').map(function (k) { return '<button type="button" class="a-btn is-s" data-ln="k' + k + '">' + k + '</button>'; }).join('') + '</span></div>' : '') +
+      (cur.n && !nm && live ? '<button type="button" class="a-link" data-ln="add">הוספה לאנשי הקשר</button>' : '');
+  }
+  function callHtml() { return cur ? '<section class="a-card ch-on" id="ch-call" role="status">' + controls('') + '</section>' : ''; }
   async function line(a) {
     var c = cur; if (!c) return; if (a === 'end' && c.s.call === 'Incoming') c.rej = true; try {
-      if (a === 'keys') { var k = A.$('ch-key') ? A.$('ch-key').value : c.ext; for (var i = 0; i < k.length; i++) if (/[\d*#]/.test(k[i])) { await EN.call('/phone/line/key', { key: k[i] }, 15000); await new Promise(function (r) { setTimeout(r, 250); }); } else if (/[,;pw]/i.test(k[i])) await new Promise(function (r) { setTimeout(r, 2000); }); c.ext = ''; if (A.$('ch-key')) A.$('ch-key').value = ''; return; }
-      await EN.call('/phone/line/' + a, a === 'mute' ? { on: !c.s.muted } : a === 'sound' ? { pc: !c.s.onPc } : {}, 20000);
-    } catch (e) { lsay(e); }
+      if (/^k.$/.test(a) && a !== 'keys') return void (await EN.call('/phone/line/key', { key: a[1] }, 15000)); if (a === 'rstop') return stop(); if (a === 'add') return CT.edit('', { n: '', p: [c.n] });
+      if (a === 'rec' || a === 'rectx') { if (!c.s.onPc) { if (!(await A.confirm('הקלטת השיחה', 'ההקלטה קולטת את מה שנשמע במחשב, ולכן הקול צריך לעבור אליו. להעביר את השיחה לרמקול של המחשב ולהתחיל?'))) return; await EN.call('/phone/line/sound', { pc: true }, 20000); c.s.onPc = true; } c.rec = true; return start({ id: c.ev, who: c.who, les: c.les }, a === 'rectx'); }
+      if (a === 'keys') { var kb = [A.$('ch-keyf'), A.$('ch-key')].filter(function (q) { return q && q.value; })[0], k = kb ? kb.value : c.ext; for (var i = 0; i < k.length; i++) if (/[\d*#]/.test(k[i])) { await EN.call('/phone/line/key', { key: k[i] }, 15000); await new Promise(function (r) { setTimeout(r, 250); }); } else if (/[,;pw]/i.test(k[i])) await new Promise(function (r) { setTimeout(r, 2000); }); c.ext = ''; if (kb) kb.value = ''; return; }
+      await EN.call('/phone/line/' + a, a === 'mute' ? { on: !c.s.muted } : a === 'hold' ? { on: c.s.call !== 'Held' } : a === 'sound' ? { pc: !c.s.onPc } : {}, 20000);
+      if (a === 'answer') { AL.hush(); c.s.onPc = true; } if (a === 'mute') c.s.muted = !c.s.muted; if (a === 'sound') c.s.onPc = !c.s.onPc; refreshOn();
+    } catch (e) { if (a === 'hold' && e.code === 'not_found') return A.toast('להמתנה צריך ״אחת שאלתי״ 1.0.20', 'error'); lsay(e); }
   }
 
   // ------------------------------------------------------------ חיוג
@@ -87,9 +108,9 @@ var CH = (function () {
   }
   // הקלטה עם ev היא של חברותא ומוצגת בעמוד החברותא; בלי ev היא שיחה, ומוצגת בעמוד הטלפון. שיעור נשמר בעמוד השיעורים
   async function chavOf(n) { if (!n) return ''; var x = (await A.get('a:events', [])).filter(function (v) { return v.kind === 'chav' && String(v.phone || '').split(/[,;]/).some(function (p) { return CT.num(p) === CT.num(n); }); })[0]; return x ? x.id : ''; }
-  async function start(e) {
+  async function start(e, tx) {
     if (!e && cur) e = { id: cur.ev, who: cur.who, les: cur.les }; if (e && !e.id && !e.les && cur) e = { id: await chavOf(cur.n), who: e.who };
-    try { await EN.ensure(); var who = (e && (e.who || e.title)) || 'שיחה'; await EN.call('/rec/start', { name: (e && e.les ? 'שיעור - ' : e && e.id ? 'חברותא - ' : who === 'שיחה' ? '' : 'שיחה - ') + who, system: true }, 120000); rec = { ev: e && e.id, who: who, les: !!(e && e.les), n: cur ? cur.n : undefined, notes: [], k: A.today(), t: A.hhmm(A.nowMin()), at: Date.now() }; asked = false; A.toast('ההקלטה התחילה', 'ok'); if (cf().chTx === 'live') rec.live = await liveOn(rec); await A.set('x:rec', rec); }
+    try { await EN.ensure(); var who = (e && (e.who || e.title)) || 'שיחה'; await EN.call('/rec/start', { name: (e && e.les ? 'שיעור - ' : e && e.id ? 'חברותא - ' : who === 'שיחה' ? '' : 'שיחה - ') + who, system: true }, 120000); rec = { ev: e && e.id, who: who, les: !!(e && e.les), n: cur ? cur.n : undefined, notes: [], k: A.today(), t: A.hhmm(A.nowMin()), at: Date.now() }; asked = false; A.toast('ההקלטה התחילה', 'ok'); if (tx || cf().chTx === 'live') rec.live = await liveOn(rec); await A.set('x:rec', rec); }
     catch (x) { A.toast(why(x), 'error'); } A.refresh();
   }
   async function stop() {
@@ -233,14 +254,15 @@ var CH = (function () {
       if (a === 'file') { var n = { id: A.uid('r'), who: 'קובץ', k: t, t: A.hhmm(A.nowMin()) }; l.unshift(n); await A.set('a:rec', l); await transcribe(n); if (!job) await A.set('a:rec', (await recs()).filter(function (x) { return x.id !== n.id; })); return A.refresh(); }
       if (a === 'rdel' && (await A.confirm('הסרה מהרשימה', 'להסיר מהרשימה, עם התמלול? קובץ ההקלטה נשאר בתיקייה.'))) { await A.set('a:rec', l.filter(function (x) { return x !== r; })); A.refresh(); }
     };
-    el.onchange = async function (e) { if (await CT.change(e) || await PH.change(e) || await ZK.change(e)) return; if (e.target.dataset.cf) { var f = await A.get('a:conf', {}); f[e.target.dataset.cf] = e.target.value; await A.set('a:conf', f); return A.refresh(); } if (e.target.id === 'ch-tm') { var c = await A.get('a:conf', {}); c.chTimer = e.target.checked; return A.set('a:conf', c); } var d = e.target.dataset.cd; if (d) { await PL.toggleDone(d, t, e.target.checked); var ce = evs.filter(function (x) { return x.id === d; })[0], cs = ce && ce.sid && SD.byId(ce.sid); if (e.target.checked && cs) { await SD.load([t]); var es = SD.eff(t, cs), i0 = ce.time || es.from, o0 = ce.to || es.to; if (!SD.rec(t, cs.id).in && !SD.rec(t, cs.id).abs && i0 && o0 && (await A.confirm('נוכחות בסדר', 'לרשום גם ב״' + cs.name + '״ נוכחות מ־' + i0 + ' עד ' + o0 + '?'))) await SD.edit(t, function (x) { x.s = x.s || {}; var q = x.s[cs.id] = x.s[cs.id] || {}; q.in = i0; q.out = o0; }); } A.refresh(); } };
+    el.onchange = async function (e) { if (await CT.change(e) || await PH.change(e) || await ZK.change(e)) return; if (e.target.dataset.cf) { var f = await A.get('a:conf', {}); f[e.target.dataset.cf] = e.target.value; await A.set('a:conf', f); if (e.target.dataset.cf === 'chStay') prefs(); if (e.target.dataset.cf === 'chIn' && e.target.value === 'on') EN.ensure().then(inWatch).catch(function (x) { A.toast(why(x), 'error'); }); return A.refresh(); } if (e.target.id === 'ch-tm') { var c = await A.get('a:conf', {}); c.chTimer = e.target.checked; return A.set('a:conf', c); } var d = e.target.dataset.cd; if (d) { await PL.toggleDone(d, t, e.target.checked); var ce = evs.filter(function (x) { return x.id === d; })[0], cs = ce && ce.sid && SD.byId(ce.sid); if (e.target.checked && cs) { await SD.load([t]); var es = SD.eff(t, cs), i0 = ce.time || es.from, o0 = ce.to || es.to; if (!SD.rec(t, cs.id).in && !SD.rec(t, cs.id).abs && i0 && o0 && (await A.confirm('נוכחות בסדר', 'לרשום גם ב״' + cs.name + '״ נוכחות מ־' + i0 + ' עד ' + o0 + '?'))) await SD.edit(t, function (x) { x.s = x.s || {}; var q = x.s[cs.id] = x.s[cs.id] || {}; q.in = i0; q.out = o0; }); } A.refresh(); } };
   }
   async function chooseApp() {
     var l; try { await EN.ensure(); l = (await EN.call('/phone/apps', {}, 15000)).apps || []; } catch (e) { return A.toast(e.code === 'not_found' ? 'לבחירת תוכנת החיוג צריך ״אחת שאלתי״ 1.0.17' : why(e), 'error'); }
     var r = await A.dialog('באיזו תוכנה לחייג?', '<p class="muted">התוכנות במחשב שנרשמו ב־Windows כתוכנות חיוג.</p>' + [{ id: '', name: 'ברירת המחדל של Windows' }].concat(l).map(function (x, i) { return '<button type="button" class="aw-hit" data-v="a' + i + '"><b>' + A.esc(x.name) + '</b></button>'; }).join('') + (l.length ? '' : '<p class="muted">לא נמצאה תוכנה נוספת.</p>'), [['ביטול', '']]); if (!r.v) return; var x = [{ id: '', name: '' }].concat(l)[+r.v.slice(1)], c = await A.get('a:conf', {}); if (x.id) { c.chApp = x.id; c.chAppN = x.name; } else { delete c.chApp; delete c.chAppN; } await A.set('a:conf', c); A.refresh();
   }
   function sel(k, t, o) { return '<label>' + t + ' <select data-cf="' + k + '">' + o.map(function (x) { return '<option value="' + x[0] + '"' + ((cf()[k] || '') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>'; }
+  document.addEventListener('a:page', paint);
   A.page({ id: 'chav', title: 'חברותא', set: ['zk'], render: render });
   A.page({ id: 'phone', title: 'טלפון תורני', render: function (el) { return draw(el, true); } });
-  return { cur: function () { return cur; }, key: function (k) { return EN.call('/phone/line/key', { key: k }, 15000); }, sel: sel, listen: listen, inSeder: inSeder, ksEnsure: ksEnsure, inWatch: inWatch, MODES: MODES, dial: dial, ready: ready, digits: digits, pick: pick, transcribe: transcribe, start: start, live: liveCards, liveClick: liveClick, recording: function () { return !!rec; }, busy: function (id) { return !!job && job.rec === id; } };
+  return { cur: function () { return cur; }, key: function (k) { return EN.call('/phone/line/key', { key: k }, 15000); }, sel: sel, listen: listen, ksEnsure: ksEnsure, inWatch: inWatch, paint: paint, incoming: incoming, MODES: MODES, dial: dial, ready: ready, digits: digits, pick: pick, transcribe: transcribe, start: start, live: liveCards, liveClick: liveClick, recording: function () { return !!rec; }, busy: function (id) { return !!job && job.rec === id; } };
 })();
