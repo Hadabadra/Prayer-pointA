@@ -89,7 +89,7 @@ a.cmd-i, a.a-btn { text-decoration: none; color: inherit; }
 .lk-b .a-btn.is-wait { opacity: .6; } .lk-b .a-btn[disabled] { opacity: .55; cursor: not-allowed; }
 .kb-m .sd-chip { display: inline-block; }
 .th-hint{display:inline-flex;align-items:center;gap:.35em;margin-inline-start:.4em;font-size:.85em;white-space:nowrap}
-.ph-d { display: flex; gap: 1.6em; flex-wrap: wrap; align-items: flex-start; } .ph-n { flex: 1 1 16em; } .ph-n input[type=text] { width: 100%; font-size: 1.35em; }
+.ph-d { display: flex; gap: 1.6em; flex-wrap: wrap; align-items: flex-start; } .ph-n { flex: 1 1 16em; } .ph-n input[type=text] { width: 100%; font-size: 1.35em; } #ph-t9:empty { display: none; } #ph-t9 .aw-hit { width: 100%; }
 .ph-k { display: grid; grid-template-columns: repeat(3, 4.2em); gap: .45em; direction: ltr; } .ph-k button { font: inherit; min-height: 3.3em; border: 1px solid var(--color-outline-variant); border-radius: var(--radius); background: var(--color-surface-container-low); color: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; } .ph-k button:hover { background: var(--color-surface-container-highest); } .ph-k b { font-size: 1.25em; line-height: 1.1; } .ph-k small { font-size: .7em; opacity: .7; min-height: 1em; }
 
 /* לימוד משני מחשבים */
