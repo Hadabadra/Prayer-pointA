@@ -25,7 +25,7 @@ var ZK = (function () {
   function btn(a, t, pri, d) { return '<button type="button" class="a-btn is-s' + (pri ? ' is-pri' : '') + '" data-zk="' + a + '"' + (d ? ' data-v="' + A.esc(d) + '"' : '') + '>' + t + '</button> '; }
   function html(ap) {
     if (off()) return '';
-    return '<section class="a-card" id="ch-zk"><h3>לימוד משני מחשבים</h3><p>שניכם פותחים את אותם ספרים, וכשאחד עובר דף, השני עובר איתו. בעריכת החברותא רושמים קוד, ומכאן נכנסים בלחיצה.</p><div id="zk-b">' + (ap ? '<p class="muted">בודק…</p>' : '<p class="muted">פועל רק בתוך אוצריא.</p>') + '</div><p class="muted">המנוע והגשר מאת יהודה זקש. <button type="button" class="a-link" data-zk="src">המקור</button> · <button type="button" class="a-link" data-zk="set">כיבוי והגדרות</button></p></section>';
+    return '<section class="a-card" id="ch-zk"><h3>לימוד משני מחשבים</h3><p>שניכם פותחים את אותם ספרים, וכשאחד עובר דף, השני עובר איתו. בעריכת החברותא רושמים קוד, ומכאן נכנסים בלחיצה.</p><div id="zk-b">' + (ap ? '<p class="muted">בודק…</p>' : '<p class="muted">פועל רק בתוך אוצריא.</p>') + '</div><p class="muted"><b>לומדים מרחוק?</b> <span>לחברותא במקום אחר, דרך האינטרנט, צריך את התוסף המלא ״חברותא״ של יהודה זקש, אצל שניכם. ב״אברך״ החיבור הוא רק בין מחשבים שמחוברים זה לזה, ברשת או ב־Bluetooth.</span> <button type="button" class="a-link" data-zk="dl">הורדת ״חברותא״</button> · <button type="button" class="a-link" data-zk="topic">הסבר בפורום</button></p><p class="muted">המנוע והגשר מאת יהודה זקש. <button type="button" class="a-link" data-zk="src">המקור</button> · <button type="button" class="a-link" data-zk="set">כיבוי והגדרות</button></p></section>';
   }
   async function body() {
     var p = peers(), on = !!(await A.get('x:zkOn', false)), pr = st && st.paired, r = st && st.remote, h = '', sync = on && pr && oth === false, desk = sync && p.length && SyncEngine.deskSupported !== false ? await SyncEngine.inDesk().catch(function () { return true; }) : true;
@@ -71,7 +71,7 @@ var ZK = (function () {
   async function click(e) {
     var b = e.target.closest('[data-zk]'); if (!b) return false; var a = b.dataset.zk, v = b.dataset.v;
     try {
-      if (a === 'plug') await plug(); if (a === 'dl') A.openUrl(DL); if (a === 'src') A.openUrl('https://github.com/yeuda-zaksh/chavruta'); if (a === 'set') await A.go('settings', { focus: '#set-zk' }); if (a === 'open') { await AP.open('chavruta'); setTimeout(function () { Companion.forget(); again().catch(function () {}); }, 3000); }
+      if (a === 'plug') await plug(); if (a === 'dl') A.openUrl(DL); if (a === 'topic') A.openUrl(URL0); if (a === 'src') A.openUrl('https://github.com/yeuda-zaksh/chavruta'); if (a === 'set') await A.go('settings', { focus: '#set-zk' }); if (a === 'open') { await AP.open('chavruta'); setTimeout(function () { Companion.forget(); again().catch(function () {}); }, 3000); }
       if (a === 'out') await enter(''); if (a === 'code') { var c = await ask(); if (c) await enter(c); } if (a === 'carry' || a === 'nocarry') await carry(a === 'carry');
       if (a === 'desk') { b.disabled = true; if (!(await SyncEngine.enterDesk())) A.toast('השולחן המשותף לא נפתח', 'error'); await again(); }
       if (a === 'goto') { var l = st && st.remote && st.remote.location; if (l) { var r = await A.raw('reader.openBook', { bookId: l.bookId, index: l.index || 0, navigateToPositionIfReused: true }); if (!r.ok || r.data === false) A.toast(r.ok ? 'הספר לא נמצא בספרייה שלכם' : 'הספר לא נפתח', 'error'); } }
@@ -91,5 +91,5 @@ var ZK = (function () {
     if (!app()) return; was = off(); A.onSet(function (k) { if (k === 'a:conf') toggled().catch(ER.log); }); ZR.start(false).catch(ER.log);
     A.on('ui.messageClicked', function (d) { var n = d && d.payload && d.payload.deskCloses; if (!Array.isArray(n) || off()) return; n.forEach(function (x) { if (closes.indexOf(x) < 0) closes.push(x); }); if (A.cur() === 'chav') again().catch(ER.log); else A.go('chav', { focus: '#ch-zk' }); });
   }
-  return { html: html, paint: paint, click: click, change: change, start: start, off: off };
+  return { DL: DL, URL0: URL0, html: html, paint: paint, click: click, change: change, start: start, off: off };
 })();
