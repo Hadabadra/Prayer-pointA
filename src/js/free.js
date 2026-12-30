@@ -4,7 +4,7 @@
 var FT = (function () {
   var draft = '', choices = {}, off = {}, acts = [], undoL = null, barT = null;
   var EX1 = { home: 'יש לי מבחן על בבא קמא פרק א׳ ביום שלישי הבא בשעה 4', kab: 'קבלה: להיכנס לסדר בזמן, כל יום, תזכורת ב8:30', chav: 'חברותא עם משה בימים א׳ עד ה׳ בשעה 4', sedarim: 'הייתי בסדר א׳ מ9 עד 1, ובסדר ב׳ איחרתי 10 דקות כי הייתי אצל רופא', hesbon: 'ישנתי מ2 עד 3', done: 'למדתי בסדר א׳ תוספות בדף ב׳', goals: 'למדתי מ10 עד 11 בלילה', plan: 'לסיים בבא קמא עד פסח 118 דפים', tasks: 'צריך לסכם את הסוגיה עד יום חמישי', money: 'קיבלתי מלגה 1500 ש״ח', graphs: 'כמה למדתי השבוע?' };
-  var HELP = [['באוצריא', ['פתח בבא קמא דף כ', 'חפש באוצריא מצות תלמוד תורה', 'איתור ספר קצות החושן', 'פתח את התוסף הדרנא', 'להעביר את הרישומים לשמירת סדרים']], ['מבחנים ואירועים', ['מבחן חודשי ביום שלישי הבא בשעה 4, החומר: בבא קמא פרק א׳, מלגה 300 ש״ח, להזכיר שבוע לפני ויום לפני', 'יש לי מבחן על בבא קמא פרק א׳ בכ״ה שבט בשעה 4', 'חתונה של דוד בעוד שבועיים בערב', 'תזכיר לי להתקשר לראש הכולל מחר ב10:00', 'חברותא עם משה בימים א׳ עד ה׳ בשעה 4']], ['שמירת סדרים', ['נכנסתי לסדר א׳ ב9:10 ויצאתי ב1', 'אתמול הייתי בכל הסדרים', 'לא הייתי בסדר ב׳ כי הייתי חולה', 'איחרתי רבע שעה לסדר א׳']], ['לימוד וסימונים', ['למדתי מ10 עד 11 בלילה', 'למדתי בסדר א׳ בבא קמא דף ב׳', 'מוסר בוקר', 'לסיים בבא קמא עד פסח 118 דפים']], ['חיוג', ['תתקשר למשה כהן', 'חייג לחברותא']], ['קבלות', ['קבלה: להיכנס לסדר בזמן, כל יום, תזכורת ב8:30', 'עמדתי בקבלה']], ['משימות וכסף', ['צריך לסכם את הסוגיה עד יום חמישי', 'שילמתי 50 ש״ח על ספרים']], ['יצוא ושאלות', ['תוציא את הסדרים של חודש שעבר לאקסל', 'דוח נוכחות לכולל', 'כמה למדתי השבוע?', 'מה יש לי מחר?']]];
+  var HELP = [['באוצריא', ['פתח בבא קמא דף כ', 'חפש באוצריא מצות תלמוד תורה', 'איתור ספר קצות החושן', 'פתח את התוסף הדרנא', 'להעביר את הרישומים לשמירת סדרים']], ['מבחנים ואירועים', ['מבחן חודשי ביום שלישי הבא בשעה 4, החומר: בבא קמא פרק א׳, מלגה 300 ש״ח, להזכיר שבוע לפני ויום לפני', 'יש לי מבחן על בבא קמא פרק א׳ בכ״ה שבט בשעה 4', 'חתונה של דוד בעוד שבועיים בערב', 'תזכיר לי להתקשר לראש הכולל מחר ב10:00', 'חברותא עם משה בימים א׳ עד ה׳ בשעה 4']], ['שמירת סדרים', ['נכנסתי לסדר א׳ ב9:10 ויצאתי ב1', 'אתמול הייתי בכל הסדרים', 'לא הייתי בסדר ב׳ כי הייתי חולה', 'איחרתי רבע שעה לסדר א׳']], ['לימוד וסימונים', ['למדתי מ10 עד 11 בלילה', 'למדתי בסדר א׳ בבא קמא דף ב׳', 'מוסר בוקר', 'לסיים בבא קמא עד פסח 118 דפים']], ['חיוג', ['תתקשר למשה כהן', 'חייג לחברותא']], ['קבלות', ['קבלה: להיכנס לסדר בזמן, כל יום, תזכורת ב8:30', 'עמדתי בקבלה']], ['משימות וכסף', ['צריך לסכם את הסוגיה עד יום חמישי', 'שילמתי 50 ש״ח על ספרים']], ['הגדרות ותגובות', ['מצב לילה', 'להגדיל את הטקסט', 'ביטול סיסמה', 'להסתיר את עמוד כוללים', 'הדיווחים באוצריא', 'גימטריה של תורה', 'תגובה: היה מועיל אם…', 'בקשת תכונה: …']], ['יצוא ושאלות', ['תוציא את הסדרים של חודש שעבר לאקסל', 'יצוא שמירת סדרים כ כסלו עד יח טבת', 'דוח נוכחות לכולל', 'כמה למדתי השבוע?', 'מה יש לי מחר?']]];
 
   // הנתונים שההבנה נשענת עליהם
   async function preload() { var t = A.today(); await PL.loadAll(A.range(A.add(t, -70), A.add(t, 70))); for (var i = 0, l = ['a:events', 'a:tasks', 'a:plan', 'a:money', 'a:frames']; i < l.length; i++) await A.get(l[i], []); await A.get('a:kab', {}); await CT.load(); }
@@ -33,6 +33,7 @@ var FT = (function () {
     switch (a.type) {
       case 'event': x = { id: A.uid('e'), kind: d.kind, title: d.title, date: d.date, time: d.time, rep: d.rep, pay: d.pay, more: d.more, material: d.material, submit: d.submit, remind: d.remind, days: d.days, to: d.to, who: d.who, bef: d.bef, frame: d.frame, note: d.note, done: {} }; await push('a:events', x); a.fix = function () { return PL.editEvent(x); };
         if (d.plan) a.after = function () { return ST.edit({ name: d.title, what: d.material || '', from: A.today(), to: A.add(d.date, -1), unit: 'דפים', days: [0, 1, 2, 3, 4], reviews: 1, src: 'free', subs: ['day'], goals: [], isNew: true }); }; return;
+      case 'ctl': a.after = function () { return CTL.run(d); }; return;
       case 'otz': a.after = function () { return OT.run(d); }; return;
       case 'dial': a.after = function () { return CH.dial(d.p, { timer: d.chav }); }; return;
       case 'kab+': await keep('a:kab'); x = await KB.add({ t: d.t, days: d.days, from: d.from, to: d.to, rem: d.rem }); a.fix = function () { return A.go('kab', { focus: '#kb-' + x.id }); }; return;
@@ -72,7 +73,7 @@ var FT = (function () {
   }
   async function runAll(list) {
     undoL = []; var done = [], bad = null; for (var i = 0; i < list.length; i++) { try { await exec(list[i]); done.push(list[i]); } catch (e) { console.error(e); bad = list[i]; } }
-    await A.refresh(); if (bad) A.toast('לא הצלחתי לרשום: ' + bad.title, 'error'); bar(done.filter(function (a) { return a.type !== 'exp' && a.type !== 'timer' && a.type !== 'dial' && a.type !== 'otz'; }));
+    await A.refresh(); if (bad) A.toast('לא הצלחתי לרשום: ' + bad.title, 'error'); bar(done.filter(function (a) { return a.type !== 'exp' && a.type !== 'timer' && !/^(?:dial|otz|ctl)$/.test(a.type); }));
     for (i = 0; i < done.length; i++) if (done[i].after) await done[i].after();
   }
   async function undo() { var l = undoL || []; undoL = null; for (var i = 0; i < l.length; i++) { if (l[i][1] == null) await A.del(l[i][0]); else await A.set(l[i][0], JSON.parse(l[i][1])); } RM.later(); AW.applyNav(); await A.refresh(); A.toast('בוטל. הכול חזר למה שהיה', 'ok'); }
@@ -102,7 +103,7 @@ var FT = (function () {
       var t = box.querySelector('#ft-t'), p = box.querySelector('#ft-p'), ok = box.querySelector('.a-dlg-f [data-v=ok]'), tm;
       var draw = function () {
         clearTimeout(tm); if (t.value.trim() && !draft.trim()) box.querySelector('.ft-help').open = false; draft = t.value; try { acts = draft.trim() ? FP.parse(draft, { choices: choices, page: page }) : []; } catch (e) { console.error(e); acts = []; }
-        p.innerHTML = acts.map(card).join(''); var l = ready(); ok.disabled = !l; ok.textContent = l && l.every(function (a) { return a.type === 'exp'; }) ? 'ליצא' : l && l.every(function (a) { return /^(?:otz|dial)$/.test(a.type); }) ? 'לבצע' : 'לרשום';
+        p.innerHTML = acts.map(card).join(''); var l = ready(); ok.disabled = !l; ok.textContent = l && l.every(function (a) { return a.type === 'exp'; }) ? 'ליצא' : l && l.every(function (a) { return /^(?:otz|dial|ctl)$/.test(a.type); }) ? 'לבצע' : 'לרשום';
         acts.forEach(function (a, i) { if (a.type === 'ask') answer(a.d).then(function (o) { var e = p.querySelector('[data-fa="' + i + '"]'); if (e && acts[i] === a) e.innerHTML = o.map(function (x) { return '<p>' + A.esc(x) + '</p>'; }).join(''); }); });
       };
       t.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(draw, 180); });
@@ -135,27 +136,39 @@ var FT = (function () {
       clearTimeout(tm); var my = ++seq, q = inp.value.trim(); if (!loaded) { await preload(); loaded = true; } if (my !== seq || !inp.isConnected) return; l = q ? read(q) : null; hits = q ? AW.find(q, !!l && q.split(/\s+/).length > 2).slice(0, 6) : []; var h = '';
       if (!q) h = '<p class="cmd-h">כותבים משפט והוא נרשם, או שם של פונקציה והיא נפתחת. למשל:</p>' + TRY.map(function (x, i) { return row('try', i, 'done', A.esc(x)); }).join('') + row('all', 0, 'about', 'כל מה שאפשר לכתוב');
       else {
-        var act = ''; if (l) { var isQ = l[0].type === 'ask', dr = direct(l); act = isQ ? '<div class="cmd-a"><b>' + A.esc(l[0].title) + '</b><div id="cmd-ans"></div></div>' : row('do', 0, 'check', (l.every(function (a) { return /^(?:otz|dial)$/.test(a.type); }) ? '' : dr ? 'לרשום: ' : 'להמשיך: ') + A.esc(l.map(function (a) { return a.title; }).join(' · ')), A.esc(l.reduce(function (o, a) { return o.concat(a.lines); }, []).filter(Boolean).join(' · ') + (dr ? '' : ' — חסר פרט')) + (dr && l.some(function (a) { return a.ask.length || a.type === 'exp'; }) ? row('edit', 0, 'gear', 'לשנות פרטים לפני הרישום', '') : '')); }
-        var fs = hits.map(function (it, i) { return row('fn', i, 'search', A.esc(it[1]), A.esc(AW.where(it))); }).join(''), short = hits.length && (q.split(/\s+/).length < 3 || hits.some(function (h) { return h[1] === q; }));
-        h = (short ? fs + act : act + fs) || '<p class="cmd-h">לא הובן, ולא נמצאה פונקציה כזו.</p>'; h += '<div class="cmd-f"><button type="button" class="a-link" data-c="rep">התכוונתי אחרת? לדווח</button><button type="button" class="a-link" data-c="all">כל מה שאפשר לכתוב</button></div>';
+        var act = ''; if (l) { var isQ = l[0].type === 'ask', dr = direct(l); act = l.length === 1 && l[0].d.op === 'link' ? '<a class="cmd-i" data-c="lnk" data-i="0" href="' + A.esc(CTL.href(l[0].d)) + '">' + IC('daily') + '<span><b>' + A.esc(l[0].title) + '</b><small>' + A.esc(l[0].lines[0] || 'נפתח באוצריא') + '</small></span></a>' : isQ ? '<div class="cmd-a"><b>' + A.esc(l[0].title) + '</b><div id="cmd-ans"></div></div>' : row('do', 0, 'check', (l.every(function (a) { return /^(?:otz|dial|ctl)$/.test(a.type); }) ? '' : dr ? 'לרשום: ' : 'להמשיך: ') + A.esc(l.map(function (a) { return a.title; }).join(' · ')), A.esc(l.reduce(function (o, a) { return o.concat(a.lines); }, []).filter(Boolean).join(' · ') + (dr ? '' : ' — חסר פרט')) + (dr && l.some(function (a) { return a.ask.length || a.type === 'exp'; }) ? row('edit', 0, 'gear', 'לשנות פרטים לפני הרישום', '') : '')); }
+        var fs = hits.map(function (it, i) { return row('fn', i, 'search', A.esc(it[1]), A.esc(AW.where(it))); }).join(''), short = hits.length && !(l && l[0].type === 'ctl') && (q.split(/\s+/).length < 3 || hits.some(function (h) { return h[1] === q; }));
+        h = (short ? fs + act : act + fs) || '<p class="cmd-h">לא הובן, ולא נמצאה פונקציה כזו.</p>' + row('feat', 0, 'mail', 'בקשה להוסיף תכונה כזו', 'הבקשה נשלחת למפתח'); h += '<div class="cmd-f"><button type="button" class="a-link" data-c="rep">התכוונתי אחרת? לדווח</button><button type="button" class="a-link" data-c="feat">בקשת תכונה</button><button type="button" class="a-link" data-c="all">כל מה שאפשר לכתוב</button></div>';
       }
       pan.innerHTML = h; pan.hidden = false; inp.setAttribute('aria-expanded', 'true'); sel(0); if (!q) sel(-1), cur = -1, btns().forEach(function (x) { x.classList.remove('is-on'); });
       if (l && l[0].type === 'ask') { var o = await answer(l[0].d), e = pan.querySelector('#cmd-ans'); if (e && my === seq) e.innerHTML = o.map(function (x) { return '<p>' + A.esc(x) + '</p>'; }).join(''); }
     };
     var go = async function (b) {
       var a = b.dataset.c, i = +b.dataset.i, q = inp.value.trim(), l0 = l, h0 = hits; if (a === 'try') { inp.value = TRY[i]; inp.focus(); return draw(); }
-      close(); inp.value = ''; inp.blur(); if (a === 'rep') return report(q, l0, h0); if (a === 'all') { draft = ''; return open(q); } if (a === 'fn') return AW.jump(h0[i]);
+      close(); inp.value = ''; inp.blur(); if (a === 'rep') return report(q, l0, h0); if (a === 'feat') return CTL.feat(q); if (a === 'lnk') return b._go ? null : runAll(l0); if (a === 'all') { draft = ''; return open(q); } if (a === 'fn') return AW.jump(h0[i]);
       if (a !== 'edit' && direct(l0)) return runAll(l0); return open(q);
     };
     inp.addEventListener('focus', function () { loaded = false; draw(); }); inp.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(draw, 160); });
     inp.addEventListener('keydown', async function (e) { if (e.isComposing) return; if (e.key === 'Escape') { close(); inp.blur(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (pan.hidden) return draw(); sel(cur + (e.key === 'ArrowDown' ? 1 : -1)); } else if (e.key === 'Enter') { e.preventDefault(); var i = cur; await draw(); if (!inp.value.trim() && i < 0) return; var b = btns(), k = i > 0 && b[i] ? i : 0; if (b[k]) go(b[k]); } });
-    pan.addEventListener('pointerdown', function (e) { if (e.target.closest('button')) e.preventDefault(); }); pan.addEventListener('click', function (e) { var b = e.target.closest('[data-c]'); if (b) go(b); });
+    pan.addEventListener('pointerdown', function (e) { if (e.target.closest('button')) e.preventDefault(); }); pan.addEventListener('click', function (e) { var b = e.target.closest('[data-c]'); if (b) { b._go = true; go(b); } });
     document.addEventListener('pointerdown', function f(e) { if (!inp.isConnected) return document.removeEventListener('pointerdown', f); if (!pan.hidden && !pan.contains(e.target) && e.target !== inp) close(); });
   }
-  function boxHtml(id, big) { return '<div class="a-cmd' + (big ? ' is-big' : '') + '" role="search">' + IC('done') + '<input type="text" id="' + id + '" autocomplete="off" spellcheck="false" maxlength="600" role="combobox" aria-expanded="false" aria-controls="' + id + '-p" aria-label="כתיבה חופשית וחיפוש פונקציה" placeholder="' + (big ? 'מה לרשום? כותבים במילים שלכם' : 'כותבים מה לרשום, או מחפשים פונקציה') + '">' + (big ? '' : '<kbd title="קיצור מקלדת">Ctrl+K</kbd>') + '<div class="cmd-p" id="' + id + '-p" hidden></div></div>'; }
+  function boxHtml(id, big) { return '<div class="a-cmd' + (big ? ' is-big' : '') + '" role="search">' + IC('done') + '<input type="text" id="' + id + '" autocomplete="off" spellcheck="false" maxlength="600" role="combobox" aria-expanded="false" aria-controls="' + id + '-p" aria-label="כתיבה חופשית וחיפוש פונקציה" placeholder="' + (big ? 'מה לרשום? כותבים במילים שלכם' : 'כותבים מה לרשום, או מחפשים פונקציה') + '"><button type="button" class="cmd-m need-br" data-mic="' + id + '" title="לדבר במקום לכתוב" aria-label="לדבר במקום לכתוב">' + IC('mic') + '</button>' + (big ? '' : '<kbd title="קיצור מקלדת">Ctrl+K</kbd>') + '<div class="cmd-p" id="' + id + '-p" hidden></div></div>'; }
   function top() { var h = A.$('a-cmdbox'); if (!h) return; h.innerHTML = boxHtml('a-q'); attach(A.$('a-q'), A.$('a-q-p')); }
   function focus(t) { var i = A.$('hm-q') || A.$('a-q'); if (!i) return open(t); if (t) i.value = t; i.focus(); i.dispatchEvent(new Event('input')); }
-  function init() { document.addEventListener('click', function (e) { if (e.target.closest('[data-free]')) focus(); }); }
+  // דיבור לתיבה (#212). הטקסט רק נכתב בתיבה; הרישום באישור הרגיל
+  var ear = null;
+  async function mic(b) {
+    if (ear) return ear.stop(); var i = A.$(b.dataset.mic); b.classList.add('is-on'); try { ear = await CH.listen(function (t) { if (i.isConnected && t) { i.value = t; } }); A.toast('מקשיב. בסיום שותקים, או לוחצים שוב'); var t = await ear.done; ear = null; b.classList.remove('is-on'); if (!t) return A.toast('לא נקלט דיבור', 'error'); if (i.isConnected) { i.value = t.replace(/[.]$/, ''); i.focus(); i.dispatchEvent(new Event('input')); } }
+    catch (e) { ear = null; b.classList.remove('is-on'); A.toast(e.code === 'own' ? e.message : EN.why(e), 'error'); }
+  }
+  // מסרגל הקורא של אוצריא (#252): הספר הפתוח מוצע לרישום ב״מה למדתי״, ובאותה חלונית כותבים בחופשיות
+  async function fromReader(p) {
+    var bk = String(p.book || p.bookId || '').slice(0, 120), at = bk ? bk + (p.ref ? ', ' + String(p.ref).replace(/<[^>]+>/g, '').replace(bk, '').replace(/^[\s,]+/, '').slice(0, 80) : '') : ''; if (!at) return focus();
+    var r = await A.dialog('אברך, מתוך הספר', '<div class="a-form"><label>מה לרשום? <textarea id="rd-t" rows="3" placeholder="למדתי בסדר א׳ מ9 עד 1"></textarea></label><label class="sd-inl"><input type="checkbox" class="sw" id="rd-b" checked> לרשום ב״מה למדתי״ של היום: <b>' + A.esc(at) + '</b></label></div>', [['ביטול', ''], ['רישום', 'ok']]); if (r.v !== 'ok') return;
+    if (r.box.querySelector('#rd-b').checked) { undoL = []; await editDay(A.today(), function (q) { addW(q, '*', at); }); await A.refresh(); bar([{ title: 'מה למדתי: ' + at }]); } var t = PL.val(r.box, '#rd-t'); if (t) return open(t);
+  }
+  function init() { document.addEventListener('click', function (e) { var m = e.target.closest('[data-mic]'); if (m) { e.preventDefault(); return mic(m); } if (e.target.closest('[data-free]')) focus(); }); }
   init();
-  return { open: open, attach: attach, boxHtml: boxHtml, top: top, focus: focus, report: report, undo: undo, answer: answer, runAll: runAll, preload: preload };
+  return { fromReader: fromReader, open: open, attach: attach, boxHtml: boxHtml, top: top, focus: focus, report: report, undo: undo, answer: answer, runAll: runAll, preload: preload };
 })();

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "com.otzaria.kollel-tracker",
   "name": "אברך",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "לאברכים ולחברי ״מקבלי עול תורה״: טבלת שעות, בואו חשבון, סדרים, קבלות, חברותא, טיימר ותכנון לימוד. מאת Hadabadra.",
   "author": "Hadabadra",
   "entrypoint": "index.html",
@@ -94,6 +94,11 @@
               "id": "av-in",
               "title": "נכנסתי לסדר עכשיו",
               "icon": "door_arrow_right_24_regular"
+            },
+            {
+              "id": "av-free",
+              "title": "כתיבה חופשית ורישום הספר הפתוח",
+              "icon": "edit_24_regular"
             },
             {
               "id": "av-open",
