@@ -1,12 +1,12 @@
 /* אברך — חיבור לתוסף ״לשקוד״ (app.lishkod.otzaria), לפי מה שסוכם עם המפתח, דוד.
-   פועל מ״לשקוד״ 0.9.73: פתיחת לימוד לפי open, בלי תאריך (היום שלו מתחלף לפי ״מעבר יום״ באוצריא, ולא בחצות).
-   עוד לא נתמך אצלו: קבלת סימונים (done), ומסירת סימונים ושם הלימוד היומי לכאן. הצד שלנו מוכן: NEXT מציג כפתורים כבויים,
-   והם נדלקים מעצמם כש״לשקוד״ מודיעה שהיא תומכת: sup: ['done', 'title'] בקריאה שלה אלינו (נשמר ב-a:lk.sup).
-   goals[].lk = מזהה הלימוד בלשקוד. a:lk = { sup: [..], 'YYYY-MM-DD': { <לימוד>: כותרת } } */
+   0.9.73: פתיחת לימוד לפי open, בלי תאריך. מהגרסה שאחריה: סימונים לשני הכיוונים ושמות הלימודים (done, back, title), בכפתור ״עדכון באברך״ שם.
+   הזיהוי: plugin.listInstalled מוסר את הגרסה המותקנת, ו-sup שבקריאה של ״לשקוד״ קובע מה היא באמת תומכת.
+   עוברים רק סימונים, ולא ביטולים. התאריך: היום של הלימוד היומי (day), לפי ״מעבר יום״ שבלוח השנה של אוצריא; מתקבל גם תאריך של מחר.
+   goals[].lk = מזהה הלימוד בלשקוד. a:lk = { sup: [..], 'YYYY-MM-DD': { <לימוד>: כותרת } }. conf.lkDay: 'otz' | 'own' | ריק = לפי אוצריא כשיש לימוד מחובר */
 'use strict';
 
 var LK = (function () {
-  var ID = 'app.lishkod.otzaria', STORE = '6acd7058b9775d9e1a5ce96d', FROM = '0.9.73', WAIT = 'עדיין לא נתמך. מחכה לגרסה הבאה של ״לשקוד״';
+  var ID = 'app.lishkod.otzaria', STORE = '6acd7058b9775d9e1a5ce96d', FROM = '0.9.73', V = null, Z = null;
   var S = [['daf', 'דף יומי'], ['yerushalmi', 'ירושלמי יומי'], ['mishnah', 'משנה יומית'], ['rambam', 'רמב״ם יומי'], ['halacha', 'הלכה יומית'], ['shmiras', 'שמירת הלשון'], ['tanakh', 'נ״ך יומי'], ['parasha', 'פרשת השבוע'], ['chok', 'חוק לישראל'], ['tehillim', 'תהלים יומי'], ['personal', 'תהלים אישי'], ['tanya', 'תניא יומי'], ['likumo', 'ליקוטי מוהר״ן'], ['likuha', 'ליקוטי הלכות']];
   // [תכונה, שם, הסבר]
   var NEXT = [['done', 'שליחת הסימונים ל״לשקוד״', 'מה שסומן כאן יסומן גם שם'], ['back', 'קבלת הסימונים מ״לשקוד״', 'מה שסומן שם יסומן גם כאן'], ['title', 'הצגת הלימוד של היום כאן', 'הדף או המשנה של היום, ליד הסימון']];
@@ -15,29 +15,45 @@ var LK = (function () {
   function name(s) { return (S.filter(function (x) { return x[0] === s; })[0] || ['', ''])[1]; }
   function guess(t) { t = String(t || '').replace(/["״׳']/g, ''); var R = [['yerushalmi', /ירושלמי/], ['daf', /דף ה?יומי/], ['mishnah', /משנה|משניות/], ['rambam', /רמבם/], ['halacha', /הלכה יומית|הלכה/], ['shmiras', /שמירת הלשון|חפץ חיים/], ['tanakh', /נך|תנך/], ['chok', /חוק לישראל/], ['parasha', /פרש|שניים מקרא|שמות/], ['personal', /תה(?:י)?לים אישי/], ['tehillim', /תה(?:י)?לים/], ['tanya', /תניא/], ['likumo', /מוהרן/], ['likuha', /ליקוטי הלכות/]]; var h = R.filter(function (r) { return r[1].test(t); })[0]; return h ? h[0] : ''; }
   function goals() { return (A.peek('a:conf') || {}).goals || []; }
-  function sup(f) { var l = (A.peek('a:lk') || {}).sup || []; return l.indexOf(f) >= 0; }
+  // ------------------------------------------------------------ הגרסה המותקנת. V: null לא ידוע, '' לא מותקנת
+  function cmp(a, b) { a = String(a).split('.'); b = String(b).split('.'); for (var i = 0; i < 4; i++) { var d = (parseInt(a[i], 10) || 0) - (parseInt(b[i], 10) || 0); if (d) return d; } return 0; }
+  async function check() { if (!A.has() || window.AVRECH_STANDALONE) return V; var r = await A.raw('plugin.listInstalled'); if (r.ok && Array.isArray(r.data)) { var p = r.data.filter(function (x) { return x.pluginId === ID; })[0]; V = p ? String(p.version || '') : ''; } return V; }
+  function isNew() { return !!V && cmp(V, FROM) > 0; }
+  function sup(f) { if (V === '') return false; var l = (A.peek('a:lk') || {}).sup; return l && l.length ? l.indexOf(f) >= 0 : isNew(); }
+  function wait() { return V === '' ? '״לשקוד״ עדיין לא מותקנת. מתקינים אותה מהחנות של אוצריא' : 'עדיין לא הותקנה ״לשקוד״ החדשה' + (V ? '. מותקנת גרסה ' + V : '') + '. מעדכנים אותה בחנות של אוצריא'; }
+  // ------------------------------------------------------------ היום של הלימוד היומי, לפי ״מעבר יום״ של אוצריא
+  function byOtz() { var c = A.peek('a:conf') || {}; return c.lkDay ? c.lkDay === 'otz' : goals().some(function (g) { return g.lk; }); }
+  function clock(tz) { try { var o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz || undefined, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (p) { o[p.type] = p.value; }); return { k: o.year + '-' + o.month + '-' + o.day, m: +o.hour * 60 + +o.minute }; } catch (e) { return { k: A.keyOf(new Date()), m: A.nowMin() }; } }
+  function mins(s) { var m = String(s || '').match(/(\d{1,2}):(\d\d)/); return m ? +m[1] * 60 + +m[2] : null; }
+  async function sync() {
+    if (!byOtz() || !A.has() || window.AVRECH_STANDALONE) return; var s = await A.raw('settings.getMany', { keys: ['key-calendar-day-transition', 'key-selected-city'] }); if (!s.ok) { Z = null; return; }
+    var how = (s.data || {})['key-calendar-day-transition'] || 'sunset', city = (s.data || {})['key-selected-city'] || '', tz = ''; if (city) { var l = await A.raw('calendar.getCities'), c = l.ok && Array.isArray(l.data) && l.data.filter(function (x) { return x.name === city; })[0]; tz = (c && c.timezone) || ''; }
+    var n = clock(tz); if (how === 'midnight') { Z = { k: n.k, at: 1440, tz: tz, how: how }; return; }
+    var t = await A.raw('calendar.getDailyTimes', city ? { date: n.k, city: city } : { date: n.k }), d = (t.ok && t.data) || {}, m = how === 'tzais' ? mins(d.tzeitGeonim8point5 || d.tzet) : mins(d.sunset); if (how === 'rabbeinuTam' && m != null) m += 72; Z = m == null ? null : { k: n.k, at: m, tz: tz, how: how };
+  }
+  function day() { if (!Z || !byOtz()) return A.today(); var n = clock(Z.tz); return n.m >= Z.at ? A.add(n.k, 1) : n.k; }
+  function dayText() { return byOtz() && Z ? 'היום בלימוד היומי מתחלף לפי ״מעבר יום״ של אוצריא: ' + ({ midnight: 'חצות', tzais: 'צאת הכוכבים', rabbeinuTam: 'רבנו תם' }[Z.how] || 'שקיעה') + '. אפשר לשנות בהגדרות.' : ''; }
   function opts(v) { return '<option value="">בלי חיבור</option>' + S.map(function (x) { return '<option value="' + x[0] + '"' + (v === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join(''); }
   // בלי date: ״לשקוד״ פותחת את היום הנוכחי שלה
-  function param(open, marks) { var p = { v: 1, from: 'com.otzaria.kollel-tracker' }; if (open) p.open = open; if (marks) { var k = A.today(), d = SD.day(k).g || {}; p.date = k; p.done = {}; goals().forEach(function (g) { if (g.lk) p.done[g.lk] = !!d[g.id]; }); } return p; }
-  async function open(lk) { await A.get('a:lk', {}); return AW.openPlug(ID, STORE, param(known(lk) ? lk : '', sup('done'))); }
-  async function push() { if (!sup('done')) return A.toast(WAIT); return AW.openPlug(ID, STORE, param('', true)); }
+  function param(open, marks) { var p = { v: 1, from: 'com.otzaria.kollel-tracker' }; if (open) p.open = open; p.ver = A.VERSION; if (marks) { var k = day(), d = SD.day(k).g || {}; p.date = k; p.done = {}; goals().forEach(function (g) { if (g.lk && d[g.id]) p.done[g.lk] = true; }); } return p; }
+  async function open(lk) { await A.get('a:lk', {}); await check(); await sync(); await SD.load([day()]); return AW.openPlug(ID, STORE, param(known(lk) ? lk : '', sup('done'))); }
+  async function push(f) { await A.get('a:lk', {}); await check(); await sync(); await SD.load([day()]); if (!sup(f)) return A.toast(wait(), 'error'); if (f !== 'done') A.toast('ב״לשקוד״ לוחצים על ״עדכון באברך״', ''); return AW.openPlug(ID, STORE, param('', true)); }
   function title(lk, k) { return ((A.peek('a:lk') || {})[k] || {})[lk] || ''; }
   // הכפתורים בעמוד הלימוד היומי: מה שפועל, ומה שמוכן ומחכה
   function html() {
-    return '<div class="lk-b" id="dl-lk"><p class="f-src"><button type="button" class="a-btn" data-lk="open">פתיחת ״לשקוד״</button> ' + NEXT.map(function (x) { var on = sup(x[0]); return on && x[0] !== 'done' ? '<span class="ap-ok">' + x[1] + ': פועל</span>' : '<button type="button" class="a-btn" data-lk="' + x[0] + '"' + (on ? '' : ' disabled') + ' title="' + A.esc(on ? x[2] : WAIT) + '">' + x[1] + '</button>'; }).join(' ') + '</p>' +
-      (NEXT.every(function (x) { return sup(x[0]); }) ? '' : '<p class="muted">הכפתורים האפורים: ' + WAIT + '. הם יידלקו מעצמם. פתיחה של לימוד מסוים פועלת מ״לשקוד״ ' + FROM + '.</p>') + '</div>';
+    var ok = NEXT.every(function (x) { return sup(x[0]); }); return '<div class="lk-b" id="dl-lk"><p class="f-src"><button type="button" class="a-btn" data-lk="open">פתיחת ״לשקוד״</button> ' + NEXT.slice(0, 2).map(function (x) { return '<button type="button" class="a-btn' + (sup(x[0]) ? '' : ' is-wait') + '" data-lk="' + x[0] + '" title="' + A.esc(sup(x[0]) ? x[2] : wait()) + '">' + x[1] + '</button>'; }).join(' ') + '</p><p class="muted">' + (ok ? 'מה שסומן כאן עובר ל״לשקוד״ בפתיחה שלה. כדי להביא משם סימונים ואת שם הלימוד, לוחצים ב״לשקוד״ על ״עדכון באברך״.' : A.esc(wait()) + '.') + (dayText() ? '<br>' + dayText() : '') + '</p></div>';
   }
-  async function click(e) { var b = e.target.closest('[data-lk]'); if (!b) return false; if (b.dataset.lk === 'open') await open(''); else if (b.dataset.lk === 'done') await push(); return true; }
+  async function click(e) { var b = e.target.closest('[data-lk]'); if (!b) return false; if (b.dataset.lk === 'open') await open(''); else await push(b.dataset.lk); return true; }
   // מה שלשקוד מסר בפתיחה. מקבלים רק תאריך תקין, לימודים מוכרים וערכי כן/לא
   async function take(p) {
     if (!p || p.v !== 1) return 0; var l = (await A.get('a:lk', {})) || {};
     if (Array.isArray(p.sup)) { l.sup = p.sup.filter(function (f) { return /^(?:done|back|title)$/.test(f); }); await A.set('a:lk', l); }
-    if (!/^\d{4}-\d\d-\d\d$/.test(p.date) || isNaN(A.num(p.date)) || p.date > A.today()) return 0; var c = await A.get('a:conf', {}), gs = c.goals = c.goals || [], D = p.done || {}, T = p.title || {}, n = 0;
+    if (!/^\d{4}-\d\d-\d\d$/.test(p.date) || isNaN(A.num(p.date)) || p.date > A.add(A.keyOf(new Date()), 1)) { A.toast('התאריך ש״לשקוד״ שלחה אינו מתאים, והסימונים לא נקלטו', 'error'); return 0; } var c = await A.get('a:conf', {}), gs = c.goals = c.goals || [], D = p.done || {}, T = p.title || {}, n = 0;
     var miss = Object.keys(D).filter(function (s) { return known(s) && D[s] === true && !gs.some(function (g) { return g.lk === s; }); });
     if (miss.length && await A.confirm('סימונים מלשקוד', 'להוסיף ללימוד היומי באברך: ' + miss.map(name).join(', ') + '?')) { miss.forEach(function (s) { var g = gs.filter(function (q) { return !q.lk && guess(q.text) === s; })[0]; if (g) g.lk = s; else gs.push({ id: A.uid('g'), text: name(s), lk: s }); }); await A.set('a:conf', c); }
-    await SD.load([p.date]); await SD.edit(p.date, function (o) { o.g = o.g || {}; gs.forEach(function (g) { if (!g.lk || typeof D[g.lk] !== 'boolean') return; if (!!o.g[g.id] !== D[g.lk]) n++; if (D[g.lk]) o.g[g.id] = 1; else delete o.g[g.id]; }); });
+    await SD.load([p.date]); await SD.edit(p.date, function (o) { o.g = o.g || {}; gs.forEach(function (g) { if (!g.lk || D[g.lk] !== true || o.g[g.id]) return; n++; o.g[g.id] = 1; }); });
     var t = {}; Object.keys(T).forEach(function (s) { if (known(s) && typeof T[s] === 'string') t[s] = T[s].slice(0, 80); }); if (Object.keys(t).length) { l[p.date] = t; Object.keys(l).filter(function (k) { return k !== 'sup'; }).sort().slice(0, -30).forEach(function (k) { delete l[k]; }); await A.set('a:lk', l); }
     A.toast(n ? n + ' סימונים התעדכנו מלשקוד' : 'הסימונים כבר מעודכנים', 'ok'); return n;
   }
-  return { open: open, opts: opts, guess: guess, title: title, take: take, param: param, html: html, click: click, name: name, known: known, GO: GO, WAIT: WAIT, FROM: FROM };
+  return { open: open, opts: opts, guess: guess, title: title, take: take, param: param, html: html, click: click, name: name, known: known, GO: GO, wait: wait, check: check, sync: sync, day: day, sup: sup, FROM: FROM };
 })();

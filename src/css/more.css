@@ -86,6 +86,6 @@
 .cmd-m { border: 0; background: none; color: var(--color-on-surface-variant); cursor: pointer; padding: .3em; border-radius: var(--radius); display: inline-flex; }
 .cmd-m.is-on { background: var(--surface-warning-container); color: var(--surface-on-warning-container); }
 a.cmd-i, a.a-btn { text-decoration: none; color: inherit; }
-.lk-b .a-btn[disabled] { opacity: .55; cursor: not-allowed; }
+.lk-b .a-btn.is-wait { opacity: .6; } .lk-b .a-btn[disabled] { opacity: .55; cursor: not-allowed; }
 .kb-m .sd-chip { display: inline-block; }
 .th-hint{display:inline-flex;align-items:center;gap:.35em;margin-inline-start:.4em;font-size:.85em;white-space:nowrap}

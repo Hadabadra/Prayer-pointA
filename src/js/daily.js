@@ -12,10 +12,10 @@ var DY = (function () {
   function count(g, k) { var n = 0; A.range(g.bk.from, A.add(k, -1)).forEach(function (d) { if ((SD.day(d).g || {})[g.id]) n++; }); return n; }
   function part(g, k) { var b = g.bk; if (!b || !b.u) return null; var a = b.at + Math.max(0, count(g, k)) * b.n, z = Math.min(b.u.length, a + b.n); return a >= b.u.length ? { end: true } : { i: b.u[Math.floor(a)][1], t: b.u[Math.floor(a)][0] + (Math.ceil(z) - 1 > Math.floor(a) ? ' עד ' + b.u[Math.ceil(z) - 1][0] : ''), left: b.u.length - a }; }
   function text(g, k) { if (g.bk) { var p = part(g, k); return p.end ? g.bk.b + ': הסתיים' : g.bk.b + ', ' + p.t; } return g.lk === 'daf' || /דף ה?יומי/.test(g.text) && !/ירושלמי/.test(g.text) ? dafText(k) : ''; }
-  async function load(gs) { for (var i = 0; i < gs.length; i++) if (gs[i].bk && A.num(A.today()) - A.num(gs[i].bk.from) < 1500) await SD.load(A.range(gs[i].bk.from, A.today())); }
-  function can(g) { return !!(g.bk || text(g, A.today())); }
+  async function load(gs) { for (var i = 0; i < gs.length; i++) if (gs[i].bk && A.num(A.today()) - A.num(gs[i].bk.from) < 1500) await SD.load(A.range(gs[i].bk.from, LK.day())); }
+  function can(g) { return !!(g.bk || text(g, LK.day())); }
   async function open(g) {
-    if (!FL.can()) return A.toast('פתיחת ספר אפשרית רק בתוך אוצריא', 'error'); var t = A.today(); if (g.bk) { var p = part(g, t); return BK.open({ b: g.bk.b, i: p.end ? 0 : p.i }); }
+    if (!FL.can()) return A.toast('פתיחת ספר אפשרית רק בתוך אוצריא', 'error'); await LK.sync(); var t = LK.day(); if (g.bk) { var p = part(g, t); return BK.open({ b: g.bk.b, i: p.end ? 0 : p.i }); }
     var d = daf(t); return OT.run({ op: 'book', q: d.m + ' דף ' + strip(A.gem(d.d)) });
   }
   function strip(s) { return s.replace(/[׳״]/g, ''); }

@@ -12,6 +12,20 @@
   var KEY = 'avrech-lang';
   var CHOICES = ['auto', 'he', 'en'];
   var DICT = {
+    'עדיין לא הותקנה ״לשקוד״ החדשה. מעדכנים אותה בחנות של אוצריא': 'The new Lishkod is not installed yet. Update it in the Otzaria store',
+    '״לשקוד״ עדיין לא מותקנת. מתקינים אותה מהחנות של אוצריא': 'Lishkod is not installed yet. Install it from the Otzaria store',
+    'מה שסומן כאן עובר ל״לשקוד״ בפתיחה שלה. כדי להביא משם סימונים ואת שם הלימוד, לוחצים ב״לשקוד״ על ״עדכון באברך״.': 'What is marked here goes to Lishkod when it opens. To bring marks and study names from there, press "Update in Avreich" in Lishkod.',
+    'ב״לשקוד״ לוחצים על ״עדכון באברך״': 'In Lishkod, press "Update in Avreich"',
+    'בלימוד היומי היום מתחלף': 'In daily study the day changes',
+    'לפי אוצריא, כשיש לימוד מחובר ל״לשקוד״': 'By Otzaria, when a study is linked to Lishkod',
+    'תמיד לפי ״מעבר יום״ של אוצריא': "Always by Otzaria's day-change setting",
+    'כמו בשאר התוסף': 'As in the rest of the plugin',
+    'החיוג הישיר לא הצליח': 'The direct call failed',
+    'לחייג בתוכנה אחרת': 'Call with another program',
+    'חיוג ישיר נעשה דרך טלפון שמחובר למחשב ב־Bluetooth. תוכנת טלפון אחרת שבמחשב אינה קשורה אליו, ואפשר לחייג דרכה.': 'A direct call goes through a phone connected to the computer by Bluetooth. Another phone program on the computer is separate, and you can call through it.',
+    'נפתח חלון לכתיבת הפרטים': 'A window opens for the details',
+    'החודש שעבר': 'Last month',
+    'בחירת תאריכים': 'Choose dates',
     'בלילה': 'at night',
     'החלפה לשעה אחרי הצהריים': 'Change to the afternoon',
   /* 0.18.0 */

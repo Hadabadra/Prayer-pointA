@@ -32,7 +32,7 @@ var CTL = (function () {
   var FB = /^\s*(תגובה|הצעה|דיווח|תקלה|באג|בקשה|בקשת (?:פיצ'?'?ר|תכונה)|פיצ'?'?ר)\s*[:\-]\s*([\s\S]+)$/;
 
   // תגובה: כל מה שאחרי הנקודתיים הוא התוכן, גם אם יש בו כמה משפטים (#206, #217)
-  function reply(text) { var m = FP.norm(text).match(FB); if (!m || m[2].trim().length < 2) return null; var k = /^(?:תקלה|באג)/.test(m[1]) ? 'bug' : /^בקש|^פיצ/.test(m[1]) ? 'feat' : 'other', raw = String(text).replace(/^[^:\-]*[:\-]\s*/, '').trim(); return { title: { bug: 'דיווח על תקלה', feat: 'בקשת תכונה', other: 'תגובה למפתח' }[k], d: { op: 'fb', k: k, t: raw }, lines: [raw] }; }
+  function reply(text) { var w = FP.norm(text).trim(), one = w.match(/^(?:(?:יש|מצאתי|רוצה|אני רוצה|ברצוני|לדווח|לרשום|לכתוב|לשלוח)(?: לדווח| לרשום| לכתוב| לשלוח)?(?: לי| לכם)?(?: על| כאן)? ?)?(באג|תקלה|תגובה|הצעה|בקשת תכונה|דיווח)(?: (?:בתוסף|בתוכנה|באברך|למפתח))?[.!]?$/); if (one) { var k0 = /באג|תקלה|דיווח/.test(one[1]) ? 'bug' : /תכונה/.test(one[1]) ? 'feat' : 'other'; return { title: { bug: 'דיווח על תקלה', feat: 'בקשת תכונה', other: 'תגובה למפתח' }[k0], d: { op: 'fb', k: k0, t: '' }, lines: ['נפתח חלון לכתיבת הפרטים'] }; } var m = FP.norm(text).match(FB); if (!m || m[2].trim().length < 2) return null; var k = /^(?:תקלה|באג)/.test(m[1]) ? 'bug' : /^בקש|^פיצ/.test(m[1]) ? 'feat' : 'other', raw = String(text).replace(/^[^:\-]*[:\-]\s*/, '').trim(); return { title: { bug: 'דיווח על תקלה', feat: 'בקשת תכונה', other: 'תגובה למפתח' }[k], d: { op: 'fb', k: k, t: raw }, lines: [raw] }; }
 
   function read(s) {
     s = s.trim().replace(/[.!]+$/, ''); var m, i, x;
