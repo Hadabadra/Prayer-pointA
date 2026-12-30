@@ -88,3 +88,4 @@
 a.cmd-i, a.a-btn { text-decoration: none; color: inherit; }
 .lk-b .a-btn[disabled] { opacity: .55; cursor: not-allowed; }
 .kb-m .sd-chip { display: inline-block; }
+.th-hint{display:inline-flex;align-items:center;gap:.35em;margin-inline-start:.4em;font-size:.85em;white-space:nowrap}

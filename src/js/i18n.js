@@ -12,6 +12,8 @@
   var KEY = 'avrech-lang';
   var CHOICES = ['auto', 'he', 'en'];
   var DICT = {
+    'בלילה': 'at night',
+    'החלפה לשעה אחרי הצהריים': 'Change to the afternoon',
   /* 0.18.0 */
   "בן עליה": "Self-Growth",
   "המסגרות שלי": "My Frameworks",
