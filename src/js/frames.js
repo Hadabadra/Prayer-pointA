@@ -2,7 +2,7 @@
 'use strict';
 
 var FR = (function () {
-  var FIELDS = [['name', 'שם המסגרת'], ['kind', 'סוג (כולל / חבורה / סדר ג׳…)'], ['head', 'ראש הכולל / האחראי'], ['place', 'מקום'], ['row', 'טור'], ['bench', 'מספר ספסל'], ['spot', 'מקום בספסל'], ['chav', 'חברותא'], ['seat', 'עוד על מקום הישיבה'], ['phone', 'טלפון'], ['ec', 'איש קשר לחירום'], ['ecp', 'הטלפון של איש הקשר'], ['learn', 'מה לומדים'], ['plan', 'מה מתוכנן'], ['mail', 'מייל של משרד הכולל'], ['report', 'כתובת לדיווח (אתר או טופס)']];
+  var FIELDS = [['name', 'שם המסגרת'], ['kind', 'סוג (כולל / ישיבה / חבורה / סדר ג׳…)'], ['under', 'שייכת למקום (כמה מסגרות באותו כולל או ישיבה)'], ['head', 'ראש הכולל / האחראי'], ['place', 'מקום'], ['row', 'טור'], ['bench', 'מספר ספסל'], ['spot', 'מקום בספסל'], ['chav', 'חברותא'], ['seat', 'עוד על מקום הישיבה'], ['phone', 'טלפון'], ['ec', 'איש קשר לחירום'], ['ecp', 'הטלפון של איש הקשר'], ['learn', 'מה לומדים עכשיו'], ['past', 'מה למדנו בעבר'], ['plan', 'מה מתוכנן ללמוד'], ['sched', 'סדר היום הכללי במקום'], ['mail', 'מייל של משרד הכולל'], ['report', 'כתובת לדיווח (אתר או טופס)']];
   var SEAT = [['row', 'טור'], ['bench', 'ספסל'], ['spot', 'מקום'], ['chav', 'חברותא'], ['seat', 'הערה']];
   // מקום הישיבה במילים: מהסדר עצמו, ומה שחסר — מהמסגרת
   function seatOf(s, f) { var g = function (k) { return (s && s[k]) || (f && f[k]) || ''; }; return [g('row') && 'טור ' + g('row'), g('bench') && 'ספסל ' + g('bench'), g('spot') && 'מקום ' + g('spot'), g('seat'), g('chav') && 'חברותא: ' + g('chav')].filter(Boolean).join(', '); }
@@ -37,7 +37,7 @@ var FR = (function () {
   async function render(el) {
     await A.get('a:events', []); var me = await A.get('a:me', {});
     var list = await A.get('a:frames', []), mo = PL.rg(R0); await SD.load(mo.keys);
-    var h = '<div class="a-head"><h2>מסגרות</h2><div class="a-tools">' + mo.html + '<button type="button" class="a-btn is-pri" data-fr="add" id="fr-add">הוספת מסגרת</button></div></div>' +
+    var h = '<div class="a-head"><h2>' + A.esc(A.titleOf('frames')) + '</h2><div class="a-tools">' + mo.html + '<button type="button" class="a-btn is-pri" data-fr="add" id="fr-add">הוספת מסגרת</button></div></div>' +
       '<details class="a-card" id="me-box"' + (Object.keys(me).length ? '' : ' open') + '><summary><b>פרטים אישיים</b> <span class="muted">נשמרים רק במחשב הזה, ולא נשלחים לשום מקום</span></summary><div class="a-form" id="me-form">' +
       ME.map(function (x) { return '<label>' + x[1] + ' ' + (x[0] === 'notes' ? '<textarea data-me="notes" rows="2">' + A.esc(me.notes || '') + '</textarea>' : '<input type="text" data-me="' + x[0] + '" value="' + A.esc(me[x[0]] || '') + '">') + '</label>'; }).join('') +
       '</div></details><p><button type="button" class="a-btn is-pri" id="me-print" data-fr="sheet">דף חירום — ״היכן אני לומד״</button></p>' +
@@ -82,7 +82,7 @@ var FR = (function () {
 
   async function editFrame(i) {
     var l = await A.get('a:frames', []), f = i == null ? { id: A.uid('f'), pay: {} } : l[i];
-    var b = '<div class="a-form">' + FIELDS.map(function (x) { return '<label>' + x[1] + ' <input type="text" data-k="' + x[0] + '" value="' + A.esc(f[x[0]] || '') + '"></label>'; }).join('') +
+    var b = '<div class="a-form">' + FIELDS.map(function (x) { return '<label>' + x[1] + (/^(?:past|plan|sched)$/.test(x[0]) ? ' <textarea rows="2" data-k="' + x[0] + '">' + A.esc(f[x[0]] || '') + '</textarea>' : ' <input type="' + (/^(?:phone|ecp)$/.test(x[0]) ? 'tel' : x[0] === 'mail' ? 'email' : 'text') + '"' + (x[0] === 'under' ? ' list="fr-un"' : '') + ' data-k="' + x[0] + '" value="' + A.esc(f[x[0]] || '') + '">') + '</label>'; }).join('') + '<datalist id="fr-un">' + (A.peek('a:frames') || []).map(function (q) { return q.under || q.name; }).filter(function (q, i, z) { return q && z.indexOf(q) === i; }).map(function (q) { return '<option value="' + A.esc(q) + '">'; }).join('') + '</datalist>' +
       '<label class="sd-inl"><input type="checkbox" class="sw" id="fr-rd"' + (f.repDay ? ' checked' : '') + '> תזכורת בסוף החודש לשלוח דיווח</label><h4>תשלום</h4>' + PAY.map(function (x) { return '<label>' + x[1] + ' <input type="number" min="0" data-p="' + x[0] + '" value="' + A.esc((f.pay || {})[x[0]] || '') + '"></label>'; }).join('') +
       '<h4>מלגות נוספות (מוסר, חבורה, כתיבה, כל סימון שלכם, או בכל שם שתרצו)</h4>' + [0, 1, 2, 3, 4, 5].map(function (n) { var x = (f.extra || [])[n] || {}; return '<label><input type="text" data-xn="' + n + '" placeholder="' + (n ? 'שם המלגה' : 'מלגת מוסר') + '" value="' + A.esc(x.name || '') + '"><input type="number" min="0" data-xs="' + n + '" placeholder="₪" value="' + A.esc(x.sum || '') + '"><select data-xp="' + n + '">' + pers().map(function (q) { return '<option value="' + q[0] + '"' + (x.per === q[0] || (!x.per && !n && q[0] === 'musar') ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select></label>'; }).join('') + '</div>';
     var r = await A.dialog(i == null ? 'מסגרת חדשה' : 'עריכת מסגרת', b, i == null ? [['ביטול', ''], ['הוספה', 'ok']] : [['מחיקה', 'del'], ['ביטול', ''], ['שמירה', 'ok']]);
@@ -113,6 +113,6 @@ var FR = (function () {
     EX.output(r.v === 'file' ? 'html' : 'print', 'היכן אני לומד' + (name ? ' - ' + name : ''), h);
   }
 
-  A.page({ id: 'frames', title: 'מסגרות ופרטים', set: ['sedarim', 'view'], exp: ['frames'], render: render });
+  A.page({ id: 'frames', title: 'המסגרות שלי', set: ['sedarim', 'view'], exp: ['frames'], render: render });
   return { SEAT: SEAT, seatOf: seatOf, editFrame: editFrame, calc: calc, sheet: sheet, hours: hours, days: days };
 })();

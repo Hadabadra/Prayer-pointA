@@ -12,3 +12,8 @@ o = root / 'src/pack/file.js'
 o.parent.mkdir(exist_ok=True)
 o.write_text('/* נוצר בעזרת tools/bundle.py. לא עורכים */\nwindow.AVRECH_FILE = ' + json.dumps({'name': 'אברך.html', 'gz': gz}, ensure_ascii=False) + ';\n', encoding='utf-8')
 print(o, round(o.stat().st_size / 1e3), 'KB')
+
+# המספר במניפסט ובתוסף עצמו חייבים להיות זהים (#220, #224)
+import json as _j, re as _r
+_m = _j.load(open('src/manifest.json', encoding='utf8'))['version']; _v = _r.search(r"VERSION = '([^']+)'", open('src/js/core.js', encoding='utf8').read()).group(1)
+assert _m == _v, f'גרסה לא תואמת: manifest {_m}, core.js {_v}'

@@ -100,16 +100,19 @@ var FP = (function () {
   // כמה ימים לרישום אחד: ״ביום ראשון ושני״, ״השבוע״, ״מיום ראשון עד שלישי״. מחזיר { keys, label } או null
   function multi(P, dir) {
     var t = A.today(), cut = function (l) { return dir < 0 ? l.filter(function (k) { return k <= t; }) : l; }, wk = function (o) { var s = A.add(t, -A.wd(t) + 7 * o); return A.range(s, A.add(s, 6)); };
-    return take(P, '«(?:ב|מ)?(?:כל )?(?:ימי )?ה?(שבוע שעבר|שבוע האחרון|שבוע הקודם|שבוע)»', function (m) { return /^(?:ב|מ)?שבוע$/.test(m[0].trim()) ? null : { keys: cut(wk(/שעבר|הקודם/.test(m[1]) ? -1 : 0)) }; }) ||
+    return take(P, '«(?:ב|מ)?(?:כל )?(?:ימי )?ה?(שבוע שעברה?|שבוע האחרון|שבוע הקודם|שבוע)»', function (m) { return /^(?:ב|מ)?שבוע$/.test(m[0].trim()) ? null : { keys: cut(wk(/שעבר|הקודם/.test(m[1]) ? -1 : 0)) }; }) ||
       take(P, '«(?:מ|בין )?יום (' + WDW + ') (?:עד|ועד|ל)-?(?: ?יום)? ?(' + WDW + ')»', function (m) { var a = WD[strip(m[1])], b = WD[strip(m[2])], z = { s: 'ביום ' + m[2] }, e = weekday(z, dir).k; if (b < a) return null; return { keys: cut(A.range(A.add(e, a - b), e)) }; }) ||
       take(P, "«ב?(?:יום|ימים) ((?:" + WDW + ")(?:(?:, ?| )(?:" + WDW + "))*(?:,? ו-?(?:" + WDW + ")))»", function (m) { var l = m[1].split(/,\s*| ו-?|\s+/).filter(Boolean).map(function (x) { return WD[strip(x)]; }); return l.some(function (x) { return x == null; }) ? null : { keys: l.map(function (w) { return weekday({ s: 'ביום ' + A.DOW[w] }, dir).k; }).sort() }; });
   }
   // טווח לייצוא ולשאלות
   function range(P) {
     var t = A.today(), c = (A.peek('a:conf') || {}).calendar, mk = function (k) { var m = A.month(k, c); return { keys: m.keys, label: m.label }; }, wk = function (o) { var s = A.add(t, -A.wd(t) + 7 * o); return A.range(s, A.add(s, 6)); };
+    // שני תאריכים בלי ״עד״ ביניהם: ״טווח כ כסלו יח טבת״, ״כ כסלו - יח טבת״; ובלי חודש בראשון: ״כ עד כה טבת״ (#234, #245)
+    var DY = "(?:[יכ]\"[א-ט]|ט\"[וז]|[א-ל]'|[יכ][א-ט]|ט[וז]|[א-ל]|\\d{1,2})", two = P.s.match(rx('(?:«טו?וח(?: של)? )?«(?:מ|מתאריך |מיום )?-?(' + DY + ')(?: (?:ב|ל)?(' + MON + ')(?: (ה?\'?תש[א-ת"\']{1,4}))?)?(?: ?[-–,] ?| (?:ו?עד|ל) ?-?| )(' + DY + ') (?:ב|ל)?(' + MON + ')(?: (ה?\'?תש[א-ת"\']{1,4}))?»'));
+    if (two && (two[2] || /(?:[-–]|עד|ל)/.test(two[0].slice(two[1].length)))) { var hd = function (d, m, y) { d = /^\d/.test(d) ? +d : gemDay(d); return d ? hebDate(d, m, y ? gemYear(y) : 0, -1) : null; }, z2 = hd(two[4], two[5], two[6]), z1 = two[2] ? hd(two[1], two[2], two[3] || (two[6] && '')) : null; if (!two[2] && z2 && z2.k) { var n1 = /^\d/.test(two[1]) ? +two[1] : gemDay(two[1]), mm = A.month(z2.k), h1 = mm.keys.filter(function (k) { return A.hebParts(k).d === n1; })[0]; if (h1 && h1 > z2.k) h1 = A.month(mm.prev).keys.filter(function (k) { return A.hebParts(k).d === n1; })[0]; z1 = h1 ? { k: h1 } : null; } if (z1 && z2 && z1.k && z2.k) { P.s = P.s.replace(two[0], ' '); return { keys: A.range(z1.k < z2.k ? z1.k : z2.k, z1.k < z2.k ? z2.k : z1.k) }; } }
     var a = P.s.match(rx('«(?:מ|מתאריך |בין |מיום )(.{2,30}?) (?:עד|ועד|ל|לבין)-? ?(.{2,40})$')); if (a) { var x = { s: a[0].slice(0, a[0].length - a[2].length).replace(/ (?:עד|ועד|ל|לבין)-? ?$/, '') }, y = { s: a[2] }, f = date(x, -1), g = date(y, -1); if (f && g && f.k && g.k) { P.s = P.s.slice(0, a.index) + ' ' + y.s; return { keys: A.range(f.k < g.k ? f.k : g.k, f.k < g.k ? g.k : f.k) }; } }
-    return take(P, '«(?:של |ב|ל|מ)?ה?(שבוע שעבר|שבוע הקודם|שבוע)»', function (m) { return { keys: wk(/שעבר|קודם/.test(m[1]) ? -1 : 0) }; }) ||
-      take(P, '«(?:של |ב|ל|מ)?ה?(?:חודש שעבר|חודש הקודם)»', function () { return mk(A.month(t, c).prev); }) ||
+    return take(P, '«(?:של |ב|ל|מ)?ה?(שבוע שעברה?|שבוע הקודם|שבוע)»', function (m) { return { keys: wk(/שעבר|קודם/.test(m[1]) ? -1 : 0) }; }) ||
+      take(P, '«(?:של |ב|ל|מ)?ה?(?:חודש שעברה?|חודש הקודם)»', function () { return mk(A.month(t, c).prev); }) ||
       take(P, "«(?:של |ב|ל|מ)?(?:חודש )?(" + MON + ")(?: (ה?'?תש[א-ת\"']{1,4}))?»", function (m) { var key = monKey(m[1]), y = m[2] ? gemYear(m[2]) : 0, l = seek(function (k) { return monIs(k, key) && (!y || A.hebParts(k).y === y); }, y ? 0 : -1, y ? 2000 : 400); if (!l.length) return null; var h = A.month(l[0]); return { keys: h.keys, label: h.label }; }) ||
       take(P, '«(?:של |ב|ל|מ)?(?:חודש )?(' + GMON + ')(?: (\\d{4}))?»', function (m) { var i = GMON.split('|').indexOf(m[1]); i = i >= 3 ? i : i + 1; var y = +m[2] || +t.slice(0, 4), k = valid(y, i, 1); if (!m[2] && k > t) k = valid(y - 1, i, 1); var g = A.month(k, 'greg'); return { keys: g.keys, label: g.label }; }) ||
       take(P, '«(?:של |ב|ל|מ)?ה?חודש(?: הזה| הנוכחי)?»', function () { return mk(t); }) || take(P, '«(?:של |ב|ל|מ)?(?:כל )?ה?שנה(?: הזו| הזאת)?»', function () { return { keys: PL.rangeKeys('year') }; }) ||
@@ -190,7 +193,8 @@ var FP = (function () {
     if (p) { a.d.pay = p; a.lines.push('מלגה: ' + PL.shek(p)); } if (l.length) { a.d.remind = t.remind; a.d.more = t.more; a.lines = a.lines.filter(function (x) { return !/^תזכורת /.test(x); }); a.lines.push(remLine(a.d)); } a.src += '. ' + c; return true;
   }
   function remLine(o) { return 'תזכורת ' + [o.remind].concat(o.more || []).map(function (n) { return n === 1 ? 'יום' : n === 7 ? 'שבוע' : n + ' ימים'; }).join(', ') + ' לפני'; }
-  function parse(text, o) { o = o || {}; var out = [], cx = {}; clauses(text).forEach(function (c) { if (extra(c, out[out.length - 1])) return; var dz = FZ.days(c), r = one(dz, o.choices || {}, cx, o.page || ''), f; if (dz !== c) fixed(r, dz); if (lost(r)) { var ot = OT.read(c, true); if (ot) { r.length = 0; r.push({ type: 'otz', title: ot.title, d: ot.d, src: c, lines: ot.note ? [ot.note] : [], ask: [], need: [] }); } } if (lost(r)) { f = FZ.fix(FZ.kb(c), FZ.WORDS.concat(SD.list().map(function (s) { return sName(s); }).join(' ').split(' ').filter(function (w) { return w.length > 2; }))); if (f !== c) { var r2 = one(norm(f), o.choices || {}, cx, o.page || ''); if (!lost(r2)) { r = r2; fixed(r, f); } } } r.forEach(function (a) { a.src = c; out.push(a); }); }); return out; }
+  function parse(text, o) { o = o || {}; var out = [], cx = {}, rp = window.CTL && CTL.reply(text); if (rp) return [{ type: 'ctl', title: rp.title, d: rp.d, src: text, lines: rp.lines, ask: [], need: [] }];
+    clauses(text).forEach(function (c) { if (extra(c, out[out.length - 1])) return; var dz = FZ.days(c), r = one(dz, o.choices || {}, cx, o.page || ''), f; if (dz !== c) fixed(r, dz); if (lost(r)) { var ot = OT.read(c, true); if (ot) { r.length = 0; r.push({ type: 'otz', title: ot.title, d: ot.d, src: c, lines: ot.note ? [ot.note] : [], ask: [], need: [] }); } } if (lost(r)) { f = FZ.fix(FZ.kb(c), FZ.WORDS.concat(SD.list().map(function (s) { return sName(s); }).join(' ').split(' ').filter(function (w) { return w.length > 2; }))); if (f !== c) { var r2 = one(norm(f), o.choices || {}, cx, o.page || ''); if (!lost(r2)) { r = r2; fixed(r, f); } } } r.forEach(function (a) { a.src = c; out.push(a); }); }); return out; }
 
   // המשפט לא הובן: רק הצעה לרשום כמשימה או כאירוע
   function fixed(r, f) { if (r[0]) { r[0].lines.unshift('הבנתי: ' + f); r[0].fz = 1; } }
@@ -205,6 +209,9 @@ var FP = (function () {
     function when(dir, opt) { var d = date(P, dir); if (d && d.k) { if (d.alts) d.k = CH[key('adar')] && d.alts.indexOf(CH[key('adar')]) >= 0 ? CH[key('adar')] : d.alts[0]; return d; } if (d && d.bad) return d; return opt ? null : { k: cx.k || A.today(), dflt: true }; }
     function dateAsk(a, d) { if (d && d.alts) ask(a, 'adar', 'איזה אדר?', d.alts.map(function (k) { return [k, A.hebParts(k).m]; }), d.k); if (d && d.note) a.lines.push('שימו לב: ' + d.note); if (d && d.bad) { a.lines.push(d.bad); } }
     var dir, d, t, m, x, a;
+
+    // ---- הגדרות של אברך, מסכים של אוצריא (#209, #224, #229)
+    x = window.CTL && CTL.read(s0); if (x) { a = act('ctl', x.title, x.d); if (x.note) a.lines.push(x.note); return r; }
 
     // ---- מחיקה: לא עושים מתוך טקסט
     if (has(s0, '^(?:תמחק|למחוק|מחק|תבטל|לבטל|בטל|תסיר|להסיר|הסר)»')) { a = act('open', 'מחיקה או ביטול נעשים בעמוד עצמו', { q: tidy(s0.replace(/^\S+/, '')) }); return r; }

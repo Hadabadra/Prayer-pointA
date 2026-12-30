@@ -27,10 +27,10 @@
     var t = A.hhmm(A.nowMin()); await SD.enter(k, s.id, t); return msg('נרשמה כניסה ל' + s.name + ' ב־' + t, { ask: 1 });
   }
 
-  Otzaria.on('plugin.boot', function (p) { if (p && p.app && p.app.runMode && p.app.runMode !== 'background') return; startup().catch(function () {}); EN.start(true); });
+  Otzaria.on('plugin.boot', function (p) { if (p && p.app && p.app.runMode && p.app.runMode !== 'background') return; startup().catch(function () {}); EN.start(true); AL.start(true); });
   Otzaria.on('navigation.changed', function () { remind().catch(function () {}); EN.tick().catch(function () {}); });
   Otzaria.on('reader.toolbar_item_clicked', function (d) {
     var id = String((d && (d.id || d.itemId)) || ''), m = id.match(/^av-(start|pause|resume|stop)$/);
-    if (m) timer(m[1]); else if (id === 'av-in') enter(); else if (id === 'av-open' || id === 'av-timer') A.raw('plugin.openSelf', { param: { view: 'home' } });
+    if (m) timer(m[1]); else if (id === 'av-in') enter(); else if (id === 'av-free') A.raw('plugin.openSelf', { param: { view: 'home', free: 1, book: d.currentBook || '', bookId: d.currentBookId || '', ref: d.currentRef || '', i: d.currentIndex || 0 } }); else if (id === 'av-open' || id === 'av-timer') A.raw('plugin.openSelf', { param: { view: 'home' } });
   });
 })();

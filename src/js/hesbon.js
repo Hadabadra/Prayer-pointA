@@ -90,7 +90,7 @@ var HS = (function () {
     var t = totals(day), study = 0, waste = 0; cats().forEach(function (c) { if (c.study) study += t[c.id] || 0; if (c.waste) waste += t[c.id] || 0; });
     var note = (SD.day(day).note) || '';
     var h = '<div class="a-head"><h2>בואו חשבון</h2><div class="a-tools"><button type="button" class="a-btn" data-hd="-1" title="יום קודם">›</button><b class="a-mlabel">' + A.esc(A.dayTitle(day)) + '</b><button type="button" class="a-btn" data-hd="1" title="יום הבא">‹</button>' +
-      '<button type="button" class="a-btn" data-hd="0">היום</button><input type="date" id="hs-date" value="' + day + '" title="מעבר ליום"><select id="hs-slot" title="חלוקת השעה">' + PL.opts(sizes(cfg().slot), cfg().slot) + '</select></div></div>';
+      '<button type="button" class="a-btn" data-hd="0">היום</button><input type="date" id="hs-date" value="' + day + '" title="מעבר ליום"><select id="hs-slot" title="חלוקת השעה">' + PL.opts(sizes(cfg().slot), cfg().slot) + '</select><button type="button" class="a-btn" data-hcp="1" id="hs-copy">העתקה מיום אחר</button></div></div>';
     // שורת הסיכום — מעל הטבלה
     h += '<div class="a-card hs-sum" id="hs-sum">' + bar(t) + '<div class="hs-nums"><span><b>' + A.dur(study) + '</b> לימוד</span>' + (waste ? '<span class="is-warn"><b>' + A.dur(waste) + '</b> בזבוז</span>' : '') +
       '<span><b>' + A.dur(SD.dayMin(day)) + '</b> בסדרים ובטיימר</span></div><label class="hs-note">מה היה היום <input type="text" id="hs-note" value="' + A.esc(note) + '" placeholder="הערה חופשית ליום"></label></div>';
@@ -125,8 +125,16 @@ var HS = (function () {
     if (brush) m[day][el.dataset.m] = brush; else delete m[day][el.dataset.m];
     var c = brush && cat(brush); el.classList.remove('is-auto'); if (c) el.style.setProperty('--c', c.color); else el.style.removeProperty('--c');
   }
+  // יום שדומה לקודם: מעתיקים את הסימונים, ומתקנים רק מה שהיה אחרת
+  async function copyDay() {
+    var r = await A.dialog('העתקה מיום אחר', '<div class="a-form"><label>מהיום <input type="date" id="hc-d" value="' + A.add(day, -1) + '"></label><label class="sd-inl"><input type="checkbox" class="sw" id="hc-o"> להחליף גם משבצות שכבר סומנו ביום הזה</label><label class="sd-inl"><input type="checkbox" class="sw" id="hc-a"> להעתיק גם לימוד שהתמלא מעצמו מהסדרים ומהטיימר</label><p class="muted">אחרי ההעתקה משנים בגרירה את מה שהיה אחרת. אפשר לבטל.</p></div>', [['ביטול', ''], ['העתקה', 'ok']]); if (r.v !== 'ok') return;
+    var f = r.box.querySelector('#hc-d').value; if (!f || f === day) return A.toast('צריך לבחור יום אחר', 'error'); await SD.load([f, day]); await A.get('a:tl:' + A.ym(f), {}); var src = await A.get('a:sl:' + A.ym(f), {}), key = 'a:sl:' + A.ym(day), all = await A.get(key, {}), a = own(src, f), b = own(all, day), was = JSON.stringify(b), over = r.box.querySelector('#hc-o').checked, auto = r.box.querySelector('#hc-a').checked, iv = studyAt(f), mk = marks(f), n = 0;
+    slots().forEach(function (m) { var v = a[m]; if (!v && auto) { var c = catAt(f, m, iv, mk); v = c && c.id; } if (!v || b[m] && !over || b[m] === v) return; b[m] = v; n++; }); if (!n) return A.toast('אין ביום ההוא סימונים להעתקה', ''); await A.set(key, all); await A.refresh();
+    var u = await A.dialog('הועתק', '<p>הועתקו ' + n + ' משבצות מ' + A.esc(A.dayTitle(f)) + '.</p>', [['ביטול ההעתקה', 'undo'], ['אישור', 'ok']]); if (u.v === 'undo') { all = await A.get(key, {}); all[day] = JSON.parse(was); await A.set(key, all); A.refresh(); }
+  }
   function wire(el) {
     el.onclick = async function (e) {
+      if (e.target.closest('[data-hcp]')) return copyDay();
       var b = e.target.closest('[data-hd],[data-brush],[data-go-day],[data-newcat]'); if (!b) return; if (b.dataset.newcat) return newCat();
       if (b.dataset.brush != null) { brush = b.dataset.brush; el.querySelectorAll('.hs-brush').forEach(function (x) { x.classList.toggle('is-on', x === b); }); return; }
       if (b.dataset.goDay) { day = b.dataset.goDay; return A.refresh(); }

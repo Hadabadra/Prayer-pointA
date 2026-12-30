@@ -264,8 +264,8 @@ var SD = (function () {
     if (!list().length) h += '<div class="a-card a-empty">עדיין לא הוגדרו סדרים. <button type="button" class="a-btn is-pri" data-act="add-seder">הוספת סדר ראשון</button> או <button type="button" class="a-link" data-act="wizard">אשף ההגדרה</button></div>';
     else h += mode === 'table' ? table(keys) : board(all, keys);
     // הסיכומים מתחת ללוח ולטבלה
-    if (MK.show('sums')) h += sumRow(o, keys); if (MK.show('perSeder') && list().length) h += perSeder(keys);
-    h += await CT.missHtml(); h += '<div class="print-only">' + A.footHtml() + '</div>';
+    h += await CT.missHtml(); if (MK.show('sums')) h += sumRow(o, keys); if (MK.show('perSeder') && list().length) h += perSeder(keys);
+    h += '<div class="print-only">' + A.footHtml() + '</div>';
     el.innerHTML = h; wire(el); el.addEventListener('click', function (e) { if (e.target.closest('[data-ct]')) CT.click(e); });
   }
 
@@ -336,7 +336,7 @@ var SD = (function () {
         (S('dNote') || r.note ? '<label>הערה לסדר <input type="text" data-f="note" value="' + A.esc(r.note || '') + '"></label>' : '') + '</fieldset>';
     });
     if (!ss.length) b += '<p class="muted">אין סדרים ביום הזה.</p>';
-    if (!only && MK.ofDay().length) b += '<fieldset class="sd-fs"><legend>סימונים</legend>' + MK.ofDay().map(function (m) { return '<label class="sd-inl"><input type="checkbox" data-md="' + m.id + '"' + (MK.val(d, m) ? ' checked' : '') + '> ' + A.esc(m.name) + '</label>' + (S('dTime') ? '<input type="time" data-mt="' + m.id + '" value="' + A.esc((d.mt && d.mt[m.id]) || m.time || '') + '" title="השעה של ' + A.esc(m.name) + '">' : ''); }).join('') + '</fieldset>';
+    if (!only && MK.ofDay().length) b += '<fieldset class="sd-fs"><legend>סימונים</legend>' + MK.ofDay().map(function (m) { return '<label class="sd-inl"><input type="checkbox" data-md="' + m.id + '"' + (MK.val(d, m) ? ' checked' : '') + '> ' + A.esc(m.name) + '</label>' + (S('dTime') ? '<input type="time" data-mt="' + m.id + '" value="' + A.esc((d.mt && d.mt[m.id]) || '') + '" title="מתי למדתי, לא חובה: ' + A.esc(m.name) + '">' : ''); }).join('') + '</fieldset>';
     if (S('dEx') || (!only && (d.ex || []).length)) b += '<fieldset class="sd-fs sd-ex"><legend>הוספה ליום הזה — מוסר, תענ״ד או כל דבר אחר</legend><datalist id="ex-n">' + MK.defs().map(function (m) { return '<option value="' + A.esc(m.name) + '">'; }).join('') + '</datalist><div id="ex-l">' + (d.ex || []).map(function (x) { return exRow(x, ss); }).join('') + '</div><button type="button" class="a-btn is-s" id="ex-add">＋ הוספה</button></fieldset>';
     if (!only && (c.goals || []).length) b += '<fieldset class="sd-fs"><legend>יעדים אישיים</legend>' + c.goals.map(function (g) { return '<label class="sd-inl"><input type="checkbox" data-g="' + g.id + '"' + (d.g && d.g[g.id] ? ' checked' : '') + '> ' + A.esc(g.text) + '</label>'; }).join('') + '</fieldset>';
     b += (S('dDay') || (!only && d.note) ? '<label>הערה ליום <input type="text" id="dd-note" value="' + A.esc(d.note || '') + '"></label>' : '') + '</div>';
@@ -516,6 +516,10 @@ var SD = (function () {
     if (conf().autoIn === false) return null; var k = A.today(); await load([k]); var s = running(k); if (!s) return null;
     var t = A.hhmm(A.nowMin()); await enter(k, s.id, t); return { name: s.name, t: t };
   }
+  // יציאה אוטומטית (#225): סדר שהסתיים, עם כניסה ובלי יציאה, נסגר בשעת הסיום שלו. כבוי עד שמפעילים
+  async function autoOut() {
+    if (!conf().autoOut) return []; var t = A.today(), n = A.nowMin(), done = []; await load([A.add(t, -1), t]); for (var i = 0, ks = [A.add(t, -1), t]; i < 2; i++) { var k = ks[i], l = on(k).map(function (s) { return eff(k, s); }).filter(function (s) { var a = A.toMin(s.from), b = A.toMin(s.to), r = rec(k, s.id); if (s.kind === 'flex' || a == null || b == null || !r.in || r.out || r.abs || r.min) return false; if (b < a) b += 1440; return (k === t ? n : n + 1440) >= b && A.toMin(r.in) < b; }); if (l.length) { await edit(k, function (x) { l.forEach(function (s) { x.s[s.id].out = s.to; }); }); done = done.concat(l); } } return done;
+  }
   // חלונית קופצת: לאשר את השעה, או לכתוב שעה אחרת — למי שהתחיל ללמוד לפני שפתח את המחשב
   async function askIn() {
     var k = A.today(); await load([k]); var q = await A.get('a:ask', null), s, t, reg = false;
@@ -546,5 +550,5 @@ var SD = (function () {
     if (act === 'flex-toggle') { await edit(today, function (x) { x.s = x.s || {}; var o = x.s[id] = x.s[id] || {}; if (o.open) { (o.list = o.list || []).push({ s: o.open, e: A.hhmm(A.nowMin()) }); delete o.open; } else o.open = A.hhmm(A.nowMin()); }); A.refresh(); return true; }
     return false;
   }
-  return { has: has, conv: conv, absorb: absorb, start: start, list: list, on: on, byId: byId, load: load, day: day, rec: rec, edit: edit, minutes: minutes, spans: spans, tSpans: tSpans, parts: parts, over: over, absText: absText, sNotes: sNotes, dayMin: dayMin, timerMin: timerMin, summary: summary, todayBar: todayBar, sumRow: sumRow, todayClick: todayClick, tanadOn: tanadOn, status: status, grades: grades, gradeAt: gradeAt, eff: eff, goalOf: goalOf, goalMin: goalMin, goalMode: goalMode, markChange: markChange, autoIn: autoIn, askIn: askIn, running: running, enter: enter, notices: notices, KINDS: KINDS, resetMode: function () { mode = null; }, lateBy: lateBy, sederDialog: sederDialog, dayDialog: dayDialog };
+  return { has: has, conv: conv, absorb: absorb, start: start, list: list, on: on, byId: byId, load: load, day: day, rec: rec, edit: edit, minutes: minutes, spans: spans, tSpans: tSpans, parts: parts, over: over, absText: absText, sNotes: sNotes, dayMin: dayMin, timerMin: timerMin, summary: summary, todayBar: todayBar, sumRow: sumRow, todayClick: todayClick, tanadOn: tanadOn, status: status, grades: grades, gradeAt: gradeAt, eff: eff, goalOf: goalOf, goalMin: goalMin, goalMode: goalMode, markChange: markChange, autoIn: autoIn, autoOut: autoOut, askIn: askIn, running: running, enter: enter, notices: notices, KINDS: KINDS, resetMode: function () { mode = null; }, lateBy: lateBy, sederDialog: sederDialog, dayDialog: dayDialog };
 })();

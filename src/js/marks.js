@@ -1,6 +1,6 @@
 /* אברך — הסימונים של המשתמש (מוסר בוקר, מוסר ערב, תענ״ד וכל סימון אחר), ומה מוצג בעמודים.
-   a:conf.mk = [{ id, name, sign, time, min, per:'day'|'seder', sids, on, board, sum, count }]
-   ערך ביום: am/pm — ב-day.musar, tanad — ב-day.s[סדר].tanad (כמו בגרסאות הקודמות), והשאר ב-day.mk / day.s[סדר].mk. שעה בפועל — day.mt[id].
+   a:conf.mk = [{ id, name, sign, time, min, per:'day'|'seder', sids, on, board, sum, count, pop: תזכורת קופצת בשעה, snd, ref: ספר לפתיחה }]
+   ערך ביום: am/pm — ב-day.musar, tanad — ב-day.s[סדר].tanad (כמו בגרסאות הקודמות), והשאר ב-day.mk / day.s[סדר].mk. שעה בפועל — day.mt[id], רק אם המשתמש כתב אותה (#250).
    תוספת חד־פעמית ליום — day.ex = [{ n, t, m, sid }]. */
 'use strict';
 
@@ -11,6 +11,7 @@ var MK = (function () {
     return [{ id: 'am', name: 'מוסר בוקר', sign: 'מ', per: 'day', on: m.musar !== false, board: true, sum: true }, { id: 'pm', name: 'מוסר ערב', sign: 'ע', per: 'day', on: m.musar !== false, board: true, sum: true },
       { id: 'tanad', name: 'תענ״ד', sign: 'ת', per: 'seder', on: m.tanad !== false, board: m.tanadBoard !== false, sum: true }];
   }
+  function pops() { return ofDay().filter(function (m) { return m.pop && m.time; }); }
   function byId(id) { return defs().filter(function (m) { return m.id === id; })[0]; }
   function ofDay() { return defs().filter(function (m) { return m.on && m.per !== 'seder'; }); }
   function ofSeder(s) { return defs().filter(function (m) { return m.on && m.per === 'seder' && inSeder(m, s); }); }
@@ -37,10 +38,10 @@ var MK = (function () {
   // ------------------------------------------------------------ מה מוצג: כל פרט אפשר להסתיר
   var SHOW = [['hesbon', 'בואו חשבון', [['hsNone', '״לא סומן״ בסרגל השעות שלמעלה'], ['hsAuto', 'מילוי הלימוד מעצמו מהסדרים ומהטיימר'], ['hsText', 'התיבה ״מה עשיתי היום״'], ['hsTips', '״שימו לב״: סתירות והצעות'], ['hsWeek', 'השבוע לפי קטגוריות']]], ['sedarim', 'עמוד שמירת סדרים', [['easy', 'השורה על התוסף ״שמירת סדרים״'], ['today', 'שורת ״היום״ — כניסה ויציאה'], ['todayMarks', 'הסימונים והיעדים בשורת ״היום״'], ['askTime', 'כפתור ״בשעה…״ לרישום כניסה או יציאה בשעה אחרת'], ['was', 'כפתור ״הייתי״: מילוי כל שעות הסדר בלחיצה, ולחיצה נוספת מבטלת'], ['views', 'תצוגות שמורות'], ['sums', 'שורת הסיכום'], ['perSeder', 'סיכום לכל סדר'], ['legend', 'מקרא הסימנים']]],
     ['sums', 'שורת הסיכום', [['cMin', 'שעות לימוד'], ['cDays', 'ימים עם לימוד'], ['cFull', 'סדרים מלאים'], ['cLate', 'איחורים'], ['cPart', 'חלקיים'], ['cAbs', 'חיסורים'], ['cEx', 'תוספות חד־פעמיות'], ['cGoal', 'ימים ביעד'], ['cGoals', 'יעדים אישיים']]],
-    ['board', 'בלוח ובטבלה', [['gDate', 'התאריך הלועזי'], ['hol', 'שמות החגים, הצומות ובין הזמנים'], ['chips', 'הסדרים בלוח'], ['chipT', 'השעות שנרשמו בכל סדר, בקטן, בלוח'], ['tot', 'סך הלימוד ביום'], ['note', 'הערות'], ['hes', 'קישור לבואו חשבון']]], ['more', 'עוד', [['splash', 'עמוד הכניסה בפתיחת התוסף'], ['streak', 'רצף ימי לימוד בעמוד הבית'], ['cmp', 'השוואה לתקופה הקודמת בסיכום וגרפים'], ['mail', 'שליחת הסיכום במייל'], ['report', 'כפתורי דיווח ושליחה במסגרת'], ['tkHome', 'תזכורת בעמוד הבית למשימות שהגיע זמנן']]],
+    ['board', 'בלוח ובטבלה', [['gDate', 'התאריך הלועזי'], ['hol', 'שמות החגים, הצומות ובין הזמנים'], ['chips', 'הסדרים בלוח'], ['chipT', 'השעות שנרשמו בכל סדר, בקטן, בלוח'], ['tot', 'סך הלימוד ביום'], ['note', 'הערות'], ['hes', 'קישור לבואו חשבון']]], ['chav', 'חברותא', [['chZaksh', 'הכרטיס של ״חברותא״ מאת יהודה זקש']]], ['more', 'עוד', [['splash', 'עמוד הכניסה בפתיחת התוסף'], ['streak', 'רצף ימי לימוד בעמוד הבית'], ['cmp', 'השוואה לתקופה הקודמת בסיכום וגרפים'], ['mail', 'שליחת הסיכום במייל'], ['report', 'כפתורי דיווח ושליחה במסגרת'], ['tkHome', 'תזכורת בעמוד הבית למשימות שהגיע זמנן']]],
     ['day', 'בחלונית היום', [['dBrk', 'הפסקה'], ['dAbs', 'חיסור'], ['dWhy', 'סיבה'], ['dNote', 'הערה לסדר'], ['dTime', 'השעה של כל סימון'], ['dEx', 'הוספה חד־פעמית'], ['dDay', 'הערה ליום']]]];
   function show(k) { return (conf().show || {})[k] !== false; }
   var STD = { full: ['✓', 'מלא'], late: ['⏱', 'איחור'], part: ['◐', 'חלקי'], abs: ['✕', 'חיסור'], none: ['·', 'לא נרשם'], future: ['', ''] };
   function st(k) { var x = (conf().st || {})[k] || {}; return [x.s != null ? x.s : STD[k][0], x.n || STD[k][1]]; }
-  return { defs: defs, byId: byId, ofDay: ofDay, ofSeder: ofSeder, inSeder: inSeder, val: val, put: put, times: times, minutes: minutes, sign: sign, exText: exText, SHOW: SHOW, show: show, st: st, STD: STD };
+  return { pops: pops, defs: defs, byId: byId, ofDay: ofDay, ofSeder: ofSeder, inSeder: inSeder, val: val, put: put, times: times, minutes: minutes, sign: sign, exText: exText, SHOW: SHOW, show: show, st: st, STD: STD };
 })();

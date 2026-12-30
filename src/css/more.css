@@ -61,3 +61,30 @@
 .ls-t p { margin: 0; padding: .3em .5em; line-height: 1.6; }
 .ls-t p.is-now { background: var(--color-secondary-container); color: var(--color-on-secondary-container); }
 .ls-h { font-size: .85em; }
+/* 0.18.0 — בן עליה, שעון מעורר, אנשי קשר, לוח מקשים, דיבור לתיבה */
+.no-br .need-br { display: none !important; }
+.kb-w i.is-p { background: var(--color-secondary); }
+.hn-f { margin-top: .8em; }
+.hn-f textarea { display: block; width: 100%; box-sizing: border-box; resize: vertical; user-select: text; }
+.hn-p { padding: .5em 0; border-bottom: 1px solid var(--color-outline-variant); }
+.hn-p summary, #hn-lib summary { cursor: pointer; }
+.dl-bar { height: .5em; margin: .35em 0; border-radius: var(--radius); background: var(--color-surface-container-highest); overflow: hidden; }
+.dl-bar i { display: block; height: 100%; background: var(--color-tertiary); }
+.al-p { display: grid; justify-items: center; gap: .4em; text-align: center; }
+.al-p > .ic { width: 3em; height: 3em; color: var(--color-primary); animation: al-ring 1.2s ease-in-out infinite; }
+@keyframes al-ring { 0%, 60%, 100% { transform: rotate(0); } 15%, 45% { transform: rotate(9deg); } 30% { transform: rotate(-9deg); } }
+@media (prefers-reduced-motion: reduce) { .al-p > .ic { animation: none; } }
+.a-big { font-size: 1.4em; margin: 0; }
+.ct-n { display: flex; align-items: center; gap: .7em; flex-wrap: wrap; padding: .15em 0; }
+.dk-b { display: inline-flex; gap: .2em; margin-inline-start: .3em; vertical-align: middle; }
+.dk-p { position: fixed; z-index: 10050; bottom: .8em; left: 50%; transform: translateX(-50%); display: grid; gap: .3em; padding: .6em; border: 1px solid var(--color-outline-variant); border-radius: var(--radius); background: var(--color-surface); color: var(--color-on-surface); box-shadow: 0 4px 18px var(--color-shadow); }
+.dk-p > div { display: flex; gap: .3em; justify-content: center; }
+.dk-p.is-n > div:not(:last-child) { direction: ltr; }
+.dk-p button { min-width: 2.4em; min-height: 2.4em; font: inherit; border: 1px solid var(--color-outline-variant); border-radius: var(--radius); background: var(--color-surface-container-low); color: inherit; cursor: pointer; }
+.dk-p.is-n button { min-width: 3.4em; }
+.dk-p button:hover { background: var(--color-surface-container-highest); }
+.cmd-m { border: 0; background: none; color: var(--color-on-surface-variant); cursor: pointer; padding: .3em; border-radius: var(--radius); display: inline-flex; }
+.cmd-m.is-on { background: var(--surface-warning-container); color: var(--surface-on-warning-container); }
+a.cmd-i, a.a-btn { text-decoration: none; color: inherit; }
+.lk-b .a-btn[disabled] { opacity: .55; cursor: not-allowed; }
+.kb-m .sd-chip { display: inline-block; }
