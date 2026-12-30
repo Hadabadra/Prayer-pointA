@@ -5,6 +5,13 @@
 ## מתוכנן
 - **מצב עיצוב אישי:** כפתור שמפעיל מצב עריכה. במצב הזה בוחרים משבצת וגוררים אותה למקום הנוח, משנים את סדר העמודים, ושומרים. עדיין לא בוצע.
 
+## 0.20.0 — כ׳ בטבת תשפ״ז (30/12/2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.20.0/kollel-0.20.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.20.0/kollel-standalone-0.20.0.html)
+
+- **עמוד חדש, ״טלפון״:** לוח מקשים, שיחות אחרונות, אנשי קשר והגדרות החיוג. בעמוד החברותא נשארו החברותות, ההקלטות והתמלולים.
+- **מענה אוטומטי והודעות** (ניסיוני, עם ״אחת שאלתי״ 1.0.18): בזמן הסדר המחשב עונה למתקשר, משמיע הודעה, ומקליט את מה שהשאיר. אפשר להקליט את ההודעה בקולכם, ולתמלל את מה שהתקבל ([#228](https://github.com/Hadabadra/Prayer-pointA/issues/228)).
+- **לימוד משני מחשבים:** לכל חברותא קוד קבוע. מכאן נכנסים בלחיצה, ורואים אם החברותא מחובר. עובד עם ״חברותא״ מאת יהודה זקש ([#239](https://github.com/Hadabadra/Prayer-pointA/issues/239)).
+
 ## 0.19.0 — כ׳ בטבת תשפ״ז (30/12/2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.19.0/kollel-0.19.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.19.0/kollel-standalone-0.19.0.html)
 

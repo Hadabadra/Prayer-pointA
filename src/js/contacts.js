@@ -5,7 +5,7 @@
 'use strict';
 
 var CT = (function () {
-  var open = '', ERR = { no_bluetooth: 'אין במחשב Bluetooth פעיל', not_paired: 'הטלפון אינו מצומד למחשב. מצמידים אותו בהגדרות ה־Bluetooth של Windows', not_found: 'צריך לעדכן את ״אחת שאלתי״ לגרסה 1.0.14 ומעלה', forbidden: 'הסנכרון לא אושר בחלון של ״אחת שאלתי״' };
+  var open = 'cont', ERR = { no_bluetooth: 'אין במחשב Bluetooth פעיל', not_paired: 'הטלפון אינו מצומד למחשב. מצמידים אותו בהגדרות ה־Bluetooth של Windows', not_found: 'צריך לעדכן את ״אחת שאלתי״ לגרסה 1.0.14 ומעלה', forbidden: 'הסנכרון לא אושר בחלון של ״אחת שאלתי״' };
   function data() { return A.peek('x:cont') || { list: [] }; }
   async function load() { var d = (await A.get('x:cont', null)) || {}; d.list = d.list || []; await A.set('x:cont', d); return d; }
   function num(s) { return String(s || '').replace(/[^\d+*#]/g, '').replace(/^(?:\+|00)972(?=\d{8,9}$)/, '0'); }
@@ -37,7 +37,7 @@ var CT = (function () {
   }
   // בחירת איש קשר לתיבה: מחזיר [שם, מספר]
   async function choose() {
-    await load(); if (!data().list.length) { A.toast('עוד אין אנשי קשר. מוסיפים אותם בעמוד החברותא', ''); return null; } var draw = function (b) { b.querySelector('#cp-l').innerHTML = find(b.querySelector('#cp-q').value.trim() || ' ', 60).concat(b.querySelector('#cp-q').value.trim() ? [] : data().list.slice(0, 60)).map(function (c) { return '<button type="button" class="aw-hit" data-v="' + A.esc(c[1]) + '"><b>' + A.esc(c[0]) + '</b> <small class="muted ltr">' + A.esc(c[1]) + '</small></button>'; }).join('') || '<p class="muted">לא נמצא.</p>'; };
+    await load(); if (!data().list.length) { A.toast('עוד אין אנשי קשר. מוסיפים אותם בעמוד הטלפון', ''); return null; } var draw = function (b) { b.querySelector('#cp-l').innerHTML = find(b.querySelector('#cp-q').value.trim() || ' ', 60).concat(b.querySelector('#cp-q').value.trim() ? [] : data().list.slice(0, 60)).map(function (c) { return '<button type="button" class="aw-hit" data-v="' + A.esc(c[1]) + '"><b>' + A.esc(c[0]) + '</b> <small class="muted ltr">' + A.esc(c[1]) + '</small></button>'; }).join('') || '<p class="muted">לא נמצא.</p>'; };
     var r = await A.dialog('בחירה מאנשי הקשר', '<input type="search" class="q-in" id="cp-q" placeholder="שם או מספר" autocomplete="off"><div id="cp-l" class="ct-l dt-l"></div>', [['ביטול', '']], function (b) { b.querySelector('#cp-q').addEventListener('input', function () { draw(b); }); draw(b); }); return r.v ? [nameOf(r.v), r.v] : null;
   }
   // מייל: בתוסף הדואר של חד בדרא אם הוא מותקן, ואם לא — בתוכנת המייל של המחשב
@@ -96,7 +96,7 @@ var CT = (function () {
     return { timed: timed, l: l.filter(function (c) { var n = num(c.number); if (!n || seen[n]) return false; return (seen[n] = 1); }).slice(0, 15) };
   }
 
-  // ------------------------------------------------------------ החלקים בעמוד החברותא
+  // ------------------------------------------------------------ החלקים בעמוד הטלפון
   function row(c, chav) { return '<div class="ch-r ct-r"><div class="kb-m"><b>' + A.esc(c[0]) + '</b><small class="muted ltr">' + A.esc(c[1]) + '</small></div><span class="ch-b"><button type="button" class="a-btn is-s" data-ct="dial" data-n="' + A.esc(c[1]) + '">' + IC('phone') + 'חיוג</button>' + (chav ? '<button type="button" class="a-link" data-ct="chav" data-n="' + A.esc(c[1]) + '" data-w="' + A.esc(c[0]) + '">לקבוע חברותא</button>' : '') + '</span></div>'; }
   function prow(x) { return '<div class="ch-r ct-r"><div class="kb-m"><b>' + A.esc(x.n) + '</b>' + (x.g ? ' <small class="sd-chip">' + A.esc(x.g) + '</small>' : '') + x.p.map(function (q) { return '<div class="ct-n"><span class="ltr">' + A.esc(q) + '</span><button type="button" class="a-link need-br" data-ct="dial" data-n="' + A.esc(q) + '">חיוג</button><button type="button" class="a-link" data-ct="chav" data-n="' + A.esc(q) + '" data-w="' + A.esc(x.n) + '">לקבוע חברותא</button></div>'; }).join('') + (x.m || []).map(function (q) { return '<div class="ct-n"><button type="button" class="a-link ltr" data-ct="mail" data-n="' + A.esc(q) + '">' + A.esc(q) + '</button></div>'; }).join('') + (x.a ? '<div class="ct-n"><button type="button" class="a-link" data-ct="addr" data-n="' + A.esc(x.a) + '">' + A.esc(x.a) + '</button></div>' : '') + '</div><span class="ch-b"><button type="button" class="a-link" data-ct="cedit" data-w="' + A.esc(x.n) + '">עריכה</button></span></div>'; }
   function b(a, t, p) { return '<button type="button" class="a-btn is-s' + (p ? ' is-pri' : '') + '" data-ct="' + a + '">' + t + '</button>'; }
