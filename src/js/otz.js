@@ -5,7 +5,10 @@
 var OT = (function () {
   function n(s) { return FP.norm(s).replace(/["'״׳.,:!?]/g, '').replace(/\s+/g, ' ').trim(); }
   function near(q, l, f) { var x = n(q), e = l.filter(function (o) { return n(f(o)) === x; }); if (e.length) return e[0]; var c = l.map(function (o) { return [FZ.dist(x, n(f(o))), o]; }).filter(function (o) { return o[0] <= FZ.limit(x.length); }).sort(function (a, b) { return a[0] - b[0]; }); return c.length && (!c[1] || c[1][0] > c[0][0]) ? c[0][1] : null; }
-  function plugin(q) { return near(q.replace(/^ה(?=תוסף )/, '').replace(/^תוסף /, ''), AW.plugins(), function (p) { return p[0]; }); }
+  // קודם התוספים שמותקנים באוצריא, ורק אחריהם הרשימה שלנו מהחנות. INST: [[שם, '', מזהה]]
+  var INST = [];
+  async function installed() { if (!FL.can()) return INST; var r = await A.raw('plugin.listInstalled'); if (r.ok && Array.isArray(r.data)) INST = r.data.filter(function (p) { return p.enabled !== false && p.pluginId !== 'com.otzaria.kollel-tracker' && p.name; }).map(function (p) { return [p.name, (AW.plugins().filter(function (x) { return x[2] === p.pluginId; })[0] || ['', ''])[1], p.pluginId]; }); return INST; }
+  function plugin(q) { q = q.replace(/^ה(?=תוסף )/, '').replace(/^תוסף /, ''); var f = function (p) { return p[0]; }, x = near(q, INST, f); if (x) return x; var w = n(q), h = w.length > 2 ? INST.filter(function (p) { return (' ' + n(p[0]) + ' ').indexOf(' ' + w + ' ') >= 0; }) : []; return h.length === 1 ? h[0] : near(q, AW.plugins(), f); }
   function page(q) { var L = A.order.filter(function (i) { return !A.hidden(i); }), t = q.replace(/^ה?עמוד /, ''), T = function (i) { return A.titleOf(i); }, id = near(t, L, T); if (id) return id; var h = L.filter(function (i) { return n(T(i)).split(' ').some(function (w) { return w === n(t) || w === 'ו' + n(t); }); }); return h.length === 1 ? h[0] : null; }
 
   // מבין משפט שלם. מחזיר { title, d } או null. weak: המשפט לא הובן אחרת, ולכן מותר גם ניסוח כללי (״פתח X״ בלי ״ספר״)
@@ -15,7 +18,7 @@ var OT = (function () {
     if ((m = s.match(/^(?:איתור|לאתר|אתר|תאתר|(?:חפש|לחפש|תחפש|חיפוש|מצא|תמצא|למצוא))(?: לי)?(?: את)? ה?ספר(?:ים)? (.+)$/)) || (m = s.match(/^(?:איתור|לאתר|אתר|תאתר)(?: לי)? (.+)$/))) return { title: 'איתור הספר ' + m[1], d: { op: 'locate', q: m[1] } };
     var W = '(?:ב?אוצריא|ב?ספריי?ה|ב?ספריית אוצריא|ב?כל הספרים|בספרים)'; m = s.match(new RegExp('^(?:חפש|לחפש|תחפש|חיפוש|מצא|תמצא|למצוא|איפה (?:כתוב|מופיע|מובא|נמצא)|היכן (?:כתוב|מופיע|מובא|נמצא))(?: לי)?(?: את)? (.+?)\\??$')); if (m && (/^(?:חפש|תחפש|איפה|היכן)/.test(s) || new RegExp('(?: |^)' + W + '(?: |$)').test(m[1]) || weak && /^(?:חיפוש|לחפש)/.test(s))) { x = m[1].replace(new RegExp('^' + W + '(?: את| על)? '), '').replace(new RegExp(' ' + W + '$'), '').replace(/^["״]|["״]$/g, '').trim(); if (x) return { title: 'חיפוש באוצריא: ' + x, d: { op: 'search', q: x } }; }
     m = s.match(/^(?:פתח|תפתח|לפתוח|פתיחת|הפעל|תפעיל|להפעיל|כנס ל|היכנס ל|להיכנס ל|עבור ל|לעבור ל|תראה|הצג|להציג)(?: לי)?(?: את)? ?(.+)$/); if (!m) return null; x = m[1].trim(); var p;
-    if (/^ה?תוסף /.test(x)) { p = plugin(x); return p ? { title: 'פתיחת התוסף ' + p[0], d: { op: 'plugin', uid: p[2] || '', store: p[1] } } : { title: 'חיפוש התוסף בחנות של אוצריא', d: { op: 'store' }, note: 'התוסף ״' + x.replace(/^ה?תוסף /, '') + '״ אינו ברשימה שלנו.' }; }
+    if (/^ה?תוסף /.test(x)) { p = plugin(x); return p ? { title: 'פתיחת התוסף ' + p[0], d: { op: 'plugin', uid: p[2] || '', store: p[1] } } : { title: 'פתיחת התוסף ' + x.replace(/^ה?תוסף /, ''), d: { op: 'store', q: x.replace(/^ה?תוסף /, '') }, note: 'נחפש קודם בתוספים המותקנים. אם הוא לא שם, תיפתח החנות של אוצריא.' }; }
     if (/^(?:ה?ספר|מסכת|גמרא) /.test(x)) return { title: 'פתיחה באוצריא: ' + x, d: { op: 'book', q: x.replace(/^ה?ספר /, '') } };
     p = page(x); if (p) return { title: 'פתיחת העמוד ' + A.titleOf(p), d: { op: 'page', id: p } }; p = plugin(x); if (p) return { title: 'פתיחת התוסף ' + p[0], d: { op: 'plugin', uid: p[2] || '', store: p[1] } };
     return weak && /^(?:פתח|תפתח|פתיחת) /.test(s) ? { title: 'פתיחה באוצריא: ' + x, d: { op: 'book', q: x } } : null;
@@ -40,9 +43,9 @@ var OT = (function () {
     var at = rest ? await place(hit.b, rest) : null; await BK.open({ b: hit.b, i: at ? at.i : 0 }); if (rest && !at) A.toast('הספר נפתח. המקום ״' + rest + '״ לא נמצא בתוכן העניינים', '');
   }
   async function run(d) {
-    if (d.op === 'page') return A.go(d.id); if (d.op === 'ys') return YS.out(); if (d.op === 'plugin') return AW.openPlug(d.uid, d.store); if (d.op === 'store') return A.openUrl('https://otzaria.org/plugins');
+    if (d.op === 'page') return A.go(d.id); if (d.op === 'ys') return YS.out(); if (d.op === 'plugin') return AW.openPlug(d.uid, d.store); if (d.op === 'store') { await installed(); var pl = d.q && plugin(d.q); if (pl) return AW.openPlug(pl[2], pl[1]); A.toast('התוסף ״' + (d.q || '') + '״ אינו מותקן. נפתחת החנות של אוצריא', ''); return A.openUrl('https://otzaria.org/plugins'); }
     if (!FL.can()) return A.toast('ספרים וחיפוש בספרייה פועלים רק בתוך אוצריא', 'error');
     try { if (d.op === 'search') await search(d.q); else await book(d.q, d.op === 'locate'); } catch (e) { if (e.code === 'perm') A.toast('אוצריא לא אפשרה לקרוא את רשימת הספרים. מאשרים את ההרשאה בהגדרות התוסף', 'error'); else throw e; }
   }
-  return { read: read, run: run, page: page };
+  return { read: read, run: run, page: page, installed: installed };
 })();
