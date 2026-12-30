@@ -2348,6 +2348,8 @@
   "עוד לא נקבעה חברותא. אפשר גם לכתוב בתיבה למעלה: ״חברותא עם משה בימים א׳ עד ה׳ בשעה 4״.": "No Chavruta set yet. You can also type in the box above: \"Chavruta with Moshe Sunday to Thursday at 4\".",
   "שם או מספר": "Name or number",
   "שם או מספר טלפון": "Name or phone number",
+  "אנשי קשר מתאימים": "Matching contacts",
+  "אפשר לחפש שם גם לפי האותיות שעל המקשים.": "You can also search for a name by the letters on the keys.",
   "להתחיל טיימר לימוד עם חיוג לחברותא או לקו שיעורים": "Start a study timer when calling a Chavruta or lesson line",
   "ישיר מהמחשב": "Direct from computer",
   "בתוכנה אחרת": "In another program",

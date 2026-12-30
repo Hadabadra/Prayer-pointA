@@ -20,6 +20,12 @@ var CT = (function () {
     var d = num(q), w = nrm(q).split(/\s+/).filter(Boolean); if (!w.length) return [];
     return data().list.map(function (c) { var n = nrm(c[0]), s = 0; if (/^[\d+*#\s-]+$/.test(q)) s = c[1].indexOf(d) === 0 ? 2 : d.length > 3 && c[1].indexOf(d) > 0 ? 1 : 0; else if (w.every(function (x) { return n.indexOf(x) >= 0; })) s = n === nrm(q) ? 4 : n.indexOf(w[0]) === 0 ? 3 : (' ' + n).indexOf(' ' + w[0]) >= 0 ? 2 : 1; return [s, c]; }).filter(function (x) { return x[0]; }).sort(function (a, b) { return b[0] - a[0] || (a[1][0] < b[1][0] ? -1 : 1); }).slice(0, max || 30).map(function (x) { return x[1]; });
   }
+  // לפי האותיות שעל המקשים: 2 = אבג וכו׳, גם באנגלית. 0 באמצע מפריד בין מילים. השם הפרטי או המשפחה מתחילים ברצף שהוקש
+  var KEY = {}; ['אבגabc', 'דהוdef', 'זחטghi', 'יכלjkl', 'מנmno', 'סעפpqrs', 'צקרtuv', 'שתwxyz'].forEach(function (l, i) { l.split('').forEach(function (c) { KEY[c] = String(i + 2); }); });
+  function keys(q, max) {
+    q = String(q || '').trim(); if (!/^[2-9][02-9]+$/.test(q)) return []; var w = q.split('0').filter(Boolean);
+    return data().list.map(function (c) { var n = nrm(c[0]).split(/[\s\/_]+/).map(function (x) { return x.split('').map(function (y) { return KEY[y] || (/\d/.test(y) ? y : ''); }).join(''); }), left = n.slice(), first = n[0].indexOf(w[0]) === 0; return [w.every(function (x) { var i = left.findIndex(function (y) { return y.indexOf(x) === 0; }); if (i < 0) return false; left.splice(i, 1); return true; }) ? (first ? 2 : 1) : 0, c]; }).filter(function (x) { return x[0]; }).sort(function (a, b) { return b[0] - a[0] || a[1][0].localeCompare(b[1][0], 'he'); }).slice(0, max || 30).map(function (x) { return x[1]; });
+  }
   function nameOf(p) { p = num(p); var c = data().list.filter(function (x) { return x[1] === p; })[0]; return c ? c[0] : ''; }
 
   // אדם אחד לכל שם, עם כל המספרים שלו
@@ -138,5 +144,5 @@ var CT = (function () {
   async function change(e) { if (e.target.id !== 'ct-file') return false; var f = e.target.files[0]; if (!f) return true; var l = read(decode(await f.arrayBuffer())); var im = Object.keys(l.info || {}).length; if (!l.length && !im) { A.toast('לא נמצאו בקובץ אנשי קשר', 'error'); return true; } open = 'cont'; var n = await save(l, 'add'); A.toast(l.length + ' מספרים' + (im ? ' ו־' + im + ' מיילים וכתובות' : '') + ' נקראו', 'ok'); A.refresh(); return true; }
   // השלמת שם בזמן הקלדה: input + datalist, ומילוי המספר כשנבחר שם מהרשימה
   function complete(inp, dl, tel) { inp.setAttribute('list', dl.id); inp.addEventListener('input', function () { var v = inp.value.trim(), l = v ? find(v, 15) : []; dl.innerHTML = l.map(function (c) { return '<option value="' + A.esc(c[0]) + '">' + A.esc(c[1]) + '</option>'; }).join(''); var x = l.filter(function (c) { return c[0] === v; })[0]; if (x && tel && (!tel.value || tel._ct)) { tel.value = x[1]; tel._ct = 1; } }); }
-  return { people: people, choose: choose, mail: mail, ringOf: ringOf, linesHtml: linesHtml, missHtml: missHtml, load: load, clean: clean, phone: phone, find: find, near: function (q) { return !exact(q, 1).length; }, read: read, decode: decode, html: html, wire: wire, click: click, change: change, complete: complete, num: num, nameOf: nameOf, missed: missed };
+  return { people: people, choose: choose, mail: mail, ringOf: ringOf, linesHtml: linesHtml, missHtml: missHtml, load: load, clean: clean, phone: phone, find: find, keys: keys, near: function (q) { return !exact(q, 1).length; }, read: read, decode: decode, html: html, wire: wire, click: click, change: change, complete: complete, num: num, nameOf: nameOf, missed: missed };
 })();
