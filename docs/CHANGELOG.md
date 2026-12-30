@@ -5,6 +5,17 @@
 ## מתוכנן
 - **מצב עיצוב אישי:** כפתור שמפעיל מצב עריכה. במצב הזה בוחרים משבצת וגוררים אותה למקום הנוח, משנים את סדר העמודים, ושומרים. עדיין לא בוצע.
 
+## 0.19.0 — כ׳ בטבת תשפ״ז (30/12/2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.19.0/kollel-0.19.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.19.0/kollel-standalone-0.19.0.html)
+
+- **״לשקוד״:** התוסף מזהה אם מותקנת הגרסה החדשה של ״לשקוד״, ואז עוברים הסימונים לשני הכיוונים ושם הלימוד של היום. עוברים סימונים בלבד, ולא ביטולים. כשהיא לא מותקנת, זה כתוב ליד הכפתורים.
+- **היום בלימוד היומי:** כשיש לימוד מחובר ל״לשקוד״, היום מתחלף לפי ״מעבר יום״ שבלוח השנה של אוצריא. אפשר לשנות בהגדרות. מ״לשקוד״ מתקבל גם תאריך של מחר.
+- **ייבוא אנשי קשר:** קובץ בקידוד עברי ישן כבר לא נקרא משובש, וקובצי Google ו־Outlook נקראים לפי הכותרות ([#256](https://github.com/Hadabadra/Prayer-pointA/issues/256)).
+- **בן עליה:** בחירת טווח במעקב ([#257](https://github.com/Hadabadra/Prayer-pointA/issues/257)).
+- **חיוג ישיר שנכשל:** מוסבר למה, ואפשר לנסות שוב או לחייג בתוכנה אחרת ([#260](https://github.com/Hadabadra/Prayer-pointA/issues/260)).
+- ״באג״, ״יש תקלה״ או ״רוצה לרשום תגובה״ בכתיבה החופשית פותחים דיווח ([#259](https://github.com/Hadabadra/Prayer-pointA/issues/259)). לקו ״קול הלשון״ נוספה שלוחה 1 ([#258](https://github.com/Hadabadra/Prayer-pointA/issues/258)).
+- **הרשאות חדשות:** קריאת הגדרות וקריאת לוח השנה, בשביל ״מעבר יום״.
+
 ## 0.18.1 — כ׳ בטבת תשפ״ז (30/12/2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.18.1/kollel-0.18.1.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.18.1/kollel-standalone-0.18.1.html)
 
