@@ -5,6 +5,11 @@
 ## מתוכנן
 - **מצב עיצוב אישי:** כפתור שמפעיל מצב עריכה. במצב הזה בוחרים משבצת וגוררים אותה למקום הנוח, משנים את סדר העמודים, ושומרים. עדיין לא בוצע.
 
+## 0.18.1 — כ׳ בטבת תשפ״ז (30/12/2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.18.1/kollel-0.18.1.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.18.1/kollel-standalone-0.18.1.html)
+
+- **2:00 בלילה או בצהריים?** כשנבחרה שעה בין 1:00 ל־5:59 מופיע לידה ״בלילה״, וכפתור אחד מחליף אותה לאחר הצהריים ([#235](https://github.com/Hadabadra/Prayer-pointA/issues/235)).
+
 ## 0.18.0 — כ׳ בטבת תשפ״ז (30/12/2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.18.0/kollel-0.18.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.18.0/kollel-standalone-0.18.0.html)
 
