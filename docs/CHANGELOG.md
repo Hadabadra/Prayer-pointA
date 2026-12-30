@@ -5,6 +5,12 @@
 ## מתוכנן
 - **מצב עיצוב אישי:** כפתור שמפעיל מצב עריכה. במצב הזה בוחרים משבצת וגוררים אותה למקום הנוח, משנים את סדר העמודים, ושומרים. עדיין לא בוצע.
 
+## 0.21.1 — כ״א בטבת תשפ״ז (30/12/2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.21.1/kollel-0.21.1.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.21.1/kollel-standalone-0.21.1.html)
+
+- **תיקון, שמות בשיחות האחרונות:** במקום השם הופיע ״URL CHARSET=UTF-8״. עכשיו מוצג השם האמיתי, או השם מאנשי הקשר. גם מה שכבר נשמר מתוקן מעצמו.
+- **לימוד משני מחשבים:** בכרטיס ובהגדרות כתוב איך מכבים לגמרי ואיך מפסיקים לזמן מה. כתוב גם שללימוד מרחוק, דרך האינטרנט, צריך את התוסף המלא ״חברותא״ של יהודה זקש, עם קישור להורדה ולהסבר בפורום ([#239](https://github.com/Hadabadra/Prayer-pointA/issues/239)).
+
 ## 0.21.0 — כ״א בטבת תשפ״ז (30/12/2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.21.0/kollel-0.21.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.21.0/kollel-standalone-0.21.0.html)
 

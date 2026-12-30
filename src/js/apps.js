@@ -8,7 +8,7 @@ var AP = (function () {
     { id: 'kolscribe', app: 1, n: '״קול סופר״', d: 'תמלול במחשב עצמו, בלי לשלוח את ההקלטה. מאת חיים אליעזר שלמה.', dl: 'https://github.com/CESHLOMO/live-transcribe/releases/latest' },
     { id: 'katvan', n: '״כתבן״', d: 'תוסף התמלול וזיהוי הטקסט של ״קול סופר״.', plug: ['ceshlomo.katvan', '6b21891582d3c9caf0e4162f'] },
     { id: 'word', n: '״וורד לאוצריא״', d: 'עריכת התמלול וההערות כמסמך, בתוך אוצריא.', plug: 1 },
-    { id: 'chavruta', app: 1, n: '״חברותא״', d: 'הגשר ללימוד משני מחשבים. ״אברך״ מסנכרן דרכו בעצמו, והתוסף שבהתקנה הוא רשות. מאת יהודה זקש.', plug: ['io.github.yehudazakesh.chavruta', 'https://otzaria.org/forum/topic/2412'], dl: 'https://github.com/yeuda-zaksh/chavruta/releases/latest' },
+    { id: 'chavruta', app: 1, n: '״חברותא״', d: 'הגשר ללימוד משני מחשבים. ״אברך״ מסנכרן דרכו בעצמו, והתוסף שבהתקנה דרוש רק ללימוד מרחוק, דרך האינטרנט. מאת יהודה זקש.', plug: ['io.github.yehudazakesh.chavruta', 'https://otzaria.org/forum/topic/2412'], dl: 'https://github.com/yeuda-zaksh/chavruta/releases/latest' },
     { id: 'diburit', app: 1, n: '״דיבורית״', d: 'חיוג ושיחות מהמחשב, בתוכנה נפרדת. אפשר להביא ממנה את אנשי הקשר. מאת YAHBDK.', dl: 'https://gitlab.com/YAHBDK/diburit' },
     { id: 'phonepc', app: 1, v: '1.0.19', n: '״הטלפון במחשב״', d: 'חיוג ושיחות מהמחשב דרך טלפון כשר, ל־Windows 11 או 10. לחיוג דרכה: הגדרות הטלפון ← בתוכנה אחרת. המספר נכנס לשדה החיוג שלה, ושם לוחצים ״חיוג״. מאת Xnet2.', dl: 'https://github.com/Xnet2/kosher-phone-pc/releases/latest', dl10: 'https://github.com/Xnet2/kosher-phone-pc-win10/releases/latest' },
     { id: 'maps', app: 1, n: 'MapsOffline', d: 'מפות וניווט בלי אינטרנט, לפתיחת כתובת של אירוע. מאת יוסי מחשבים.', dl: 'https://github.com/yossi8765/MapsOffline/releases/latest' },
