@@ -27,7 +27,7 @@
     var t = A.hhmm(A.nowMin()); await SD.enter(k, s.id, t); return msg('נרשמה כניסה ל' + s.name + ' ב־' + t, { ask: 1 });
   }
 
-  Otzaria.on('plugin.boot', function (p) { if (p && p.app && p.app.runMode && p.app.runMode !== 'background') return; startup().catch(function () {}); EN.start(true); AL.start(true); ZR.start(true).catch(function () {}); });
+  Otzaria.on('plugin.boot', function (p) { if (p && p.app && p.app.runMode && p.app.runMode !== 'background') return; startup().catch(function () {}); EN.start(true); AL.start(true); PF.start(true); ZR.start(true).catch(function () {}); });
   Otzaria.on('navigation.changed', function () { remind().catch(function () {}); EN.tick().catch(function () {}); ZR.apply().catch(function () {}); });
   Otzaria.on('reader.toolbar_item_clicked', function (d) {
     var id = String((d && (d.id || d.itemId)) || ''), m = id.match(/^av-(start|pause|resume|stop)$/);

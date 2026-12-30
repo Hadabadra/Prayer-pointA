@@ -43,7 +43,7 @@ var FT = (function () {
       case 'money': x = { id: A.uid('m'), kind: d.kind, date: d.date, sum: d.sum, text: d.text }; await push('a:money', x); a.fix = function () { return PL.editMoney(x); }; return;
       case 'plan': x = { id: A.uid('p'), log: {}, name: d.name, what: d.what, from: d.from, to: d.to, total: d.total, unit: d.unit, days: d.days, reviews: 2, alert: true, subs: ['month', 'week'], goals: [], src: 'free' }; await push('a:plan', x); a.fix = function () { return ST.edit(x); }; return;
       case 'plog': await keep('a:plan'); l = await A.get('a:plan', []); l.forEach(function (p) { if (p.id === d.id) { p.log = p.log || {}; p.log[d.k] = (+p.log[d.k] || 0) + d.n; } }); return A.set('a:plan', l);
-      case 'goal+': await keep('a:conf'); c = await A.get('a:conf', {}); (c.goals = c.goals || []).push({ id: A.uid('g'), text: d.text }); return A.set('a:conf', c);
+      case 'goal+': await keep('a:conf'); c = await A.get('a:conf', {}); (c.goals = c.goals || []).push({ id: A.uid('g'), text: d.text, since: A.today() }); return A.set('a:conf', c);
       case 'seder+': await keep('a:conf'); c = await A.get('a:conf', {}); x = { id: A.uid('s'), name: d.name, kind: d.kind, from: d.from, to: d.to, days: d.days, since: A.today() }; (c.sedarim = c.sedarim || []).push(x); await A.set('a:conf', c); a.fix = function () { return SD.sederDialog(x); }; return;
       case 'goal': return editDay(d.k, function (q) { q.g = q.g || {}; q.g[d.id] = 1; });
       case 'mark': return editDay(d.k, function (q) { d.ids.forEach(function (id) { var m = MK.byId(id); if (!m) return; if (m.per === 'seder') (d.sids || []).forEach(function (s) { MK.put(q, m, s, true); }); else MK.put(q, m, null, true); }); });

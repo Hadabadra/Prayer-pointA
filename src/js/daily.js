@@ -1,5 +1,6 @@
 /* אברך — הלימוד היומי באוצריא עצמה (#221, #222): פתיחת הדף היומי, או ספר שנבחר עם קצב, והקטע של היום.
-   goals[].bk = { b: ספר, u: [[כותרת, אינדקס]], at: יחידה ראשונה, n: יחידות ליום, from: יום }. ההתקדמות לפי הימים שסומנו, ולכן יום שהוחמץ לא מדולג. */
+   goals[].bk = { b: ספר, u: [[כותרת, אינדקס]], at: יחידה ראשונה, n: יחידות ליום, from: יום }. ההתקדמות לפי הימים שסומנו, ולכן יום שהוחמץ לא מדולג.
+   או bk.sch: ספר שחולק לימים לפי תאריכים (divide.js). */
 'use strict';
 
 var DY = (function () {
@@ -10,8 +11,8 @@ var DY = (function () {
   function dafText(k) { var x = daf(k); return x ? x.m + ' דף ' + A.gem(x.d) : ''; }
 
   function count(g, k) { var n = 0; A.range(g.bk.from, A.add(k, -1)).forEach(function (d) { if ((SD.day(d).g || {})[g.id]) n++; }); return n; }
-  function part(g, k) { var b = g.bk; if (!b || !b.u) return null; var a = b.at + Math.max(0, count(g, k)) * b.n, z = Math.min(b.u.length, a + b.n); return a >= b.u.length ? { end: true } : { i: b.u[Math.floor(a)][1], t: b.u[Math.floor(a)][0] + (Math.ceil(z) - 1 > Math.floor(a) ? ' עד ' + b.u[Math.ceil(z) - 1][0] : ''), left: b.u.length - a }; }
-  function text(g, k) { if (g.bk) { var p = part(g, k); return p.end ? g.bk.b + ': הסתיים' : g.bk.b + ', ' + p.t; } return g.lk === 'daf' || /דף ה?יומי/.test(g.text) && !/ירושלמי/.test(g.text) ? dafText(k) : ''; }
+  function part(g, k) { var b = g.bk; if (b && b.sch) { var e = DV.entry(g, k), l = b.sch[b.sch.length - 1]; if (e) return { i: e[1], t: e[3] }; if (k > l[0]) return { end: true, i: l[1] }; var nx = DV.next(g, k); return { none: true, i: nx[1], t: 'הבא ביום ' + A.DOW[A.wd(nx[0])] + ', ' + A.heb(nx[0]) + ': ' + nx[3] }; } if (!b || !b.u) return null; var a = b.at + Math.max(0, count(g, k)) * b.n, z = Math.min(b.u.length, a + b.n); return a >= b.u.length ? { end: true } : { i: b.u[Math.floor(a)][1], t: b.u[Math.floor(a)][0] + (Math.ceil(z) - 1 > Math.floor(a) ? ' עד ' + b.u[Math.ceil(z) - 1][0] : ''), left: b.u.length - a }; }
+  function text(g, k) { if (g.bk) { var p = part(g, k); return p.end ? g.bk.b + ': הסתיים' : g.bk.sch ? (p.none ? 'אין לימוד בחלוקה. ' : '') + p.t : g.bk.b + ', ' + p.t; } return g.lk === 'daf' || /דף ה?יומי/.test(g.text) && !/ירושלמי/.test(g.text) ? dafText(k) : ''; }
   async function load(gs) { for (var i = 0; i < gs.length; i++) if (gs[i].bk && A.num(A.today()) - A.num(gs[i].bk.from) < 1500) await SD.load(A.range(gs[i].bk.from, LK.day())); }
   function can(g) { return !!(g.bk || text(g, LK.day())); }
   async function open(g) {

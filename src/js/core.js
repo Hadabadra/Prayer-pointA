@@ -9,13 +9,13 @@
      a:me              פרטים אישיים (רק במחשב הזה)
      a:run             טיימר פעיל   a:tl:YYYY-MM  מדידות טיימר
      a:events          אירועים, מבחנים ותזכורות   a:tasks  משימות   a:plan  תכנון לימוד   a:money  הכנסות והוצאות
-     a:kab             קבלות   a:rec  הקלטות ותמלולים של חברותות   a:up  הערות ורשימות בעמודים אישיים
+     a:tef             זמני התפילות שלי   a:kab  קבלות   a:rec  הקלטות ותמלולים של חברותות   a:up  הערות ורשימות בעמודים אישיים
      a:lines  קווי שיעורים   x:cont  אנשי קשר (לא נכנס לגיבוי)
      a:kol             כוללים שהמשתמש שמר   a:ask  כניסה שנרשמה לבד ומחכה לאישור   b:YYYY-MM-DD  גיבויים   b:undo  לפני שחזור או איפוס */
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.21.3';
+  var VERSION = '0.22.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
@@ -54,9 +54,13 @@ var A = (function () {
   // מפתח יום = 'YYYY-MM-DD' לועזי. מספור ימים מוחלט = ימים מ-1970 (UTC), כך שאין בעיות שעון קיץ.
   function pad(n) { return String(n).padStart(2, '0'); }
   function keyOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  // dayStartM — הדקה שבה מתחלף היום (0 עד 720). dayStart, בשעות, נשאר מהגרסאות הקודמות
-  function dayStart() { var c = cache['a:conf'] || {}; return c.dayStartM != null ? c.dayStartM : (c.dayStart || 0) * 60; }
+  // dayStartM — הדקה שבה מתחלף היום (0 עד 720). dayStart, בשעות, נשאר מהגרסאות הקודמות.
+  // dayBy: 'otz' — לפי ״מעבר יום״ של אוצריא (LK.day). הרישום של סדר לילה שעובר את חצות נשאר ביום שבו התחיל
+  function night(c) { return (c.sedarim || []).reduce(function (m, s) { var a = toMin(s.from), b = toMin(s.to); return s.kind !== 'gone' && a != null && b != null && b < a && b <= 720 ? Math.max(m, b) : m; }, 0); }
+  function dayStart() { var c = cache['a:conf'] || {}; if (c.dayBy === 'otz') return night(c); return c.dayStartM != null ? c.dayStartM : (c.dayStart || 0) * 60; }
   function today() { var d = new Date(); if (d.getHours() * 60 + d.getMinutes() < dayStart()) d.setDate(d.getDate() - 1); return keyOf(d); }
+  // היום העברי, כשנבחר ״לפי אוצריא״: אחרי מעבר היום זהו כבר היום הבא. לקבלות, לחשבון הנפש, ללימוד היומי ולתאריך שבראש המסך
+  function hday() { return (cache['a:conf'] || {}).dayBy === 'otz' && window.LK ? LK.day() : today(); }
   function num(k) { var p = k.split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
   function fromNum(n) { var d = new Date(n * 864e5); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
   function add(k, n) { return fromNum(num(k) + n); }
@@ -142,13 +146,19 @@ var A = (function () {
 
   // ------------------------------------------------------------ עמודים
   // page: { id, title, render(el, opts), set?: [קבוצות הגדרות לחלונית ⚙], exp?: [חלקים מסומנים ביצוא], hidden? }
-  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'kab', 'chav', 'phone', 'lessons', 'goals', 'plan', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
+  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'kab', 'tef', 'chav', 'phone', 'lessons', 'goals', 'plan', 'duty', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
   // עמודים שאוחדו ב-0.8.0: השם הישן מוביל לעמוד המשותף
   var ALIAS = { events: 'tasks', daily: 'plan' };
   function real(id) { return ALIAS[id] || id; }
   // עמוד שמורכב מכמה חלקים; כל חלק מצויר באלמנט משלו עם המאזינים שלו
   function combo(id, parts) { return async function (el, o) { el.innerHTML = '<div class="a-head"><h2>' + esc(titleOf(id)) + '</h2></div>'; for (var i = 0; i < parts.length; i++) { var d = document.createElement('div'); d.className = 'a-sub'; await parts[i](d, o); el.appendChild(d); } }; }
-  function page(p) { pages[p.id] = p; if (!p.hidden && order.indexOf(p.id) < 0) { order.push(p.id); var ps = function (i) { var n = ORDER.indexOf(i); return n < 0 ? ORDER.indexOf('goals') - .5 : n; }; order.sort(function (a, b) { return ps(a) - ps(b); }); } }
+  function page(p) { pages[p.id] = p; if (!p.hidden && order.indexOf(p.id) < 0) { order.push(p.id); order.sort(function (a, b) { return pos(a) - pos(b); }); } }
+  function pos(i) { var n = ORDER.indexOf(i); return n < 0 ? ORDER.indexOf('goals') - .5 : n; }
+  // הסדר שהמשתמש קבע (conf.ord). עמוד חדש שלא היה ברשימה נשאר אחרי העמוד שלפניו
+  function arrange() {
+    var o = (cache['a:conf'] || {}).ord, base = order.slice().sort(function (a, b) { return pos(a) - pos(b); }); if (o && o.length) { var l = o.filter(function (i) { return base.indexOf(i) >= 0; }); base.forEach(function (i, n) { if (l.indexOf(i) < 0) l.splice(n ? l.indexOf(base[n - 1]) + 1 : 0, 0, i); }); base = l; }
+    order.length = 0; base.forEach(function (i) { order.push(i); });
+  }
   // כל ציור — אל אלמנט חדש שמחליף את הקודם: בלי מאזינים שנשארים מעמוד אחר ובלי קפיצה לראש העמוד ברענון
   async function go(id, opts, keep) {
     id = real(id); if (!pages[id]) id = order[0];
@@ -185,6 +195,16 @@ var A = (function () {
     return true;
   }
 
+  // מסך של אוצריא. אוצריא חוסמת קישור otzaria:// שנלחץ בתוך תוסף, ולכן פותחים אותו דרך ״אחת שאלתי״ 1.0.20.
+  // בלעדיה: מעבר לאזור הקרוב ביותר שתוסף כן יכול לפתוח
+  async function screen(path) {
+    path = String(path || '').replace(/^otzaria:\/\//, ''); if (!has() || window.AVRECH_STANDALONE) { location.href = 'otzaria://' + path; return true; }
+    var why = 'offline'; if (window.EN && (!window.BR || BR.on())) try { await EN.ensure(); await EN.call('/app/otzaria', { path: path }, 15000); return true; } catch (e) { why = e.code || ''; }
+    var to = /^open\/settings/.test(path) ? 'settings' : /^open\/library/.test(path) ? 'library' : /^open\/(?:history|bookmarks|search|detection)/.test(path) ? 'reading' : 'more', r = await raw('navigation.goTo', { target: to });
+    toast(r.ok ? (to === 'more' ? 'נפתח אזור הכלים של אוצריא. משם בוחרים את הכלי. לפתיחה ישירה צריך ״אחת שאלתי״ 1.0.20' : 'לפתיחה ישירה של המקום המדויק צריך ״אחת שאלתי״ 1.0.20') : why === 'not_found' ? 'צריך לעדכן את ״אחת שאלתי״ לגרסה 1.0.20' : 'אוצריא לא פתחה את המסך. לפתיחה ישירה צריך ״אחת שאלתי״ 1.0.20', r.ok ? '' : 'error'); return false;
+  }
+  if (typeof document !== 'undefined') document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="otzaria://open/"]'); if (!a || !has() || window.AVRECH_STANDALONE) return; e.preventDefault(); screen(a.getAttribute('href')); }, true);
+
   // קישורי ההורדה והקרדיט — בכל קובץ שיוצא מהתוסף, כקישורים לחיצים
   var REL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/', REPO = 'https://github.com/Hadabadra/Prayer-pointA', IDEA = 'https://otzaria.org/plugins/6a99d30f45c872077744587e', STORE = 'https://otzaria.org/plugins/6b2a1d67e9e3c241d56ad703';
   var CREDIT = 'הופק בתוסף ״אברך״ · © כל הזכויות שמורות', LINKS = [['התוסף בחנות של אוצריא', STORE], ['הורדה מ־GitHub', REL + 'kollel.otzplugin'], ['קובץ עצמאי, בלי אוצריא', REL + 'kollel-standalone.html'], ['כל הגרסאות ב־GitHub', REPO + '/blob/%D7%9B%D7%95%D7%9C%D7%9C/docs/CHANGELOG.md']];
@@ -194,11 +214,11 @@ var A = (function () {
   return {
     raw: raw, fresh: fresh, onSet: onSet, copy: copy, REL: REL, REPO: REPO, IDEA: IDEA, STORE: STORE, CREDIT: CREDIT, LINKS: LINKS, foot: foot, footHtml: footHtml,
     VERSION: VERSION, dayStart: dayStart, call: call, on: on, has: has, get: get, peek: peek, set: set, del: del, keys: keys,
-    keyOf: keyOf, today: today, num: num, fromNum: fromNum, add: add, range: range, wd: wd, DOW: DOW, DOWS: DOWS,
+    keyOf: keyOf, today: today, hday: hday, num: num, fromNum: fromNum, add: add, range: range, wd: wd, DOW: DOW, DOWS: DOWS,
     hebParts: hebParts, gem: gem, heb: heb, greg: greg, dayTitle: dayTitle, month: month, ym: ym, yms: yms,
     toMin: toMin, hhmm: hhmm, dur: dur, nowMin: nowMin, span: span, pad: pad,
     $: $, esc: esc, uid: uid, toast: toast, dialog: dialog, confirm: confirmBox, download: download, openUrl: openUrl, cleanName: cleanName,
-    page: page, combo: combo, real: real, pages: pages, hidden: hidden, titleOf: titleOf, order: order, go: go, refresh: refresh, mark: mark,
+    page: page, combo: combo, real: real, pages: pages, hidden: hidden, titleOf: titleOf, order: order, arrange: arrange, screen: screen, go: go, refresh: refresh, mark: mark,
     cur: function () { return cur; }
   };
 })();

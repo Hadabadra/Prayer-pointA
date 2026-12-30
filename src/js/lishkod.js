@@ -22,7 +22,7 @@ var LK = (function () {
   function sup(f) { if (V === '') return false; var l = (A.peek('a:lk') || {}).sup; return l && l.length ? l.indexOf(f) >= 0 : isNew(); }
   function wait() { return V === '' ? '״לשקוד״ עדיין לא מותקנת. מתקינים אותה מהחנות של אוצריא' : 'עדיין לא הותקנה ״לשקוד״ החדשה' + (V ? '. מותקנת גרסה ' + V : '') + '. מעדכנים אותה בחנות של אוצריא'; }
   // ------------------------------------------------------------ היום של הלימוד היומי, לפי ״מעבר יום״ של אוצריא
-  function byOtz() { var c = A.peek('a:conf') || {}; return c.lkDay ? c.lkDay === 'otz' : goals().some(function (g) { return g.lk; }); }
+  function byOtz() { var c = A.peek('a:conf') || {}; return c.lkDay ? c.lkDay === 'otz' : c.dayBy === 'otz' || goals().some(function (g) { return g.lk; }); }
   function clock(tz) { try { var o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz || undefined, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (p) { o[p.type] = p.value; }); return { k: o.year + '-' + o.month + '-' + o.day, m: +o.hour * 60 + +o.minute }; } catch (e) { return { k: A.keyOf(new Date()), m: A.nowMin() }; } }
   function mins(s) { var m = String(s || '').match(/(\d{1,2}):(\d\d)/); return m ? +m[1] * 60 + +m[2] : null; }
   async function sync() {

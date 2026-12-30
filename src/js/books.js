@@ -16,13 +16,13 @@ var BK = (function () {
     var r = await A.raw('reader.openBook', { bookId: x.b, index: x.i || 0, navigateToPositionIfReused: true }); if (!r.ok || r.data === false) A.toast('אוצריא לא פתחה את הספר ״' + x.b + '״', 'error');
   }
   // בחירת ספר, ואחריו מקום בתוכו. מחזיר הפניה או null
-  async function pick() {
+  async function pick(whole) {
     if (!FL.can()) { A.toast('בחירת ספר אפשרית רק בתוך אוצריא', 'error'); return null; }
     var cur = await current(), r = await A.dialog('בחירת ספר מאוצריא', (cur ? '<button type="button" class="aw-hit" data-v="@cur"><b>הספר שפתוח עכשיו: ' + A.esc(name(cur)) + '</b></button>' : '') + '<input type="search" id="bk-q" class="q-in" placeholder="שם הספר, למשל: בבא קמא" autocomplete="off"><div id="bk-r" class="aw-res"></div>', [['ביטול', '']], function (box) {
       var q = box.querySelector('#bk-q'), out = box.querySelector('#bk-r'), tm, n = 0; q.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(async function () { var v = q.value.trim(), my = ++n; if (v.length < 2) return; var x = await A.raw('library.findBooks', { query: v, limit: 20 }); if (my !== n) return;
         out.innerHTML = !x.ok ? '<p class="muted">אוצריא לא אפשרה לקרוא את רשימת הספרים. אפשר לאשר את ההרשאה בהגדרות התוסף.</p>' : (x.data || []).map(function (b) { return '<button type="button" class="aw-hit" data-v="' + A.esc(b.bookId || b.title) + '"><b>' + A.esc(b.title) + '</b></button>'; }).join('') || '<p class="muted">לא נמצא ספר בשם הזה.</p>'; }, 250); }); });
     if (!r.v) return null; if (r.v === '@cur') return cur;
-    var t = await A.raw('library.getBookToc', { bookId: r.v }), l = t.ok && Array.isArray(t.data) ? t.data.map(function (x) { return [plain(x.text), x.index, x.level || 1]; }).filter(function (x) { return x[0]; }) : [], o = { b: r.v, r: '', i: 0 }; if (l.length < 2) return o;
+    var t = await A.raw('library.getBookToc', { bookId: r.v }), l = t.ok && Array.isArray(t.data) ? t.data.map(function (x) { return [plain(x.text), x.index, x.level || 1]; }).filter(function (x) { return x[0]; }) : [], o = { b: r.v, r: '', i: 0 }; if (whole || l.length < 2) return o;
     var z = await A.dialog(r.v, '<div class="a-form"><label>המקום בספר <input type="search" id="bk-f" placeholder="סינון, למשל: דף ב" autocomplete="off"></label><select id="bk-s" size="9" class="bk-s"></select></div>', [['כל הספר', 'all'], ['בחירה', 'ok']], function (box) {
       var s = box.querySelector('#bk-s'), f = box.querySelector('#bk-f'), draw = function () { var w = f.value.trim(); s.innerHTML = l.map(function (x, i) { return [x, i]; }).filter(function (x) { return !w || x[0][0].indexOf(w) >= 0; }).slice(0, 1500).map(function (x) { return '<option value="' + x[1] + '">' + '\u00a0\u00a0'.repeat(Math.max(0, x[0][2] - 1)) + A.esc(x[0][0]) + '</option>'; }).join(''); if (s.options[0]) s.selectedIndex = 0; }; f.addEventListener('input', draw); draw(); });
     if (!z.v) return null; if (z.v === 'ok') { var x = l[+z.box.querySelector('#bk-s').value]; if (x) { o.r = x[0]; o.i = x[1]; } } return o;
