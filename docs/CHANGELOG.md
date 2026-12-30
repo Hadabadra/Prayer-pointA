@@ -5,6 +5,12 @@
 ## מתוכנן
 - **מצב עיצוב אישי:** כפתור שמפעיל מצב עריכה. במצב הזה בוחרים משבצת וגוררים אותה למקום הנוח, משנים את סדר העמודים, ושומרים. עדיין לא בוצע.
 
+## 0.21.3 — כ״א בטבת תשפ״ז (30/12/2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.21.3/kollel-0.21.3.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.21.3/kollel-standalone-0.21.3.html)
+
+- **מי התקשר בזמן הסדר:** השיחות מחולקות לפי הסדרים, עם שם הסדר ושעותיו.
+- **שיחות אחרונות:** אפשר להציג את כל השיחות או רק את של היום.
+
 ## 0.21.2 — כ״א בטבת תשפ״ז (30/12/2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.21.2/kollel-0.21.2.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.21.2/kollel-standalone-0.21.2.html)
 

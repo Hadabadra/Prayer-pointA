@@ -89,6 +89,8 @@
     'עוד אין שיחות.': 'No calls yet.',
     'הגדרות הטלפון': 'Phone settings',
     'הקלטות של שיחות': 'Call recordings',
+    'אין שיחות מהיום.': 'No calls today.',
+    'כל הזמן': 'All time',
     'חבורות': 'Groups',
     'ישיבות': 'Yeshivas',
     'סינון לפי סוג': 'Filter by type',

@@ -15,7 +15,7 @@
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.21.2';
+  var VERSION = '0.21.3';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
