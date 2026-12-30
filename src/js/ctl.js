@@ -1,5 +1,5 @@
 /* אברך — הפעלה בכתיבה: שינוי הגדרות של אברך (מצב לילה, גודל, סיסמה, מתגים, הסתרת עמודים), מסכים של אוצריא, ותגובה או בקשה למפתח.
-   אוצריא אינה מאפשרת לתוסף לשנות את ההגדרות שלה, ומסך שלה נפתח רק בלחיצה על קישור otzaria:// — לכן כאן מוצג קישור. */
+   אוצריא אינה מאפשרת לתוסף לשנות את ההגדרות שלה, ומסך שלה נפתח דרך A.screen. */
 'use strict';
 
 var CTL = (function () {
@@ -59,8 +59,7 @@ var CTL = (function () {
   }
 
   function href(d) { return 'otzaria://' + d.u; }
-  // פתיחה מהמקלדת או מחלונית: אוצריא מקבלת את הקישור רק מלחיצה
-  async function link(d) { if (!A.has() || window.AVRECH_STANDALONE) { location.href = href(d); return; } await A.dialog(d.n || 'פתיחה באוצריא', '<p><a class="a-btn is-pri" data-v="go" href="' + A.esc(href(d)) + '">פתיחה באוצריא</a></p>', [['סגירה', '']], function (b) { setTimeout(function () { var a = b.querySelector('a'); if (a) a.focus(); }, 0); }); }
+  async function link(d) { return A.screen(d.u); }
   async function conf(f, msg) { var c = await A.get('a:conf', {}); f(c); await A.set('a:conf', c); AW.applyNav(); A.toast(msg, 'ok'); return A.refresh(); }
   async function run(d) {
     if (d.op === 'fb') return AW.sendFb(d.t, d.k === 'feat' ? 'בקשת תכונה' : '', d.k === 'bug' ? 'bug' : 'other'); if (d.op === 'link') return link(d); if (d.op === 'unlock') return EN.unlock();

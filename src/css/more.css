@@ -97,3 +97,17 @@ a.cmd-i, a.a-btn { text-decoration: none; color: inherit; }
 .zk-q p { margin: .3em 0; }
 .zk-n { border-inline-start: .2em solid var(--color-primary); padding-inline-start: .8em; }
 .zk-s label { display: flex; align-items: center; gap: .6em; margin: .5em 0; flex-wrap: wrap; }
+/* 0.22.0 — זמני תפילות, חלוקת ספר לימים, שיחות */
+.tf-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(13em, 1fr)); gap: .35em 1.2em; }
+.tf-g > div { display: flex; justify-content: space-between; gap: .6em; padding: .3em 0; border-bottom: 1px solid var(--color-outline-variant); }
+.tf-g .is-past { color: var(--color-on-surface-variant); }
+.tf-w { color: var(--color-error); }
+.ch-r.is-off { opacity: .6; }
+.dv-s { min-height: 6em; } .dv-s p { margin: .2em 0; }
+.dv-t { max-height: 46vh; overflow: auto; position: relative; }
+.ph-c .ph-kd { display: inline-block; }
+.ph-c.is-missed .ph-kd, .ph-c.is-rej .ph-kd { color: var(--color-error); }
+#ph-set h4 { margin: .8em 0 .2em; }
+#set-pages .a-btn.is-i { padding: .1em .5em; font-size: .8em; }
+.sf-ao[hidden] { display: none; }
+#tf-find input[type=search] { min-width: 0; width: 11em; }

@@ -10,7 +10,7 @@ var ST = (function () {
   function allDays(p) { return A.range(p.from, p.to).filter(function (k) { return isDay(p, k); }); }
   function doneBy(p, k) { var n = 0; Object.keys(p.log || {}).forEach(function (d) { if (!k || d <= k) n += +p.log[d] || 0; }); return n; }
   function state(p) {
-    var t = A.today(), all = allDays(p), done = doneBy(p), past = all.filter(function (k) { return k <= t; }).length, left = all.length - past + (all.indexOf(t) >= 0 && !(p.log || {})[t] ? 1 : 0), total = +p.total || 0;
+    var t = A.today(), all = allDays(p), done = doneBy(p), past = all.filter(function (k) { return k < t || k === t && (p.log || {})[t]; }).length, left = all.length - past, total = +p.total || 0;
     return { done: done, total: total, due: all.length ? total * past / all.length : 0, pace: all.length ? total / all.length : 0, need: left ? Math.max(0, total - done) / left : 0, left: left, days: all.length };
   }
   function text(p) { var s = state(p), d = s.done - s.due; if (s.total && s.done >= s.total) return 'הושלם'; if (A.today() > p.to) return 'התקופה הסתיימה, נשארו ' + n1(s.total - s.done) + ' ' + p.unit; if (A.today() < p.from) return 'עוד לא התחילה'; return Math.abs(d) < Math.max(.5, s.pace / 2) ? 'בקצב' : d > 0 ? 'מקדים ב־' + n1(d) + ' ' + p.unit : 'מאחר ב־' + n1(-d) + ' ' + p.unit; }
