@@ -15,7 +15,7 @@
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.19.0';
+  var VERSION = '0.20.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
@@ -142,7 +142,7 @@ var A = (function () {
 
   // ------------------------------------------------------------ עמודים
   // page: { id, title, render(el, opts), set?: [קבוצות הגדרות לחלונית ⚙], exp?: [חלקים מסומנים ביצוא], hidden? }
-  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'kab', 'chav', 'lessons', 'goals', 'plan', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
+  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'kab', 'chav', 'phone', 'lessons', 'goals', 'plan', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
   // עמודים שאוחדו ב-0.8.0: השם הישן מוביל לעמוד המשותף
   var ALIAS = { events: 'tasks', daily: 'plan' };
   function real(id) { return ALIAS[id] || id; }
