@@ -29,7 +29,7 @@
     "להפעיל": "Enable",
     "סנכרון הספרים ומקום הלימוד בין שני מחשבים, לפי ״חברותא״ מאת יהודה זקש. הסנכרון מתחיל רק אחרי שנכנסים עם קוד.": "Syncs the open books and the place between two computers, based on Chavruta by Yehuda Zakesh. Syncing starts only after you join with a code.",
     "לכיבוי מלא:": "To turn it off completely:",
-    "מסירים את הסימון ליד ״להפעיל״. הסנכרון נעצר מיד, גם ברקע, יוצאים מהחברותא, והכרטיס נעלם מעמוד החברותא. הקודים נשמרים, ואפשר להחזיר בכל עת.": "Clear the Enable box. Syncing stops at once, also in the background, you leave the chavruta, and the card disappears from the Chavruta page. Your codes are kept, and you can turn it back on at any time.",
+    "מכבים את המתג ״להפעיל״ שכאן למעלה. הסנכרון נעצר מיד, גם ברקע, יוצאים מהחברותא, והכרטיס נעלם מעמוד החברותא. הקודים נשמרים, ואפשר להחזיר בכל עת.": "Turn off the Enable switch above. Syncing stops at once, also in the background, you leave the chavruta, and the card disappears from the Chavruta page. Your codes are kept, and you can turn it back on at any time.",
     "להפסקה זמנית:": "To pause:",
     "לוחצים ״יציאה״ בכרטיס שבעמוד החברותא.": "Press Departure in the card on the Chavruta page.",
     "לומדים מרחוק?": "Learning remotely?",
