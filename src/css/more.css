@@ -148,3 +148,17 @@ a.cmd-i, a.a-btn { text-decoration: none; color: inherit; }
 #er-d { font-size: .8em; width: 100%; box-sizing: border-box; }
 .pc-x .a-link + .a-link { margin-inline-start: .9em; }
 a[data-tu], a[data-url] { color: var(--color-primary); }
+/* 0.25.0 — בורר במקום תפריט נפתח, לימוד בשקיעות, נגן קטן */
+select.sg-s { position: absolute; width: 1px; height: 1px; min-width: 0; padding: 0; margin: 0; border: 0; opacity: 0; pointer-events: none; }
+.sg { vertical-align: middle; } .sg[hidden] { display: none; } .a-seg.sg { flex-wrap: wrap; width: fit-content; max-width: 100%; }
+.sg-b > button { display: inline-flex; align-items: center; gap: .5em; font: inherit; color: inherit; cursor: pointer; padding: .4em .8em; min-height: 2.3em; text-align: start; border: 1px solid var(--color-outline-variant); border-radius: var(--radius); background: var(--color-surface); }
+.sg-b > button:hover, .sg-b > button[aria-expanded=true] { background: var(--color-surface-container-highest); } .sg-b > button:disabled { opacity: .55; cursor: not-allowed; } .sg-b .ic { width: 1em; height: 1em; }
+.sg-pop { position: fixed; z-index: 10070; display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: .3em; min-width: 12em; max-width: min(34em, calc(100vw - 16px)); overflow: auto; padding: .5em; border: 1px solid var(--color-outline-variant); border-radius: var(--radius); background: var(--color-surface-container-low); color: var(--color-on-surface); box-shadow: 0 6px 22px var(--color-shadow); }
+.sg-pop button { font: inherit; color: inherit; text-align: start; padding: .5em .7em; border: 0; border-radius: var(--radius); background: none; cursor: pointer; } .sg-pop button:hover { background: var(--color-surface-container-highest); } .sg-pop button[aria-selected=true] { background: var(--color-primary); color: var(--color-on-primary); }
+#fc-ov { position: fixed; inset: 0; z-index: 44; display: grid; place-items: center; overflow: auto; padding: 1.5em; background: var(--color-surface); color: var(--color-on-surface); } .fc-in { width: min(34em, 100%); text-align: center; }
+.fc-w { font-size: 1.35em; margin: 0; } .fc-c { font-size: clamp(3.2em, 13vw, 6.5em); line-height: 1.1; margin: .15em 0; font-variant-numeric: tabular-nums; } .fc-p { height: .35em; border-radius: var(--radius); background: var(--color-surface-container-highest); overflow: hidden; } .fc-p i { display: block; height: 100%; width: 0; background: var(--color-primary); }
+.fc-n { min-height: 1.5em; } .fc-b { display: flex; gap: .6em; justify-content: center; } .fc-t { display: grid; gap: .5em; margin-top: 2.5em; color: var(--color-on-surface-variant); }
+#fc-ov.is-min { inset: auto; bottom: 1em; inset-inline-end: 1em; padding: 0; background: none; display: block; }
+.fc-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(8em, 1fr)); gap: .8em; } .fc-g b { display: block; font-size: 1.5em; text-align: start; }
+#ls-mini { position: fixed; z-index: 43; bottom: 1em; inset-inline-start: 1em; display: flex; align-items: center; gap: .6em; max-width: min(26em, calc(100vw - 2em)); padding: .5em .8em; border: 1px solid var(--color-outline-variant); border-radius: var(--radius); background: var(--color-surface-container-low); box-shadow: 0 4px 18px var(--color-shadow); }
+.ch-set { row-gap: .7em; }

@@ -57,7 +57,7 @@ var CH = (function () {
   async function incoming() {
     if (cf().chIn !== 'on') { clearInterval(iw); iw = null; return; } if (cur || incoming.b) return; incoming.b = true;
     try {
-      var s = await EN.call('/phone/line/status', {}, 10000); if (!s.call || cur || s.own && s.call !== 'Incoming') return; await CT.load(); var inc = s.call === 'Incoming', n = s.number || '', w = s.name || CT.nameOf(n) || n || 'מספר חסוי', g = CT.ringOf(n), sed = inSeder() && g.how !== 'ring', hide = cf().chPop === 'no' || cf().chPop === 'quiet' && sed, hush = hide || cf().qs === 'quiet' && sed;
+      var s = await EN.call('/phone/line/status', {}, 10000); if (!s.call || cur || s.own && s.call !== 'Incoming') return; await CT.load(); var inc = s.call === 'Incoming', n = s.number || '', w = s.name || CT.nameOf(n) || n || 'מספר חסוי', g = CT.ringOf(n), foc = FC.on() && g.how !== 'ring', sed = inSeder() && g.how !== 'ring', hide = foc || cf().chPop === 'no' || cf().chPop === 'quiet' && sed, hush = hide || cf().qs === 'quiet' && sed;
       var c = cur = { n: n, who: w, ext: '', s: s, seen: true, inc: inc || s.direction === 'Incoming', phone: true, hid: hide, at: Date.now() - (s.seconds || 0) * 1000 }; A.call('storage.set', { key: 'x:inc', value: Date.now() });
       if (inc && !hush) { AL.play(g.snd || cf().chSnd || 'bell', 60, true); if (document.hidden) A.raw('notifications.sendSystem', { title: 'שיחה נכנסת', body: w }); } refreshOn(); watch(c).then(function () { AL.hush(); refreshOn(); }).catch(ER.log);
     } catch (e) {} finally { incoming.b = false; }

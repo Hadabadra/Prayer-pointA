@@ -121,7 +121,7 @@ var PK = (function () {
     b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); ui(el, b); });
     sync(); el.insertAdjacentElement('afterend', b);
   }
-  var Q = 'input[type=date],input[type=time],input[type=color],select';
+  var Q = 'input[type=date],input[type=time],input[type=color]'; // select: seg.js
   function scan(n) { if (n.nodeType !== 1) return; if (n.matches(Q)) one(n); n.querySelectorAll(Q).forEach(one); }
   function init() {
     scan(document.body); new MutationObserver(function (l) { l.forEach(function (m) { m.addedNodes.forEach(scan); }); }).observe(document.body, { childList: true, subtree: true });
