@@ -68,7 +68,7 @@
     let img = "";
     try { const m = flatSvg($("map")); if (m) img = '<p align="center"><img width="480" src="' + await toPng(m, 2) + '"></p>' } catch (e) {}
     const html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>כיוון תפילה</title>'
-      + '<style>body{direction:rtl;font-family:David,Arial;text-align:center}h1{font-size:20pt}.pbig{font-size:18pt;font-weight:bold}</style></head><body dir="rtl">'
+      + '<style>body{direction:' + (window.LANG === "en" ? "ltr" : "rtl") + ';font-family:David,Arial;text-align:center}h1{font-size:20pt}.pbig{font-size:18pt;font-weight:bold}</style></head><body dir="' + (window.LANG === "en" ? "ltr" : "rtl") + '">'
       + $("printHead").innerHTML + img + "</body></html>";
     try { const r = await saveFile(html, "כיוון-תפילה", "doc", "application/msword"); msg(r === false ? "השמירה בוטלה." : "הקובץ נשמר.") }
     catch (e) { msg("השמירה לא הצליחה.") }
