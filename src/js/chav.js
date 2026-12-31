@@ -42,17 +42,17 @@ var CH = (function () {
   function callTx(c) { var n = c.s.seconds || 0; return (CALL[c.s.call] || 'מחייג') + (c.s.call === 'Talking' ? ' ' + Math.floor(n / 60) + ':' + ('0' + n % 60).slice(-2) : ''); }
   async function watch(c) {
     var fails = 0, quiet = 0; while (cur === c) {
-      await new Promise(function (r) { setTimeout(r, 1500); }); if (cur !== c) return; var s; try { s = await EN.call('/phone/line/status', {}, 15000); fails = 0; } catch (e) { if (++fails > 4) break; continue; }
+      await new Promise(function (r) { setTimeout(r, 1500); }); if (cur !== c) return; var s; try { s = await EN.call('/phone/line/status', {}, 15000); fails = 0; } catch (e) { if (++fails > 8) { DG.fault('אבד הקשר לשיחה'); break; } continue; }
       if (!s.call) { if (c.seen || ++quiet > 6) break; continue; } var was = c.s, first = s.call === 'Talking' && !c.talk; if (first) AL.hush(); c.seen = true; c.s = s; ['', 'f'].forEach(function (q) { var t = A.$('ch-call-t' + q); if (t) t.textContent = callTx(c); });
-      if (first) { c.talk = true; if (c.ext) setTimeout(function () { if (cur === c && c.s.call === 'Talking' && c.ext) line('keys').catch(ER.log); }, 2500); if (cf().chRec === 'auto' && !rec && (!c.phone || s.onPc)) { c.rec = true; await start({ id: c.ev, who: c.who, les: c.les }); } } if (was.call !== s.call || was.muted !== s.muted || was.onPc !== s.onPc) refreshOn();
+      if (first) { c.talk = true; if (c.ext) setTimeout(function () { if (cur === c && c.s.call === 'Talking' && c.ext) line('keys').catch(ER.log); }, 2500); if (cf().chRec === 'auto' && !rec && (!c.phone || s.onPc)) { c.rec = true; await start({ id: c.ev, who: c.who, les: c.les }); } } if (was.call !== s.call || was.muted !== s.muted || was.onPc !== s.onPc || was.auto !== s.auto) refreshOn();
     }
-    if (cur !== c) return; cur = null; paint(); await PH.done(c).catch(ER.log); if (c.rec && rec) await stop(); else refreshOn(); if (c.seen) A.toast(c.rej ? 'השיחה נדחתה' : 'השיחה הסתיימה');
+    if (cur !== c) return; cur = null; paint(); await PH.done(c).catch(ER.log); if (rec && (c.rec || rec.n && c.n && CT.num(rec.n) === CT.num(c.n))) await stop(); else refreshOn(); if (c.seen) A.toast(c.rej ? 'השיחה נדחתה' : 'השיחה הסתיימה');
   }
   // שיחות שמגיעות דרך הטלפון, כשהמשתמש בחר להציג אותן (conf.chIn): נכנסת, או שיחה שחויגה בטלפון עצמו. צלצול לפי איש הקשר או הקבוצה, ושקט בזמן סדר (#228).
   // conf.chPop: '' תמיד | 'quiet' בלי חלונית בשעות הסדרים | 'no' בלי חלונית. conf.chStay: '' הקול של שיחה כזאת נשאר בטלפון | 'pc' עובר למחשב
   var iw = null;
   function inSeder() { var n = A.nowMin(), k = A.today(); return SD.on(k).map(function (s) { return SD.eff(k, s); }).some(function (s) { var a = A.toMin(s.from), b = A.toMin(s.to); if (s.kind === 'flex' || a == null || b == null) return false; if (b < a) b += 1440; return n >= a && n < b; }); }
-  function inWatch() { if (iw || cf().chIn !== 'on' || !A.has() || window.AVRECH_STANDALONE) return; EN.call('/phone/line/status', {}, 15000).then(async function (s) { if (s.ready && !s.connected) { var p = (await CT.load()).phone; if (p) await EN.call('/phone/line/connect', { id: p.id }, 60000); } prefs(); }).catch(function () {}); iw = setInterval(incoming, 3000); }
+  function inWatch() { if (iw || cf().chIn !== 'on' || !A.has() || window.AVRECH_STANDALONE) return; EN.call('/phone/line/status', {}, 15000).then(async function (s) { if (s.ready && !s.connected && !s.released) { var p = (await CT.load()).phone; if (p) await EN.call('/phone/line/connect', { id: p.id, auto: true }, 60000); } prefs(); }).catch(function () {}); iw = setInterval(incoming, 3000); }
   function prefs() { return EN.call('/phone/line/prefs', { stay: cf().chStay !== 'pc' }, 8000).catch(function () {}); }
   async function incoming() {
     if (cf().chIn !== 'on') { clearInterval(iw); iw = null; return; } if (cur || incoming.b) return; incoming.b = true;
@@ -65,23 +65,23 @@ var CH = (function () {
   // חלונית השיחה: בכל עמוד שאין בו כרטיס שיחה, ובשיחה נכנסת בכל עמוד
   function paint() {
     var x = A.$('a-call'), on = cur && !cur.hid && (cur.s.call === 'Incoming' || !/^(?:chav|lessons|phone)$/.test(A.cur())); if (!on) { if (x) x.remove(); return; }
-    if (!x) { x = document.createElement('div'); x.id = 'a-call'; x.setAttribute('role', 'dialog'); x.setAttribute('aria-label', 'שיחה'); x.addEventListener('click', function (e) { if (e.target.closest('[data-ln=hide]')) { cur.hid = true; AL.hush(); return paint(); } liveClick(e).catch(ER.log); }); document.body.appendChild(x); }
-    if (x.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && x.dataset.c === cur.s.call) return; x.dataset.c = cur.s.call; x.className = 'ch-on' + (cur.s.call === 'Incoming' ? ' is-in' : ''); x.innerHTML = controls('f');
+    if (!x) { x = document.createElement('div'); x.id = 'a-call'; x.setAttribute('role', 'dialog'); x.setAttribute('aria-label', 'שיחה'); x.addEventListener('click', function (e) { if (e.target.closest('[data-ln=hide]')) { cur.hid = true; AL.hush(); return paint(); } if (e.target.closest('[data-ln=min]')) { A.get('a:conf', {}).then(async function (c) { if (c.chMin) delete c.chMin; else c.chMin = true; await A.set('a:conf', c); x.dataset.c = ''; paint(); }); return; } liveClick(e).catch(ER.log); }); document.body.appendChild(x); }
+    if (x.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && x.dataset.c === cur.s.call) return; x.dataset.c = cur.s.call; x.className = 'ch-on' + (cur.s.call === 'Incoming' ? ' is-in' : '') + (cf().chMin && cur.s.call !== 'Incoming' ? ' is-min' : ''); x.innerHTML = controls('f') + (rec && rec.live ? '<p id="ch-livef" class="ch-lv" aria-live="polite">' + A.esc(liveNow()) + '</p>' : '');
   }
   function refreshOn() { paint(); if (/^(?:chav|lessons|phone)$/.test(A.cur()) && !/^(?:INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) A.refresh(); }
   // כל הפעולות של שיחה, זהות בכל העמודים ובחלונית. f: בתוך החלונית
   function controls(f) {
     var s = cur.s, st = s.call, b = function (a, t, pri, cl) { return '<button type="button" class="a-btn' + (pri ? ' is-pri' : '') + (cl || '') + '" data-ln="' + a + '">' + t + '</button>'; }, live = st === 'Talking' || st === 'Held', nm = CT.nameOf(cur.n);
-    return '<div class="cl-h"><b>' + IC('phone') + '<span data-i18n-skip>' + A.esc(cur.who) + '</span></b> <span class="cl-t" id="ch-call-t' + (f || '') + '">' + A.esc(callTx(cur)) + '</span>' + (cur.who !== cur.n && cur.n ? ' <small class="ltr">' + A.esc(cur.n) + '</small>' : '') + (live ? ' <small>' + (s.onPc ? 'הקול במחשב' : 'הקול בטלפון') + '</small>' : '') + (f ? '<button type="button" class="a-x" data-ln="hide" title="הסתרה. השיחה נמשכת" aria-label="הסתרה">' + IC('x') + '</button>' : '') + '</div><div class="cl-b">' +
-      (st === 'Incoming' ? b('answer', 'מענה במחשב', 1) + b('end', 'דחייה', 0, ' is-danger') + (f ? b('hide', 'לענות בטלפון') : '') : b('end', 'ניתוק', 0, ' is-danger')) +
-      (live ? b('hold', st === 'Held' ? 'חזרה לשיחה' : 'המתנה', st === 'Held') + b('mute', s.muted ? 'ביטול ההשתקה' : 'השתקה', s.muted) + b('sound', s.onPc ? 'העברה לטלפון' : 'העברה לרמקול המחשב') + (rec ? b('rstop', 'עצירת ההקלטה', 1) : b('rec', IC('mic') + 'הקלטה') + b('rectx', 'הקלטה ותמלול תוך כדי')) : '') + '</div>' +
+    return '<div class="cl-h"><b>' + IC('phone') + '<span data-i18n-skip>' + A.esc(cur.who) + '</span></b> <span class="cl-t" id="ch-call-t' + (f || '') + '">' + A.esc(callTx(cur)) + '</span>' + (cur.who !== cur.n && cur.n ? ' <small class="ltr">' + A.esc(cur.n) + '</small>' : '') + (live ? ' <small>' + (s.onPc ? 'הקול במחשב' : 'הקול בטלפון') + '</small>' : '') + (f && st !== 'Incoming' ? '<button type="button" class="a-x cl-m" data-ln="min" title="הקטנה או הגדלה" aria-label="הקטנה או הגדלה">' + IC('down') + '</button>' : '') + (f ? '<button type="button" class="a-x" data-ln="hide" title="הסתרה. השיחה נמשכת" aria-label="הסתרה">' + IC('x') + '</button>' : '') + '</div><div class="cl-b">' +
+      (s.auto ? '<span class="cl-a">״אחת שאלתי״ עונה עכשיו, והמתקשר שומע רק את ההודעה.</span>' + b('take', 'לקחת את השיחה', 1) : st === 'Incoming' ? b('answer', 'מענה במחשב', 1) + b('end', 'דחייה', 0, ' is-danger') + (f ? b('hide', 'לענות בטלפון') : '') : b('end', 'ניתוק', 0, ' is-danger')) +
+      (live && !s.auto ? b('hold', st === 'Held' ? 'חזרה לשיחה' : 'המתנה', st === 'Held') + b('mute', s.muted ? 'ביטול ההשתקה' : 'השתקה', s.muted) + b('sound', s.onPc ? 'העברה לטלפון' : 'העברה לרמקול המחשב') + (rec ? b('rstop', 'עצירת ההקלטה', 1) : b('rec', IC('mic') + 'הקלטה') + b('rectx', 'הקלטה ותמלול תוך כדי')) : '') + '</div>' +
       (live ? '<div class="cl-k"><input type="text" id="ch-key' + (f || '') + '" class="ltr ch-key" size="8" maxlength="20" placeholder="שלוחה" aria-label="מקשים או שלוחה" value="' + A.esc(cur.ext) + '">' + b('keys', 'הקשה') + '<span class="cl-p ltr">' + '123456789*0#'.split('').map(function (k) { return '<button type="button" class="a-btn is-s" data-ln="k' + k + '">' + k + '</button>'; }).join('') + '</span></div>' : '') +
       (cur.n && !nm && live ? '<button type="button" class="a-link" data-ln="add">הוספה לאנשי הקשר</button>' : '');
   }
   function callHtml() { return cur ? '<section class="a-card ch-on" id="ch-call" role="status">' + controls('') + '</section>' : ''; }
   async function line(a) {
     var c = cur; if (!c) return; if (a === 'end' && c.s.call === 'Incoming') c.rej = true; try {
-      if (/^k.$/.test(a) && a !== 'keys') return void (await EN.call('/phone/line/key', { key: a[1] }, 15000)); if (a === 'rstop') return stop(); if (a === 'add') return CT.edit('', { n: '', p: [c.n] });
+      if (/^k.$/.test(a) && a !== 'keys') return void (await EN.call('/phone/line/key', { key: a[1] }, 15000)); if (a === 'rstop') return stop(); if (a === 'take') { await EN.call('/phone/auto/take', {}, 10000); return A.toast('השיחה עברה אליכם'); } if (a === 'add') return CT.edit('', { n: '', p: [c.n] });
       if (a === 'rec' || a === 'rectx') { if (!c.s.onPc) { if (!(await A.confirm('הקלטת השיחה', 'ההקלטה קולטת את מה שנשמע במחשב, ולכן הקול צריך לעבור אליו. להעביר את השיחה לרמקול של המחשב ולהתחיל?'))) return; await EN.call('/phone/line/sound', { pc: true }, 20000); c.s.onPc = true; } c.rec = true; return start({ id: c.ev, who: c.who, les: c.les }, a === 'rectx'); }
       if (a === 'keys') { var kb = [A.$('ch-keyf'), A.$('ch-key')].filter(function (q) { return q && q.value; })[0], k = kb ? kb.value : c.ext; for (var i = 0; i < k.length; i++) if (/[\d*#]/.test(k[i])) { await EN.call('/phone/line/key', { key: k[i] }, 15000); await new Promise(function (r) { setTimeout(r, 250); }); } else if (/[,;pw]/i.test(k[i])) await new Promise(function (r) { setTimeout(r, 2000); }); c.ext = ''; if (kb) kb.value = ''; return; }
       await EN.call('/phone/line/' + a, a === 'mute' ? { on: !c.s.muted } : a === 'hold' ? { on: c.s.call !== 'Held' } : a === 'sound' ? { pc: !c.s.onPc } : {}, 20000);
@@ -104,19 +104,33 @@ var CH = (function () {
   // הקלטה שנשארה רשומה כאן אחרי סגירה: בודקים ב״אחת שאלתי״ אם היא באמת פועלת (#213)
   var asked = false;
   async function saved() {
-    var r = await A.get('x:rec', null); if (!r || asked) return asked ? null : r; asked = true; try { var s = await EN.call('/rec/status', {}, 8000); if (s.recording) { asked = false; return r; } } catch (e) {} await A.set('x:rec', null); return null;
+    var r = await A.get('x:rec', null); if (!r || asked) return asked ? null : r; asked = true; var d = null;
+    try { var s = await EN.call('/rec/status', {}, 8000); if (s.recording) { asked = false; if (r.live) r.live = false; return r; } if (s.last) d = await EN.call('/rec/stop', {}, 8000); } catch (e) { if (e.code === 'offline') { asked = false; return null; } }
+    await A.set('x:rec', null);
+    // השיחה הסתיימה, או שאוצריא נסגרה, ו״אחת שאלתי״ עצרה ושמרה בעצמה (1.0.21): ההקלטה נכנסת לרשימה
+    if (d && d.file) { if (r.les) await LS.fromRec(r, d); else await keep(r, d); A.toast('ההקלטה שנעצרה בזמן שאוצריא הייתה סגורה נוספה לרשימה', 'ok'); } return null;
   }
   // הקלטה עם ev היא של חברותא ומוצגת בעמוד החברותא; בלי ev היא שיחה, ומוצגת בעמוד הטלפון. שיעור נשמר בעמוד השיעורים
   async function chavOf(n) { if (!n) return ''; var x = (await A.get('a:events', [])).filter(function (v) { return v.kind === 'chav' && String(v.phone || '').split(/[,;]/).some(function (p) { return CT.num(p) === CT.num(n); }); })[0]; return x ? x.id : ''; }
   async function start(e, tx) {
     if (!e && cur) e = { id: cur.ev, who: cur.who, les: cur.les }; if (e && !e.id && !e.les && cur) e = { id: await chavOf(cur.n), who: e.who };
-    try { await EN.ensure(); var who = (e && (e.who || e.title)) || 'שיחה'; await EN.call('/rec/start', { name: (e && e.les ? 'שיעור - ' : e && e.id ? 'חברותא - ' : who === 'שיחה' ? '' : 'שיחה - ') + who, system: true }, 120000); rec = { ev: e && e.id, who: who, les: !!(e && e.les), n: cur ? cur.n : undefined, notes: [], k: A.today(), t: A.hhmm(A.nowMin()), at: Date.now() }; asked = false; A.toast('ההקלטה התחילה', 'ok'); if (tx || cf().chTx === 'live') rec.live = await liveOn(rec); await A.set('x:rec', rec); }
-    catch (x) { A.toast(why(x), 'error'); } A.refresh();
+    if (rec || starting) return; starting = true;
+    try { await EN.ensure(); var who = (e && (e.who || e.title)) || 'שיחה', body = { name: (e && e.les ? 'שיעור - ' : e && e.id ? 'חברותא - ' : who === 'שיחה' ? '' : 'שיחה - ') + who, system: true, kind: e && e.les ? 'lesson' : e && e.id ? 'chav' : 'phone', call: !!cur };
+      // הקלטה קודמת שלא נעצרה (החיבור נקטע בזמן העצירה) חסמה את ההקלטה הבאה: שומרים אותה, ומתחילים חדשה (סעיף 7)
+      try { await EN.call('/rec/start', body, 120000); } catch (x0) { if (x0.code !== 'busy' || !/הקלטה/.test(x0.message || '')) throw x0; DG.fault('הקלטה קודמת לא נעצרה'); var old = await EN.call('/rec/stop', {}, 30000); if (old && old.file) await keep({ who: 'שיחה', k: A.today(), t: A.hhmm(A.nowMin()) }, old); await EN.call('/rec/start', body, 120000); }
+      rec = { ev: e && e.id, who: who, les: !!(e && e.les), n: cur ? cur.n : undefined, notes: [], k: A.today(), t: A.hhmm(A.nowMin()), at: Date.now() }; asked = false; A.toast('ההקלטה התחילה', 'ok'); if (tx || cf().chTx === 'live') rec.live = await liveOn(rec); await A.set('x:rec', rec); }
+    catch (x) { DG.fault('ההקלטה לא התחילה: ' + (x.code || 'שגיאה')); A.toast(why(x), 'error'); } finally { starting = false; } A.refresh();
   }
-  async function stop() {
-    var r = null, d = null, id = '', put = null; try { d = await EN.call('/rec/stop', {}, 30000); r = rec || (await A.get('x:rec', null)) || { who: 'שיחה', k: A.today(), t: A.hhmm(A.nowMin()) };
-      if (d && d.file) { if (r.les) { id = (await LS.fromRec(r, d)).id; LS.show(id); put = function (l) { return LS.setTx(id, l); }; } else { var l = await recs(); id = A.uid('r'); l.unshift({ id: id, ev: r.ev, who: r.who, k: r.k, t: r.t, sec: d.seconds || 0, file: d.file, name: d.name || '', n: r.n }); await A.set('a:rec', l); put = sink(id); } A.toast(d.silent ? 'ההקלטה נשמרה, אבל לא נשמע בה קול. כדאי לבדוק את המיקרופון' : 'ההקלטה נשמרה', d.silent ? 'error' : 'ok'); } }
-    catch (x) { A.toast(why(x), 'error'); } rec = null; await A.set('x:rec', null); A.refresh(); if (!id) { live = null; return; }
+  var starting = false, ending = null;
+  async function keep(r, d) { var l = await recs(), id = A.uid('r'); l.unshift({ id: id, ev: r.ev, who: r.who, k: r.k, t: r.t, sec: d.seconds || 0, file: d.file, name: d.name || '', n: r.n }); await A.set('a:rec', l); return id; }
+  // עצירה. ״קול סופר״ מקבל עצירה בכל מקרה, גם אם שמירת ההקלטה נכשלה. שתי לחיצות, או לחיצה יחד עם סוף השיחה, הן עצירה אחת
+  function stop() { return ending || (ending = halt().finally(function () { ending = null; })); }
+  async function halt() {
+    var r = rec || (await A.get('x:rec', null)) || { who: 'שיחה', k: A.today(), t: A.hhmm(A.nowMin()) }, d = null, id = '', put = null, bad = null;
+    for (var i = 0; i < 3 && !d; i++) try { d = await EN.call('/rec/stop', {}, 30000); bad = null; } catch (x) { bad = x; if (x.code && x.code !== 'offline') break; await new Promise(function (q) { setTimeout(q, 1200); }); }
+    try { if (d && d.file) { if (r.les) { id = (await LS.fromRec(r, d)).id; LS.show(id); put = function (l) { return LS.setTx(id, l); }; } else { id = await keep(r, d); put = sink(id); } A.toast(d.silent ? 'ההקלטה נשמרה, אבל לא נשמע בה קול. כדאי לבדוק את המיקרופון' : 'ההקלטה נשמרה', d.silent ? 'error' : 'ok'); } } catch (x) { bad = x; }
+    if (bad) { DG.fault('עצירת ההקלטה נכשלה: ' + (bad.code || 'שגיאה')); A.toast(why(bad), 'error'); } if (d && d.silent) DG.fault('הקלטה בלי קול');
+    rec = null; await A.set('x:rec', null); refreshOn(); A.refresh(); if (!id) { var v = live; live = null; if (r.live) await ksQuiet(r, v); return; }
     if (r.live) await liveOff(r, d.file, put); else if (!d.silent && cf().chTx === 'after') await transcribe({ id: id, who: r.who, file: d.file, name: d.name }, true, put);
   }
   // התמלול נשמר בהקלטה של החברותא כטקסט; בשיעור — שורות עם זמן (LS.setTx)
@@ -142,38 +156,49 @@ var CH = (function () {
   async function listen(on) {
     if (rec && rec.live === 'mic') throw Object.assign(new Error('התמלול של ההקלטה משתמש עכשיו במיקרופון'), { code: 'own' }); if (!(await ksEnsure())) throw Object.assign(new Error('לדיבור צריך את התוכנה ״קול סופר״. היא לא נמצאה, או שעדיין עולה'), { code: 'own' });
     var g = await ks('/api/plugin/command', { action: 'live-start' }, 20000); if (g.status !== 200) throw Object.assign(new Error(KERR[g.json && g.json.error] || 'ההקשבה לא התחילה'), { code: 'own' });
-    var v = liveNew({ at: Date.now() }), h = { stop: function () { v.end = true; } }, last = '', still = Date.now(); h.done = (async function () { while (!v.end && Date.now() - v.at < 60000) { try { await liveSync(v, 1); } catch (e) { break; } var t = liveTx(v).replace(/\n/g, ' '); if (t !== last) { last = t; still = Date.now(); on(t); } else if (last && Date.now() - still > 3500 || !last && Date.now() - v.at > 20000) break; } try { await ks('/api/plugin/command', { action: 'live-stop' }, 20000); for (var i = 0; i < 4; i++) { await liveSync(v, 1); if (!v.busy && !v.on) break; } } catch (e) {} last = liveTx(v).replace(/\n/g, ' ').trim(); on(last); return last; })(); return h;
+    var v = liveNew({ at: Date.now() }), h = { stop: function () { v.end = true; } }, last = '', still = Date.now(); h.done = (async function () { while (!v.end && Date.now() - v.at < 60000) { try { await liveSync(v, 1); } catch (e) { break; } var t = liveTx(v).replace(/\n/g, ' '); if (t !== last) { last = t; still = Date.now(); on(t); } else if (last && Date.now() - still > 3500 || !last && Date.now() - v.at > 20000) break; } try { await ksStop(); for (var i = 0; i < 4; i++) { await liveSync(v, 1); if (!v.busy && !v.on) break; } } catch (e) {} last = liveTx(v).replace(/\n/g, ' ').trim(); on(last); return last; })(); return h;
   }
   var KERR = { page_not_ready: '״קול סופר״ עדיין עולה. מנסים שוב בעוד רגע', busy: '״קול סופר״ עסוק בתמלול אחר', bad_url: '״קול סופר״ לא הצליח לקרוא את הקובץ' };
   // תוך כדי, שני הצדדים: ״אחת שאלתי״ 1.0.16 מוסרת חלקים מההקלטה, שיש בה גם המיקרופון וגם מה שנשמע במחשב.
   // בגרסה ישנה יותר: ״קול סופר״ מקשיב למיקרופון בלבד, כמו ב״כתבן״, והשורות נאספות כאן
   var live = null;
+  // עצירת ההאזנה החיה, עם בדיקה שהיא באמת נעצרה. מחזיר אם נעצרה
+  async function ksStop() { for (var i = 0; i < 4; i++) { try { await ks('/api/plugin/command', { action: 'live-stop' }, 20000); } catch (e) { if (!(await ksUp())) return true; } await new Promise(function (r) { setTimeout(r, 700 + i * 800); }); if (!(await ksState()).recording) { ksMine(false); return true; } } DG.fault('קול סופר המשיך לתמלל אחרי ארבע עצירות'); return false; }
+  // הגשר יודע שההאזנה באחריותנו, ועוצר אותה גם אם אוצריא נסגרת באמצע (1.0.21)
+  function ksMine(on) { EN.call('/rec/ks', { on: on }, 8000).catch(function () {}); }
+  async function ksQuiet(r, v) { if (v) v.end = true; if (r.live !== 'parts' && !(await ksStop())) A.toast('״קול סופר״ עדיין מתמלל. עוצרים אותו בחלון שלו', 'error'); }
+  function liveNow() { return live ? liveTx(live).split('\n').slice(-3).join('\n') || 'מקשיב…' : 'מקשיב…'; }
   async function liveOn(r) {
     try { if (!(await ksEnsure())) throw new Error('offline'); } catch (e) { A.toast('״קול סופר״ אינה פועלת. ההקלטה נמשכת, ואפשר לתמלל אחריה', 'error'); return false; }
     // ״קול סופר״ כבר מתמלל שמיעה חיה: לוקחים ממנו את השורות, ולא מפעילים תמלול שני (#232, #245)
-    if ((await ksState()).recording) { live = liveNew(r); live.loop = liveLoop(live).catch(ER.log); A.toast('״קול סופר״ כבר מתמלל. השורות שלו מופיעות כאן', 'ok'); return 'own'; }
-    try { await EN.call('/rec/part', { from: '0' }, 15000); live = { parts: true, from: 0, l: [], bad: 0 }; live.loop = partsLoop(live).catch(ER.log); return 'parts'; } catch (e) { if (e.code !== 'not_found') { A.toast(why(e), 'error'); return false; } }
+    // בגשר שמוסר את ההקלטה בחלקים (1.0.16) יש שני הצדדים, וההאזנה שלו למיקרופון רק מפריעה: היא תופסת אותו (busy) ואינה נעצרת בסוף. לכן עוצרים אותה
+    var on0 = (await ksState()).recording, parts = false; try { await EN.call('/rec/part', { from: '0' }, 15000); parts = true; } catch (e) { if (e.code !== 'not_found') { A.toast(why(e), 'error'); return false; } }
+    if (on0 && parts) { await ksStop(); on0 = (await ksState()).recording; if (on0) DG.fault('קול סופר לא קיבל עצירה לפני תמלול בחלקים'); }
+    if (on0) { live = liveNew(r); live.loop = liveLoop(live).catch(ER.log); A.toast('״קול סופר״ כבר מתמלל. השורות שלו מופיעות כאן', 'ok'); ksMine(true); return 'own'; }
+    if (parts) try { live = { parts: true, from: 0, l: [], bad: 0 }; live.loop = partsLoop(live).catch(ER.log); return 'parts'; } catch (e) { ER.log(e); return false; }
     try { var g = await ks('/api/plugin/command', { action: 'live-start' }, 20000); if (g.status !== 200) { A.toast((KERR[g.json && g.json.error] || 'התמלול לא התחיל') + '. ההקלטה נמשכת, ואפשר לתמלל אחריה', 'error'); return false; } } catch (e) { return false; }
-    A.toast('התמלול שומע את המיקרופון בלבד. לשני הצדדים צריך ״אחת שאלתי״ 1.0.16', ''); live = liveNew(r); live.loop = liveLoop(live).catch(ER.log); return 'mic';
+    A.toast('התמלול שומע את המיקרופון בלבד. לשני הצדדים צריך ״אחת שאלתי״ 1.0.16', ''); ksMine(true); live = liveNew(r); live.loop = liveLoop(live).catch(ER.log); return 'mic';
   }
   async function takePart(v, file) {
     var p = await EN.call('/rec/part', file ? { from: String(v.from), file: file } : { from: String(v.from) }, 30000); if (!p.ready) return false;
-    if (!p.silent) { var o = await ksRun({ url: p.url, name: 'חלק.wav' }, 'live'); if (o.err && !o.l.length && ++v.bad < 3) return false; o.l.forEach(function (x) { v.l.push({ t: Math.round((x.t || 0) + p.from / 16000), x: x.x }); }); } v.bad = 0; v.from = p.to; showLive(v); return true;
+    if (!p.silent) { var o = await ksRun({ url: p.url, name: 'חלק.wav' }, 'live'); if (o.err && !o.l.length && ++v.bad < 3) { if (o.code === 'busy') await ksStop(); return false; } if (o.err && !o.l.length) DG.fault('חלק מההקלטה לא תומלל: ' + (o.code || o.err)); o.l.forEach(function (x) { v.l.push({ t: Math.round((x.t || 0) + p.from / 16000), x: x.x }); }); } v.bad = 0; v.from = p.to; showLive(v); return true;
   }
-  async function partsLoop(v) { var f = 0; while (live === v) { await new Promise(function (r) { setTimeout(r, 2500); }); if (live !== v) return; try { await takePart(v); f = 0; } catch (e) { if (++f > 20) return; } } }
-  function showLive(v) { var b = A.$('ch-live'); if (b) { b.textContent = liveTx(v).split('\n').slice(-8).join('\n') || 'מקשיב…'; b.scrollTop = b.scrollHeight; } }
+  async function partsLoop(v) { var f = 0; while (live === v) { await new Promise(function (r) { setTimeout(r, 2500); }); if (live !== v) return; try { await takePart(v); f = 0; } catch (e) { if (++f === 6) { DG.fault('תמלול תוך כדי: אין חלקים מההקלטה, ' + (e.code || '')); A.toast('התמלול תוך כדי נעצר. ההקלטה נמשכת, ואפשר לתמלל אותה בסוף', 'error'); } if (f > 20) return; } } }
+  function showLive(v) { var f = A.$('ch-livef'); if (f) { f.textContent = liveTx(v).split('\n').slice(-3).join('\n') || 'מקשיב…'; f.scrollTop = f.scrollHeight; } var b = A.$('ch-live'); if (b) { b.textContent = liveTx(v).split('\n').slice(-8).join('\n') || 'מקשיב…'; b.scrollTop = b.scrollHeight; } }
   function liveNew(r) { return { at: r.at, seq: 0, lines: {}, ord: [], end: false, on: true, busy: false }; }
   function liveTx(v) { return (v.parts ? v.l.map(function (x) { return x.x; }) : v.ord.map(function (i) { return v.lines[i]; })).join('\n').trim(); }
+  // כשהתשובה חוזרת מיד, במקום אחרי ההמתנה שביקשנו, מחכים כאן: לולאה בלי הפסקה תוקעת את הדף
   async function liveSync(v, wait) {
-    await ks('/api/plugin/sync?after=' + v.seq + '&wait=' + wait, null, 45000, function (x) {
+    var t0 = Date.now(); await ks('/api/plugin/sync?after=' + v.seq + '&wait=' + wait, null, 45000, function (x) {
       if (x.seq > v.seq) v.seq = x.seq; (x.type === 'snapshot' ? x.lines || [] : x.type === 'line' || x.type === 'edit' ? [x.line || x] : []).forEach(function (l) { if (!l || l.source === 'file' || !(l.id in v.lines) && !(Date.parse(l.at) >= v.at - 2000)) return; if (!(l.id in v.lines)) v.ord.push(l.id); v.lines[l.id] = l.text || ''; });
       if (x.state) { v.on = !!x.state.recording; v.busy = !!x.state.busy; } });
+    if (Date.now() - t0 < 200) await new Promise(function (r) { setTimeout(r, 500); });
   }
   async function liveLoop(v) { var f = 0; while (live === v && !v.end) { try { await liveSync(v, 10); f = 0; } catch (e) { if (++f > 5) return; await new Promise(function (r) { setTimeout(r, 2000); }); } showLive(v); } }
   async function liveOff(r, file, put) {
     var v = live, l = []; live = null; A.toast('משלים את התמלול…');
     if (r.live === 'parts') { v = v || { parts: true, from: 0, l: [], bad: 0 }; try { await v.loop; for (var n = 0, e = 0; n < 60 && e < 4; n++) { var was = v.from; try { if (!(await takePart(v, file)) && v.from === was && !v.bad) break; } catch (x) { e++; await new Promise(function (q) { setTimeout(q, 1500); }); } } } catch (x) { ER.log(x); } l = v.l; }
-    else { v = v || liveNew(r); v.end = true; try { if (r.live !== 'own') await ks('/api/plugin/command', { action: 'live-stop' }, 20000); else v.on = false; for (var i = 0, still = 0; i < 12 && still < 2; i++) { var c = v.ord.length; await liveSync(v, 2); if (r.live === 'own') v.on = false; still = !v.on && !v.busy && v.ord.length === c ? still + 1 : 0; } } catch (x) {} l = liveTx(v).split('\n').filter(Boolean).map(function (x) { return { t: null, x: x }; }); }
+    else { v = v || liveNew(r); v.end = true; try { if (!(await ksStop())) A.toast('״קול סופר״ עדיין מתמלל. עוצרים אותו בחלון שלו', 'error'); for (var i = 0, still = 0; i < 12 && still < 2; i++) { var c = v.ord.length; await liveSync(v, 2); still = !v.on && !v.busy && v.ord.length === c ? still + 1 : 0; } } catch (x) {} l = liveTx(v).split('\n').filter(Boolean).map(function (x) { return { t: null, x: x }; }); }
     if (l.length) await put(l); A.toast(l.length ? 'התמלול מוכן' : 'לא נקלט דיבור תוך כדי. אפשר לתמלל את ההקלטה', l.length ? 'ok' : 'error'); refreshOn();
   }
   async function pick(r) { var f = await A.raw('fs.pickUserFile', { title: 'בחירת ההקלטה: ' + (r.name || r.file || ''), extensions: ['wav', 'mp3', 'm4a', 'ogg', 'mp4'] }); if (!f.ok) { A.toast('אוצריא לא אפשרה לבחור קובץ', 'error'); return null; } return !f.data || f.data.cancelled ? null : f.data; }
@@ -181,7 +206,7 @@ var CH = (function () {
   // r: הקלטה מ-a:rec, או { id, who, url, name } של שיעור. put שומר את השורות
   async function transcribe(r, auto, put) {
     if (job) return A.toast('כבר מתבצע תמלול', 'error'); put = put || sink(r.id);
-    try { if (!(await ksEnsure())) throw new Error('offline'); } catch (e) { if (auto) return A.toast('ההקלטה נשמרה. לתמלול צריך לפתוח את ״קול סופר״', 'error'); var a = await A.dialog('תמלול', '<p>התמלול נעשה במחשב שלכם, בתוכנה החינמית ״קול סופר״ מאת חיים אליעזר שלמה, בלי לשלוח את ההקלטה החוצה. היא אינה פועלת עכשיו.</p>', [['סגירה', ''], ['הורדה', 'dl'], ['פתיחת ״קול סופר״', 'k']]); if (a.v === 'dl') A.openUrl(AP.L[1].dl); if (a.v === 'k' && (await AP.open('kolscribe'))) A.toast('כש״קול סופר״ עולה, לוחצים שוב על ״תמלול״'); return; }
+    try { if (!(await ksEnsure())) throw new Error('offline'); } catch (e) { if (auto) return A.toast('ההקלטה נשמרה. לתמלול צריך לפתוח את ״קול סופר״', 'error'); var a = await A.dialog('תמלול', '<p>התמלול נעשה במחשב שלכם, בתוכנה החינמית ״קול סופר״ מאת חיים אליעזר שלמה, בלי לשלוח את ההקלטה החוצה. היא אינה פועלת עכשיו.</p>', [['סגירה', ''], ['הורדה', 'dl'], ['פתיחת ״קול סופר״', 'k']]); if (a.v === 'dl') DL.get('kolscribe'); if (a.v === 'k' && (await AP.open('kolscribe'))) A.toast('כש״קול סופר״ עולה, לוחצים שוב על ״תמלול״'); return; }
     var f = r.url ? { url: r.url, name: r.name } : null, own = false; if (!f && r.file) try { f = { url: (await EN.call('/rec/share', { file: r.file }, 15000)).url, name: r.name || 'חברותא.wav' }; own = true; } catch (e) { if (auto) return A.toast(e.code === 'not_found' ? 'לתמלול אוטומטי צריך ״אחת שאלתי״ 1.0.15' : why(e), 'error'); }
     if (!f && !(f = await pick(r))) return;
     var o = ksRun(f, r.id); refreshOn(); o = await o; if (own && !auto && o.code === 'bad_url' && (f = await pick(r))) o = await ksRun(f, r.id);
@@ -218,7 +243,7 @@ var CH = (function () {
   // ------------------------------------------------------------ העמוד
   function when(e) { var d = e.rep === 'days' ? 'ימים ' + (e.days || []).map(function (i) { return A.DOWS[i]; }).join(' ') : e.rep === 'day' ? 'כל יום' : e.rep === 'week' ? 'כל יום ' + A.DOW[A.wd(e.date)] : A.dayTitle(e.date); return d + (e.time ? ', ' + e.time + (e.to ? '–' + e.to : '') : ''); }
   function recHtml() {
-    if (!rec) return ''; return '<section class="a-card ch-on" role="status"><b>' + IC('mic') + 'מקליט: ' + A.esc(rec.who) + '</b> <span class="muted">מ־' + A.esc(rec.t) + '</span> <button type="button" class="a-btn is-pri" data-lv="stop">עצירה ושמירה</button></section>' + (rec.live ? '<section class="a-card"><h3>תמלול תוך כדי</h3><p id="ch-live" class="ch-lv" aria-live="polite">' + A.esc(live ? liveTx(live).split('\n').slice(-8).join('\n') || 'מקשיב…' : 'מקשיב…') + '</p></section>' : '') +
+    if (!rec) return ''; return '<section class="a-card ch-on" role="status"><b>' + IC('mic') + 'מקליט: ' + A.esc(rec.who) + '</b> <span class="muted">מ־' + A.esc(rec.t) + '</span> <button type="button" class="a-btn is-pri" data-lv="stop">עצירה ושמירה</button></section>' + (rec.live ? '<section class="a-card" id="ch-lvc"><h3>תמלול תוך כדי</h3><p id="ch-live" class="ch-lv" aria-live="polite">' + A.esc(live ? liveTx(live).split('\n').slice(-8).join('\n') || 'מקשיב…' : 'מקשיב…') + '</p></section>' : '') +
       (rec.les ? '<section class="a-card"><h3>הערות לשיעור</h3><p class="ls-n"><input type="text" id="lv-n" maxlength="600" placeholder="הערה, ו־Enter" aria-label="הערה לשיעור"></p><div id="lv-l">' + recNotes() + '</div></section>' : '');
   }
   function recNotes() { return (rec.notes || []).map(function (n) { return '<div class="ls-r"><span class="ltr muted">' + LS.tm(n.t) + '</span><span>' + A.esc(n.x) + '</span></div>'; }).join(''); }
@@ -236,7 +261,7 @@ var CH = (function () {
     var note0 = (cf().chRec === 'auto' ? '<p class="muted">לפני הקלטה צריך ליידע את מי שמדברים איתו.</p>' : '') + (cf().chTx === 'live' ? '<p class="muted">התמלול כולל את המיקרופון ואת מה שנשמע במחשב, גם באוזניות. צריך ״אחת שאלתי״ 1.0.16 ו״קול סופר״ פתוחה. הטקסט מופיע באיחור של כמה שניות.</p>' : '');
     var setRec = app ? '<section class="a-card need-br" id="ch-rset"><h3>הקלטה ותמלול</h3>' + (rec || !phone ? '' : '<p><button type="button" class="a-btn" data-ch="rec">' + IC('mic') + (cur ? 'הקלטת השיחה' : 'הקלטה') + '</button></p>') + '<p class="ch-set">' + sel('chRec', 'הקלטה בשיחה', [['', 'ידנית'], ['auto', 'אוטומטית']]) + sel('chTx', 'תמלול', [['', 'ידני'], ['live', 'תוך כדי, שני הצדדים'], ['after', 'אוטומטי אחרי ההקלטה']]) + sel('ksAuto', 'פתיחת ״קול סופר״', [['', 'כשמתחיל תמלול'], ['page', 'כשנכנסים לעמוד החברותא או השיעורים'], ['no', 'רק ידנית']]) + '</p>' + note0 + '</section>' : '';
     var recCard = (app ? '<section class="a-card need-br" id="ch-recs"><h3>' + (phone ? 'הקלטות של שיחות' : 'הקלטות ותמלולים') + '</h3>' + (l.filter(function (r) { return phone ? !r.ev : !!r.ev; }).map(function (r) { var run = job && job.rec === r.id; return '<div class="ch-r"><span class="ch-i">' + IC('mic') + '</span><div class="kb-m"><b>' + A.esc(r.who) + '</b><small class="muted">' + A.esc(A.dayTitle(r.k)) + ', ' + A.esc(r.t) + (r.sec ? ' · ' + (r.sec < 90 ? 'דקה' : Math.round(r.sec / 60) + ' דקות') : '') + (r.tx ? ' · יש תמלול' : '') + '</small></div><span class="ch-b">' + (run ? '<span class="muted" id="ch-prog">מתמלל…</span>' : r.tx ? b('tx', r.id, 'עריכת התמלול', 1) : b('trans', r.id, 'תמלול')) + '<button type="button" class="a-link" data-ch="folder">פתיחת התיקייה</button><button type="button" class="a-link" data-ch="rdel" data-id="' + r.id + '">הסרה</button></span></div>'; }).join('') || (phone ? '<p class="muted">עוד אין הקלטות. לפני הקלטה צריך ליידע את מי שמדברים איתו.</p>' : '<p class="muted">עוד אין הקלטות. לפני הקלטה כדאי לוודא שהחברותא יודע ומסכים.</p>')) + (phone ? '<p><button type="button" class="a-link" data-ch="file">תמלול של קובץ אחר</button></p>' : '<p class="muted">כאן מופיעות הקלטות של חברותות בלבד. שאר השיחות: בעמוד <button type="button" class="a-link" data-go="phone">טלפון תורני</button>. שיעורים: בעמוד <button type="button" class="a-link" data-go="lessons">שיעורים</button>.</p>') + '</section>' : '');
-    if (phone) el.innerHTML = '<div class="a-head"><h2>' + A.esc(A.titleOf('phone')) + '</h2></div>' + callHtml() + recHtml() + (await PH.html(app, sel)) + (await CT.html()) + recCard + (await PH.autoHtml(app)) + PH.setHtml(app, sel) + setRec + BR.hint() + HOW();
+    if (phone) el.innerHTML = '<div class="a-head"><h2>' + A.esc(A.titleOf('phone')) + '</h2></div>' + callHtml() + recHtml() + (await PH.html(app, sel)) + PM.html() + (await CT.html()) + recCard + (await PH.autoHtml(app)) + PH.setHtml(app, sel) + setRec + BR.hint() + HOW();
     else el.innerHTML = '<div class="a-head"><h2>' + A.esc(A.titleOf('chav')) + '</h2><div class="a-tools"><button type="button" class="a-btn is-pri" data-ch="add" id="ch-add">חברותא חדשה</button></div></div>' +
       callHtml() + recHtml() +
       '<section class="a-card" id="ch-list">' + (evs.map(row).join('') || '<p class="muted">עוד לא נקבעה חברותא. אפשר גם לכתוב בתיבה למעלה: ״חברותא עם משה בימים א׳ עד ה׳ בשעה 4״.</p>') + '</section>' +
@@ -249,7 +274,7 @@ var CH = (function () {
     el.onclick = async function (e) {
       if (await CT.click(e) || await liveClick(e) || await AP.click(e) || await PH.click(e) || await ZK.click(e)) return; var gg = e.target.closest('[data-go]'); if (gg) return A.go(gg.dataset.go); var q = e.target.closest('[data-ch]'); if (!q) return; var a = q.dataset.ch, ev = evs.filter(function (x) { return x.id === q.dataset.id; })[0], r = l.filter(function (x) { return x.id === q.dataset.id; })[0];
       if (a === 'add') return PL.editEvent({ kind: 'chav', date: t, rep: 'days', days: [0, 1, 2, 3, 4], remind: 0, isNew: 1 }); if (a === 'edit') return PL.editEvent(ev); if (a === 'dial') return dial(ev.phone, { timer: true, who: ev.who, ev: ev.id }); if (a === 'num') return dial(el.querySelector('#ch-num').value);
-      if (a === 'via') return chooseApp(); if (a === 'zapp') return AP.open('chavruta'); if (a === 'plug') return AW.openPlug(PLUG, PLUG_URL); if (a === 'katvan') return AW.openPlug(KATVAN[0], KATVAN[1]); if (a === 'achat') return A.openUrl(AW.ACHAT); if (a === 'dib') return A.openUrl(DIB); if (a === 'tpc') return A.openUrl('https://github.com/Xnet2/kosher-phone-pc/releases/latest'); if (a === 'tpc10') return A.openUrl('https://github.com/Xnet2/kosher-phone-pc-win10/releases/latest'); if (a === 'zkdl') return A.openUrl('https://github.com/yeuda-zaksh/chavruta/releases/latest'); if (a === 'book') return BK.open(ev.ref);
+      if (a === 'via') return chooseApp(); if (a === 'zapp') return AP.open('chavruta'); if (a === 'plug') return AW.openPlug(PLUG, PLUG_URL); if (a === 'katvan') return AW.openPlug(KATVAN[0], KATVAN[1]); if (a === 'achat') return DL.get('achat'); if (a === 'dib') return A.openUrl(DIB); if (a === 'tpc') return DL.get('phonepc'); if (a === 'tpc10') return DL.get('phonepc10'); if (a === 'zkdl') return DL.get('chavruta'); if (a === 'book') return BK.open(ev.ref);
       if (a === 'rec') return start(ev); if (a === 'map') return AP.map(ev.place); if (a === 'link') return A.openUrl(ev.link); if (a === 'seder') return A.go('sedarim', { focus: '#sd-d-' + t }); if (a === 'trans') return transcribe(r); if (a === 'tx') return editTx(r); if (a === 'folder') { try { await EN.ensure(); await EN.call('/rec/folder', {}); } catch (x) { A.toast(why(x), 'error'); } return; }
       if (a === 'file') { var n = { id: A.uid('r'), who: 'קובץ', k: t, t: A.hhmm(A.nowMin()) }; l.unshift(n); await A.set('a:rec', l); await transcribe(n); if (!job) await A.set('a:rec', (await recs()).filter(function (x) { return x.id !== n.id; })); return A.refresh(); }
       if (a === 'rdel' && (await A.confirm('הסרה מהרשימה', 'להסיר מהרשימה, עם התמלול? קובץ ההקלטה נשאר בתיקייה.'))) { await A.set('a:rec', l.filter(function (x) { return x !== r; })); A.refresh(); }

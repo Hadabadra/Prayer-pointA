@@ -35,7 +35,7 @@
     if (c.chPop === 'quiet' && (i.how || g.how) !== 'ring' && SD.on(k).some(function (q) { q = SD.eff(k, q); var a = A.toMin(q.from), b = A.toMin(q.to), m = A.nowMin(); return q.kind !== 'flex' && a != null && b != null && m >= a && m < (b < a ? b + 1440 : b); })) return;
     var w = p ? p[0] : n || 'מספר חסוי'; A.raw('notifications.showInApp', { message: 'אברך: שיחה נכנסת, ' + w + '. לחיצה כאן לניהול השיחה', type: 'info', tapOpenPlugin: true, tapPayload: { call: 1 } }); A.raw('notifications.sendSystem', { title: 'שיחה נכנסת', body: w });
   }
-  Otzaria.on('plugin.boot', function (p) { if (p && p.app && p.app.runMode && p.app.runMode !== 'background') return; startup().catch(function () {}); EN.start(true); AL.start(true); PF.start(true); setInterval(function () { calls().catch(function () {}); }, 4000); ZR.start(true).catch(function () {}); });
+  Otzaria.on('plugin.boot', function (p) { if (p && p.app && p.app.runMode && p.app.runMode !== 'background') return; DG.start(true); startup().catch(function () {}); EN.start(true); AL.start(true); PF.start(true); setInterval(function () { calls().catch(function () {}); }, 4000); ZR.start(true).catch(function () {}); });
   Otzaria.on('navigation.changed', function () { remind().catch(function () {}); EN.tick().catch(function () {}); ZR.apply().catch(function () {}); });
   Otzaria.on('reader.toolbar_item_clicked', function (d) {
     var id = String((d && (d.id || d.itemId)) || ''), m = id.match(/^av-(start|pause|resume|stop)$/);
