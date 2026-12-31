@@ -23,8 +23,17 @@ var DL = (function () {
     diburit: { n: 'דיבורית', p: 'https://gitlab.com/YAHBDK/diburit', w: 'חיוג ושיחות מהמחשב, בתוכנה נפרדת', by: 'YAHBDK' }
   };
   // הורדה. הדפדפן פותח קישור של קובץ בהורדה מיד, בלי דף באמצע
+  // עם ״אחת שאלתי״ 1.0.22: ישר לתיקיית ההורדות, בלי דפדפן (/web/download, רשימה סגורה)
+  var SELF = { minyanim: 1, avrech: 1, katvan: 1, lishkod: 1 };
+  async function direct(id, f) {
+    if (!f.a && !SELF[id] || !A.has() || window.AVRECH_STANDALONE || !window.EN) return false; try { await EN.find(); } catch (e) { return false; } if (!EN.up()) return false;
+    A.toast('מוריד: ' + f.n + '…'); var s = A.$('mn-st'); if (s && id === 'minyanim') s.textContent = 'מוריד את הקובץ…'; var r; try { r = await EN.call('/web/download', { id: f.a || id, inline: id === 'minyanim' }, 115000); } catch (e) { if (s) s.textContent = ''; if (e.code === 'not_found') return false; if (e.code === 'busy' || e.code === 'locked') { A.toast(e.message, 'error'); return true; } A.toast((e.code && e.message || 'ההורדה הישירה לא הצליחה') + '. מנסה בדפדפן', 'error'); return false; }
+    if (r.running) { A.toast('ההורדה נמשכת ברקע. ״אחת שאלתי״ תודיע כשהקובץ בתיקיית ההורדות'); return true; }
+    if (id === 'minyanim' && r.data) { var b = atob(r.data), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); await MN.take(new File([a], 'minyanim.mapsdata')); return true; }
+    A.toast('ירד לתיקיית ההורדות: ' + r.name, 'ok'); return true;
+  }
   async function get(id) {
-    var f = F[id]; if (!f) return; var u = f.u || '';
+    var f = F[id]; if (!f) return; if (await direct(id, f)) return; var u = f.u || '';
     if (f.a && window.EN && EN.up() && A.has() && !window.AVRECH_STANDALONE) try { u = (await EN.call('/web/asset', { id: f.a }, 14000)).url || u; } catch (e) {}
     if (u) { A.openUrl(u); A.toast('ההורדה של ' + f.n + ' נפתחת בדפדפן'); return; }
     A.openUrl(f.p); A.toast('שם הקובץ משתנה בכל גרסה, ולכן נפתח דף ההורדה. עם ״אחת שאלתי״ 1.0.21 פתוחה ההורדה ישירה');

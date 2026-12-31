@@ -35,10 +35,18 @@
     if (c.chPop === 'quiet' && (i.how || g.how) !== 'ring' && SD.on(k).some(function (q) { q = SD.eff(k, q); var a = A.toMin(q.from), b = A.toMin(q.to), m = A.nowMin(); return q.kind !== 'flex' && a != null && b != null && m >= a && m < (b < a ? b + 1440 : b); })) return;
     var w = p ? p[0] : n || 'מספר חסוי'; A.raw('notifications.showInApp', { message: 'אברך: שיחה נכנסת, ' + w + '. לחיצה כאן לניהול השיחה', type: 'info', tapOpenPlugin: true, tapPayload: { call: 1 } }); A.raw('notifications.sendSystem', { title: 'שיחה נכנסת', body: w });
   }
+  // המקום הפתוח בקורא כבר נלמד? לפי x:memhere אוצריא מציגה את הכפתור ״למדתם כאן״
+  var hereT = null, hereV = null;
+  function moved() { clearTimeout(hereT); hereT = setTimeout(function () { look().catch(function () {}); }, 1200); }
+  async function look() {
+    var c = await load(), v = false; if (c && c.memBar !== false && !A.hidden('mem')) { var r = await A.raw('reader.getCurrentRef'), d = r.ok && r.data, b = d && (d.currentBookId || d.currentBook); if (b) v = await MX.learned({ b: b, r: d.currentRef || '', i: d.currentIndex || 0 }); }
+    if (v !== hereV) { hereV = v; await A.call('storage.set', { key: 'x:memhere', value: v }); }
+  }
+  Otzaria.on('reader.current_ref_changed', moved);
   Otzaria.on('plugin.boot', function (p) { if (p && p.app && p.app.runMode && p.app.runMode !== 'background') return; DG.start(true); startup().catch(function () {}); EN.start(true); AL.start(true); PF.start(true); setInterval(function () { calls().catch(function () {}); }, 4000); ZR.start(true).catch(function () {}); });
   Otzaria.on('navigation.changed', function () { remind().catch(function () {}); EN.tick().catch(function () {}); ZR.apply().catch(function () {}); });
   Otzaria.on('reader.toolbar_item_clicked', function (d) {
     var id = String((d && (d.id || d.itemId)) || ''), m = id.match(/^av-(start|pause|resume|stop)$/);
-    if (m) timer(m[1]); else if (id === 'av-in') enter(); else if (id === 'av-free') A.raw('plugin.openSelf', { param: { view: 'home', free: 1, book: d.currentBook || '', bookId: d.currentBookId || '', ref: d.currentRef || '', i: d.currentIndex || 0 } }); else if (id === 'av-open' || id === 'av-timer') A.raw('plugin.openSelf', { param: { view: 'home' } });
+    if (m) timer(m[1]); else if (id === 'av-mem') A.raw('plugin.openSelf', { param: { view: 'mem', mem: 1, b: d.currentBookId || d.currentBook || '', r: d.currentRef || '', i: d.currentIndex || 0 } }); else if (id === 'av-in') enter(); else if (id === 'av-free') A.raw('plugin.openSelf', { param: { view: 'home', free: 1, book: d.currentBook || '', bookId: d.currentBookId || '', ref: d.currentRef || '', i: d.currentIndex || 0 } }); else if (id === 'av-open' || id === 'av-timer') A.raw('plugin.openSelf', { param: { view: 'home' } });
   });
 })();

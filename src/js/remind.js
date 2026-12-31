@@ -3,7 +3,7 @@
 'use strict';
 
 var RM = (function () {
-  var timer = null, KEYS = /^a:(events|tasks|plan|conf|frames|sp|kab|al|tef)$/;
+  var timer = null, KEYS = /^a:(events|tasks|plan|conf|frames|sp|kab|al|tef|hn)$/;
   function conf() { return A.peek('a:conf') || {}; }
   function id(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) & 0x3fffffff; return h || 1; }
   function at(k, t) { var p = k.split('-'), m = A.toMin(t); return new Date(+p[0], +p[1] - 1, +p[2], Math.floor(m / 60), m % 60); }
@@ -23,6 +23,7 @@ var RM = (function () {
       if (ol.on && ol.rem !== false && (last ? !OL.sent(k) : h.d === 4 && !OL.sent(A.month(k).prev))) push('ol', k, last ? '20:00' : '12:00', 'מקבלי עול תורה', last ? 'סוף החודש — לדווח את שעות הלימוד' : 'מחר ה׳ בחודש, היום האחרון לדיווח על החודש שעבר');
       frames.forEach(function (f) { if ((f.report || f.mail) && f.repDay && last) push('r' + f.id, k, '20:00', f.name, 'סוף החודש — לשלוח את הדיווח לכולל'); });
     });
+    if (conf().nd) for (var ni = 0; ni < 4; ni++) (await ND.due(days[ni])).forEach(function (x) { push('nd' + x.id, days[ni], x.t, 'תזכורת למילוי', ND.text(x)); });
     (await TF.due(days.slice(0, 5))).forEach(function (q) { if (q.x.bef == null || q.x.pop) return; push('tf' + q.x.id, q.k, A.hhmm(Math.max(0, q.m - q.x.bef)), q.x.n + ' ב־' + A.hhmm(q.m), q.x.p || 'זמן תפילה'); });
     if (!conf().spOff) { var spd = (await A.get('a:sp', {})).done || {}; SP.runs(t, A.add(t, 17)).forEach(function (r) { var k = A.add(r.from, -SP.LEAD); if (k >= t && !spd[r.t + '|' + r.from] && !(conf().hg || {})[r.t]) push('sp' + r.t, k, '20:00', 'מתקרב: ' + r.n, 'מה היעד והתכנון לימים האלה?'); }); }
     return o.sort(function (a, b) { return a.when - b.when; }).slice(0, 40);

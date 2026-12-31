@@ -92,6 +92,6 @@ var KB = (function () {
   // לעמוד הבית: כמה קבלות של היום עוד לא סומנו
   async function alert() { if (A.hidden('kab')) return null; var d = await data(), t = A.hday(), l = d.list.filter(function (x) { return on(x, t) && !mark(d, t, x.id); }); return l.length && new Date().getHours() >= 17 ? { id: 'kab', go: 'kab', f: '#kb-day', h: l.length === 1 ? 'הקבלה של היום: <b>' + A.esc(l[0].t) + '</b>' : l.length + ' קבלות של היום עוד לא סומנו' } : null; }
   async function reminders(k) { var d = await data(); return d.list.filter(function (x) { return x.rem && !x.pop && on(x, k) && !mark(d, k, x.id); }); }
-  A.page({ id: 'kab', title: 'בן עליה – קבלות', render: render });
+  A.page({ id: 'kab', title: 'בן עליה – קבלות', set: ['nd'], render: render });
   return { edit: edit, times: times, rate: rate, mark: mark, daysText: daysText, put: put, add: add, data: data, on: on, set: set, alert: alert, reminders: reminders, mailed: mailed, weekly: weekly, suggest: suggest };
 })();

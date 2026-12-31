@@ -37,6 +37,7 @@ var AL = (function () {
     var o = (await A.get('a:al', [])).slice(), k = A.keyOf(new Date()); await SD.load([k]); var d = SD.day(k);
     MK.ofDay().forEach(function (m) { if (m.pop && m.time && !MK.val(d, m)) o.push({ id: 'mk' + m.id, n: m.name, t: m.time, snd: m.snd || 'soft', ref: m.ref, mk: m.id }); });
     if (!A.hidden('kab')) { var kd = await KB.data(); kd.list.forEach(function (x) { if (x.pop && KB.on(x, k) && !((kd.log[k] || {})[x.id]) && !((kd.log[A.hday()] || {})[x.id])) KB.times(x).forEach(function (t, i) { o.push({ id: 'kb' + x.id + (i || ''), n: x.t, t: t, snd: x.snd || 'soft', kab: x.id }); }); }); }
+    if ((A.peek('a:conf') || {}).nd) (await ND.due(k)).forEach(function (x) { if (x.pop) o.push({ id: 'nd' + x.id, n: ND.text(x), t: x.t, snd: 'soft', nd: x }); });
     (await TF.due([k])).forEach(function (q) { if (q.x.pop) o.push({ id: 'tf' + q.x.id, n: q.x.n + ' ב־' + A.hhmm(q.m) + (q.x.p ? ', ' + q.x.p : ''), t: A.hhmm(Math.max(0, q.m - (q.x.bef || 0))), snd: q.x.snd || 'soft' }); });
     return o;
   }
@@ -55,9 +56,9 @@ var AL = (function () {
   }
   async function pop(x) {
     showing = true; if (document.hidden) A.raw('notifications.sendSystem', { title: 'אברך · ' + x.t, body: x.n }); play(x.snd || 'bell', x.vol, true); var z = x.snz || 5;
-    try { var r = await A.dialog(x.t + ' · ' + x.n, '<div class="al-p">' + IC('clock') + '<p class="a-big">' + A.esc(x.n) + '</p>' + (x.ref ? '<p><button type="button" class="a-btn" data-v="book">פתיחת ' + A.esc(BK.name(x.ref)) + '</button></p>' : '') + '<p class="f-src"><label>נודניק <select id="al-z">' + PL.opts([3, 5, 10, 15, 30, 60].map(function (n) { return [n, n + ' דקות']; }), [3, 5, 10, 15, 30, 60].indexOf(z) >= 0 ? z : 5) + '</select></label></p></div>', [['נודניק', 'z'], x.mk || x.kab ? ['נעשה', 'ok'] : ['כיבוי', 'off']]); hush();
+    try { var r = await A.dialog(x.t + ' · ' + x.n, '<div class="al-p">' + IC('clock') + '<p class="a-big">' + A.esc(x.n) + '</p>' + (x.tel && window.CH ? '<p><button type="button" class="a-btn is-pri" data-v="tel">' + IC('phone') + 'חיוג</button></p>' : '') + (x.ref ? '<p><button type="button" class="a-btn" data-v="book">פתיחת ' + A.esc(BK.name(x.ref)) + '</button></p>' : '') + '<p class="f-src"><label>נודניק <select id="al-z">' + PL.opts([3, 5, 10, 15, 30, 60].map(function (n) { return [n, n + ' דקות']; }), [3, 5, 10, 15, 30, 60].indexOf(z) >= 0 ? z : 5) + '</select></label></p></div>', x.nd ? [['נודניק', 'z'], ['לא היום', 'off'], ['למילוי', 'nd']] : [['נודניק', 'z'], x.mk || x.kab ? ['נעשה', 'ok'] : ['כיבוי', 'off']]); hush();
       if (r.v === 'z') { var s = await state(); s.z[x.id] = Date.now() + (+r.box.querySelector('#al-z').value || 5) * 6e4; await put(s); A.toast('יצלצל שוב בעוד ' + r.box.querySelector('#al-z').value + ' דקות'); }
-      if (r.v === 'book') await BK.open(x.ref); if (r.v === 'ok') { if (x.mk) await SD.edit(A.today(), function (d) { MK.put(d, MK.byId(x.mk), null, true); }); else await KB.put(A.hday(), x.kab, 1); A.refresh(); }
+      if (r.v === 'nd') { hush(); await A.go(x.nd.go, { focus: x.nd.f }); } if (r.v === 'book') await BK.open(x.ref); if (r.v === 'tel') await CH.dial(x.tel); if (r.v === 'ok') { if (x.mk) await SD.edit(A.today(), function (d) { MK.put(d, MK.byId(x.mk), null, true); }); else await KB.put(A.hday(), x.kab, 1); A.refresh(); }
       if (x.once && !x.mk && !x.kab && r.v !== 'z') { var l = await A.get('a:al', []); l.forEach(function (q) { if (q.id === x.id) q.off = true; }); await A.set('a:al', l); }
     } finally { hush(); showing = false; }
   }
