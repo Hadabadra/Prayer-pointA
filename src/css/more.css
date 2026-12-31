@@ -119,3 +119,32 @@ a.cmd-i, a.a-btn { text-decoration: none; color: inherit; }
 .cl-b, .cl-k { display: flex; align-items: center; gap: .4em; flex-wrap: wrap; }
 .cl-p { display: inline-flex; flex-wrap: wrap; gap: .25em; } .cl-p .a-btn { min-width: 2.2em; }
 .st-h { display: flex; align-items: center; gap: .5em; margin: 1.6em 0 .5em; font-size: 1.15em; } .st-h .ic { width: 1.3em; height: 1.3em; }
+/* 0.24.0 — צמצום חלוניות, שיחות אחרונות, ניהול הטלפון, מענה אוטומטי */
+.fo-h { display: flex; align-items: center; gap: .5em; } .fo-h .fo-b { margin-inline-start: auto; } .fo-b .ic { transition: transform .15s; transform: rotate(180deg); }
+.a-card.is-shut > :not(.fo-h) { display: none !important; } .a-card.is-shut .fo-b .ic { transform: none; } .a-card.is-shut > h3 { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .fo-b .ic { transition: none; } }
+.pc { border-bottom: 1px solid var(--color-outline-variant); } .pc:last-child { border-bottom: 0; }
+.pc.is-open { background: var(--color-surface-container-low); border-radius: var(--radius); }
+.pc-r { display: flex; align-items: center; gap: .4em; padding: .3em .35em; }
+.pc-m { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .75em; padding: .35em; border: 0; border-radius: var(--radius); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.pc-m:hover { background: var(--color-surface-container); }
+.pc-w { flex: 1 1 auto; min-width: 0; } .pc-w > small.muted { display: block; } .pc-w b { overflow-wrap: anywhere; }
+.pc.is-missed .pc-w b, .pc.is-missed .pc-k { color: var(--color-error); }
+.pc-i { --k: var(--color-on-surface-variant); flex: none; display: inline-grid; place-items: center; width: 2.3em; height: 2.3em; border-radius: 50%; color: var(--k); background: color-mix(in srgb, var(--k) 15%, transparent); }
+.pc-i.is-in { --k: var(--color-tertiary); } .pc-i.is-out { --k: var(--color-primary); } .pc-i.is-missed { --k: var(--color-error); } .pc-i.is-rej { --k: var(--color-warn); }
+.pc-rec { color: var(--color-on-surface-variant); }
+.pc-o .ic { stroke-width: 3; }
+.pc-a { display: flex; flex-wrap: wrap; gap: .3em 1.1em; padding: .1em .7em .7em; padding-inline-start: 3.9em; }
+.pc-x { padding: .2em .7em .8em; padding-inline-start: 3.9em; } .pc-x h4 { margin: .9em 0 .3em; }
+.pc-x dl { margin: 0; display: grid; gap: .25em; } .pc-x dl > div { display: flex; gap: .7em; } .pc-x dt { flex: none; width: 5.5em; color: var(--color-on-surface-variant); } .pc-x dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.pc-h { max-height: 18em; overflow: auto; } .pc-h > div { display: flex; align-items: center; flex-wrap: wrap; gap: .3em .7em; padding: .25em 0; } .pc-h .pc-i { width: 1.7em; height: 1.7em; }
+@media (max-width: 34em) { .pc-a, .pc-x { padding-inline-start: .7em; } }
+.pm-i.is-on { color: var(--color-tertiary); } .pm-c { border: 1px solid var(--color-outline-variant); border-radius: var(--radius); padding: .5em .9em; margin: .6em 0; } .pm-c ul { margin: .3em 0; padding: 0; list-style: none; display: grid; gap: .25em; }
+.pm-ok b { color: var(--color-tertiary); } .pm-no b { color: var(--color-error); }
+.va-w { display: grid; gap: .4em; } .va-w > label { display: flex; align-items: center; justify-content: space-between; gap: .8em; flex-wrap: wrap; }
+.va-g { border-bottom: 1px solid var(--color-outline-variant); padding: .5em 0; } .va-g textarea { display: block; width: 100%; box-sizing: border-box; margin-top: .3em; }
+#a-call.is-min .cl-k, #a-call.is-min > .a-link, #a-call.is-min .ch-lv, #a-call.is-min .cl-b > :not(.is-danger) { display: none; } #a-call.is-min { width: auto; padding: .6em .8em; } #a-call.is-min .cl-m .ic { transform: rotate(180deg); }
+#a-call .cl-m { margin-inline-start: auto; } #a-call .cl-m + .a-x { margin-inline-start: 0; } #a-call .ch-lv { max-height: 6em; border-top: 1px solid var(--color-outline-variant); padding-top: .5em; }
+#er-d { font-size: .8em; width: 100%; box-sizing: border-box; }
+.pc-x .a-link + .a-link { margin-inline-start: .9em; }
+a[data-tu], a[data-url] { color: var(--color-primary); }

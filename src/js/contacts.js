@@ -97,7 +97,7 @@ var CT = (function () {
     var d = await load(), r = await EN.call('/phone/devices', {}, 20000), l = r.devices || []; if (!l.length) throw Object.assign(new Error(), { code: 'not_paired' });
     var x = !again && d.phone && l.filter(function (p) { return p.id === d.phone.id; })[0]; if (!x && l.length === 1) x = l[0];
     if (!x) { var q = await A.dialog('איזה טלפון?', l.map(function (p) { return '<button type="button" class="aw-hit" data-v="' + A.esc(p.id) + '"><b>' + A.esc(p.name) + '</b>' + (p.connected ? ' <small class="muted">מחובר</small>' : '') + '</button>'; }).join(''), [['ביטול', '']]); x = l.filter(function (p) { return p.id === q.v; })[0]; if (!x) return null; }
-    d.phone = { id: x.id, name: x.name }; await A.set('x:cont', d); return d.phone;
+    if (!d.phone || d.phone.id !== x.id) { d.phone = { id: x.id, name: x.name }; await A.set('x:cont', d); } return d.phone;
   }
   function say(e) { A.toast(ERR[e && e.code] || (/^phone_|^busy$|^locked$/.test((e && e.code) || '') && e.message) || EN.why(e), 'error'); }
   function wait(t) { var e = A.$('ct-st'); if (e) e.textContent = t; }
@@ -108,8 +108,22 @@ var CT = (function () {
   }
   async function diburit() { try { await EN.ensure(); var r = await EN.call('/phone/contacts/diburit', {}, 120000), l = []; r.contacts.forEach(function (c) { c.numbers.forEach(function (n) { l.push([c.name, n]); }); }); if (!l.length) return A.toast('אין אנשי קשר ב״דיבורית״', 'error'); open = 'cont'; var n = await save(l, 'add'); A.toast(l.length + ' מספרים נקראו. ברשימה ' + n, 'ok'); A.refresh(); } catch (e) { A.toast(e.code === 'not_found' ? 'צריך לעדכן את ״אחת שאלתי״ לגרסה 1.0.16' : e.code === 'no_diburit' ? e.message : ERR[e.code] || EN.why(e), 'error'); } }
   async function calls() {
-    try { wait('קורא את השיחות מהטלפון…'); await EN.ensure(); var p = await phone(); if (!p) return wait(''); var r = await EN.call('/phone/calls', { id: p.id }, 120000), d = await load(); d.calls = r.calls.slice(0, 200); d.calls.forEach(function (c) { c.name = clean(c.name); }); d.callsAt = Date.now(); await A.set('x:cont', d); open = 'miss'; A.refresh(); }
+    try { wait('קורא את השיחות מהטלפון…'); await EN.ensure(); var p = await phone(); if (!p) return wait(''); var r = await EN.call('/phone/calls', { id: p.id }, 120000), d = await load(); r.calls.forEach(function (c) { c.name = clean(c.name); }); d.calls = merge(d.calls || [], r.calls); d.callsAt = Date.now(); await A.set('x:cont', d); open = 'miss'; A.refresh(); }
     catch (e) { wait(''); say(e); }
+  }
+  // מיזוג של מה שהטלפון מסר עם מה שכבר שמור: לא מוחקים שיחה, שעה, שם או סוג שהטלפון לא מסר. אותה שיחה: אותו מספר ואותו סוג, בהפרש של עד חמש דקות.
+  // טלפון שאינו מוסר שעות: מתאימים לפי הסדר. אם יש אצלו יותר שיחות עם אותו מספר, העודפות הן החדשות
+  var KN = { received: 'in', dialed: 'out', rejected: 'rej', blocked: 'rej' };
+  function merge(old, fresh) {
+    var K = function (c) { var k = KN[c.kind] || c.kind; return (num(c.number) || 'n:' + (c.name || '')) + '|' + (k === 'rej' ? 'missed' : k); }, M = function (t) { return t && t.length > 15 ? A.num(t.slice(0, 10)) * 1440 + A.toMin(t.slice(11, 16)) : null; }, used = [], hit = [];
+    fresh.forEach(function (f, i) { var m = M(f.time), best = -1, gap = 6; if (m == null) return; old.forEach(function (o, j) { var n = M(o.time); if (used[j] || n == null || K(o) !== K(f)) return; var g = Math.abs(n - m); if (g < gap) { gap = g; best = j; } }); if (best >= 0) { used[best] = 1; hit[i] = best; } });
+    // בלי שעה, באחד הצדדים
+    var by = {}; fresh.forEach(function (f, i) { if (hit[i] == null) (by[K(f)] = by[K(f)] || []).push(i); });
+    Object.keys(by).forEach(function (k) { var F = by[k], O = []; old.forEach(function (o, j) { if (!used[j] && K(o) === k) O.push(j); }); var skip = Math.max(0, F.length - O.length); F.slice(skip).forEach(function (i, n) { var j = O[n]; if (M(fresh[i].time) != null && M(old[j].time) != null) return; hit[i] = j; used[j] = 1; }); });
+    var out = fresh.map(function (f, i) { var o = hit[i] == null ? {} : old[hit[i]], c = Object.assign({}, o); Object.keys(f).forEach(function (x) { if (f[x]) c[x] = f[x]; }); if (KN[o.kind] === 'rej' || o.kind === 'rej') c.kind = 'rej'; if (o.name && !f.name) c.name = o.name; if (o.time && o.time.length > (f.time || '').length) c.time = o.time; return c; });
+    // הסדר: לפי השעה, ומי שאין לו שעה נשאר ליד מי שלפניו ברשימה של הטלפון
+    var prev = Infinity, L = out.map(function (c) { var m = M(c.time); if (m != null) prev = m; return [prev, c]; }); old.forEach(function (o, j) { if (!used[j]) { var m = M(o.time); L.push([m == null ? -1 : m, o]); } });
+    return L.map(function (x, i) { return [x[0], i, x[1]]; }).sort(function (a, b) { return a[0] === b[0] ? a[1] - b[1] : b[0] - a[0]; }).map(function (x) { return x[2]; }).slice(0, 500);
   }
   // שיחות שלא נענו בזמן סדר של היום. טלפון שאינו מוסר שעות — האחרונות, בלי סינון
   function missed() {
@@ -158,5 +172,5 @@ var CT = (function () {
   async function change(e) { if (e.target.id !== 'ct-file') return false; var f = e.target.files[0]; if (!f) return true; var l = read(decode(await f.arrayBuffer())); var im = Object.keys(l.info || {}).length; if (!l.length && !im) { A.toast('לא נמצאו בקובץ אנשי קשר', 'error'); return true; } open = 'cont'; var n = await save(l, 'add'); A.toast(l.length + ' מספרים' + (im ? ' ו־' + im + ' מיילים וכתובות' : '') + ' נקראו', 'ok'); A.refresh(); return true; }
   // השלמת שם בזמן הקלדה: input + datalist, ומילוי המספר כשנבחר שם מהרשימה
   function complete(inp, dl, tel) { inp.setAttribute('list', dl.id); inp.addEventListener('input', function () { var v = inp.value.trim(), l = v ? find(v, 15) : []; dl.innerHTML = l.map(function (c) { return '<option value="' + A.esc(c[0]) + '">' + A.esc(c[1]) + '</option>'; }).join(''); var x = l.filter(function (c) { return c[0] === v; })[0]; if (x && tel && (!tel.value || tel._ct)) { tel.value = x[1]; tel._ct = 1; } }); }
-  return { people: people, edit: edit, choose: choose, mail: mail, ringOf: ringOf, linesHtml: linesHtml, missHtml: missHtml, load: load, clean: clean, phone: phone, find: find, keys: keys, near: function (q) { return !exact(q, 1).length; }, read: read, decode: decode, html: html, wire: wire, click: click, change: change, complete: complete, num: num, nameOf: nameOf, missed: missed };
+  return { merge: merge, people: people, edit: edit, choose: choose, mail: mail, ringOf: ringOf, linesHtml: linesHtml, missHtml: missHtml, load: load, clean: clean, phone: phone, find: find, keys: keys, near: function (q) { return !exact(q, 1).length; }, read: read, decode: decode, html: html, wire: wire, click: click, change: change, complete: complete, num: num, nameOf: nameOf, missed: missed };
 })();

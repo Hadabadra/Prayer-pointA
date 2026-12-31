@@ -11,11 +11,12 @@
      a:events          אירועים, מבחנים ותזכורות   a:tasks  משימות   a:plan  תכנון לימוד   a:money  הכנסות והוצאות
      a:tef             זמני התפילות שלי   a:kab  קבלות   a:rec  הקלטות ותמלולים של חברותות   a:up  הערות ורשימות בעמודים אישיים
      a:lines  קווי שיעורים   x:cont  אנשי קשר (לא נכנס לגיבוי)
+     x:diag  אבחון (dg.js)   x:mny  זמני תפילות מקובץ   x:fold  חלוניות מצומצמות   x:cl  משך ומענה של שיחות
      a:kol             כוללים שהמשתמש שמר   a:ask  כניסה שנרשמה לבד ומחכה לאישור   b:YYYY-MM-DD  גיבויים   b:undo  לפני שחזור או איפוס */
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.23.0';
+  var VERSION = '0.24.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
@@ -167,7 +168,7 @@ var A = (function () {
     var old = $('main'), el = document.createElement('main'), y = keep ? window.scrollY : 0; el.className = 'a-main'; el.id = 'main';
     try { await pages[id].render(el, curOpts); } catch (e) { if (window.ER) ER.log(e, titleOf(id)); else console.error(e); el.innerHTML = '<div class="a-card">העמוד הזה לא נטען. מה שרשמתם נשמר. אפשר לעבור לעמוד אחר, או לשלוח דיווח בהודעה שלמטה.</div>'; }
     if (cur !== id) return;
-    pageTools(el, pages[id]); if (window.LY) try { await LY.apply(el, id); } catch (e) { ER.log(e, titleOf(id)); } if (window.ER) ER.guard(el); if (cur !== id) return;
+    pageTools(el, pages[id]); if (window.LY) try { await LY.apply(el, id); } catch (e) { ER.log(e, titleOf(id)); } if (window.FO) try { await FO.apply(el, id); } catch (e) { ER.log(e, titleOf(id)); } if (window.ER) ER.guard(el); if (cur !== id) return;
     ($('main') || old).replaceWith(el); window.scrollTo(0, y);
     if (curOpts.focus) setTimeout(function () { mark(curOpts.focus); }, 30);
     document.dispatchEvent(new CustomEvent('a:page', { detail: id }));
@@ -188,22 +189,27 @@ var A = (function () {
   // מסמן ומביא לעין אלמנט — משמש את החיפוש
   function mark(sel) {
     var t = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!t) return false;
-    var d = t.closest('details'); if (d) d.open = true;
+    if (window.FO) FO.show(t); var d = t.closest('details'); if (d) d.open = true;
     t.scrollIntoView({ block: 'center', behavior: 'smooth' });
     t.classList.remove('a-flash'); void t.offsetWidth; t.classList.add('a-flash');
     var f = t.matches('input,select,textarea,button') ? t : t.querySelector('input,select,textarea,button'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
     return true;
   }
 
-  // מסך של אוצריא. אוצריא חוסמת קישור otzaria:// שנלחץ בתוך תוסף, ולכן פותחים אותו דרך ״אחת שאלתי״ 1.0.20.
-  // בלעדיה: מעבר לאזור הקרוב ביותר שתוסף כן יכול לפתוח
+  // מסך של אוצריא. מ-0.9.97 אוצריא מפעילה בעצמה קישור otzaria:// שהמשתמש לוחץ עליו בתוך תוסף, ולכן לא נוגעים בלחיצה כזאת ואין צורך ב״אחת שאלתי״.
+  // מ-0.9.99 כלי נפתח גם בפקודה (navigation.goTo). פתיחה שאינה מתוך לחיצה על קישור: הפקודה, אחריה ״אחת שאלתי״ אם היא מחוברת, ואחריה קישור
+  var osv = '', TOOL = /^open\/(calendar|shamor_zachor|notes|measurements|tikkun_korim|gematria|aramaic_dictionary|acronyms_dictionary|biographies)$/;
+  function osNew(v) { var a = osv.split(/[.+-]/).map(Number), b = v.split('.').map(Number); for (var i = 0; i < 3; i++) if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i]; return true; }
+  async function os() { if (!osv) { var r = await raw('app.getInfo'); osv = String((r.ok && r.data && r.data.version) || ''); } return osv; }
   async function screen(path) {
-    path = String(path || '').replace(/^otzaria:\/\//, ''); if (!has() || window.AVRECH_STANDALONE) { location.href = 'otzaria://' + path; return true; }
-    var why = 'offline'; if (window.EN && (!window.BR || BR.on())) try { await EN.ensure(); await EN.call('/app/otzaria', { path: path }, 15000); return true; } catch (e) { why = e.code || ''; }
+    path = String(path || '').replace(/^otzaria:\/\//, ''); if (!has() || window.AVRECH_STANDALONE) { location.href = 'otzaria://' + path; return true; } await os();
+    var t = path.match(TOOL); if (t && osNew('0.9.99') && (await raw('navigation.goTo', { target: 'tool', tool: t[1] })).ok) return true;
+    var why = 'offline', nat = osNew('0.9.97'); if (window.EN && (!window.BR || BR.on()) && (!nat || EN.up())) try { await EN.ensure(); await EN.call('/app/otzaria', { path: path }, 15000); return true; } catch (e) { why = e.code || ''; }
+    if (nat) { dialog('מסך של אוצריא', '<p><a class="a-btn is-pri" data-v="" href="otzaria://' + esc(path) + '">פתיחה באוצריא</a></p>', [['סגירה', '']], function (b) { var a = b.querySelector('a'); setTimeout(function () { a.focus(); }, 0); }); return true; }
     var to = /^open\/settings/.test(path) ? 'settings' : /^open\/library/.test(path) ? 'library' : /^open\/(?:history|bookmarks|search|detection)/.test(path) ? 'reading' : 'more', r = await raw('navigation.goTo', { target: to });
-    toast(r.ok ? (to === 'more' ? 'נפתח אזור הכלים של אוצריא. משם בוחרים את הכלי. לפתיחה ישירה צריך ״אחת שאלתי״ 1.0.20' : 'לפתיחה ישירה של המקום המדויק צריך ״אחת שאלתי״ 1.0.20') : why === 'not_found' ? 'צריך לעדכן את ״אחת שאלתי״ לגרסה 1.0.20' : 'אוצריא לא פתחה את המסך. לפתיחה ישירה צריך ״אחת שאלתי״ 1.0.20', r.ok ? '' : 'error'); return false;
+    toast(r.ok ? (to === 'more' ? 'נפתח אזור הכלים של אוצריא. משם בוחרים את הכלי. לפתיחה ישירה צריך לעדכן את אוצריא' : 'לפתיחה ישירה של המקום המדויק צריך לעדכן את אוצריא') : why === 'not_found' ? 'צריך לעדכן את ״אחת שאלתי״ לגרסה 1.0.20' : 'אוצריא לא פתחה את המסך. לפתיחה ישירה צריך לעדכן את אוצריא', r.ok ? '' : 'error'); return false;
   }
-  if (typeof document !== 'undefined') document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="otzaria://open/"]'); if (!a || !has() || window.AVRECH_STANDALONE) return; e.preventDefault(); screen(a.getAttribute('href')); }, true);
+  if (typeof document !== 'undefined') document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="otzaria://open/"]'); if (!a || !has() || window.AVRECH_STANDALONE || e.isTrusted && osv && osNew('0.9.97')) return; e.preventDefault(); screen(a.getAttribute('href')); }, true);
 
   // קישורי ההורדה והקרדיט — בכל קובץ שיוצא מהתוסף, כקישורים לחיצים
   var REL = 'https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-latest/', REPO = 'https://github.com/Hadabadra/Prayer-pointA', IDEA = 'https://otzaria.org/plugins/6a99d30f45c872077744587e', STORE = 'https://otzaria.org/plugins/6b2a1d67e9e3c241d56ad703';
@@ -212,7 +218,7 @@ var A = (function () {
   function footHtml() { return '<p class="a-print-foot">' + esc(CREDIT) + ' · ' + LINKS.map(function (l) { return '<a href="' + l[1] + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>'; }).join(' · ') + '</p>'; }
 
   return {
-    raw: raw, fresh: fresh, onSet: onSet, copy: copy, REL: REL, REPO: REPO, IDEA: IDEA, STORE: STORE, CREDIT: CREDIT, LINKS: LINKS, foot: foot, footHtml: footHtml,
+    os: os, raw: raw, fresh: fresh, onSet: onSet, copy: copy, REL: REL, REPO: REPO, IDEA: IDEA, STORE: STORE, CREDIT: CREDIT, LINKS: LINKS, foot: foot, footHtml: footHtml,
     VERSION: VERSION, dayStart: dayStart, call: call, on: on, has: has, get: get, peek: peek, set: set, del: del, keys: keys,
     keyOf: keyOf, today: today, hday: hday, num: num, fromNum: fromNum, add: add, range: range, wd: wd, DOW: DOW, DOWS: DOWS,
     hebParts: hebParts, gem: gem, heb: heb, greg: greg, dayTitle: dayTitle, month: month, ym: ym, yms: yms,

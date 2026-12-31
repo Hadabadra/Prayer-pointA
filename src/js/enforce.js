@@ -18,12 +18,25 @@ var EN = (function () {
   async function http(p, path, body, ms) {
     var k = await keys(), h = { 'X-Otzaria-Bridge': '1', 'Content-Type': 'application/json' }; if (k.t) h['X-Otzaria-Token'] = k.t;
     var q = { url: 'http://127.0.0.1:' + p + path, method: body ? 'POST' : 'GET', headers: h, timeoutMs: Math.min(ms || 8000, MAXT) }; if (body) q.body = JSON.stringify(body);
-    var it = Otzaria.call('network.fetchStream', q), t = ''; if (it && typeof it.then === 'function') it = await it; if (!it || it.success === false || !it[Symbol.asyncIterator]) throw err('offline');
-    for await (var c of it) if (c && c.type === 'data' && typeof c.body === 'string') t += c.body;
-    var j = null; try { j = JSON.parse(t); } catch (e) {} if (!j) throw err('offline'); if (!j.ok) throw err((j.error || {}).code || 'internal', (j.error || {}).message); return j.data;
+    var t = '', t0 = Date.now(), it;
+    // מגבלת הקצב של אוצריא: הבקשה לא יצאה כלל, ולכן מנסים שוב
+    for (var i = 0; ; i++) {
+      try { it = Otzaria.call('network.fetchStream', q); if (it && typeof it.then === 'function') it = await it; if (!it || it.success === false || !it[Symbol.asyncIterator]) throw (it && it.error) || {}; t = ''; for await (var c of it) if (c && c.type === 'data' && typeof c.body === 'string') t += c.body; break; }
+      catch (e) { var z = DG.kind(e); if (z === 'limit' && i < 4) { await new Promise(function (r) { setTimeout(r, 150 * (i + 1)); }); continue; } var x = err('offline', String((e && e.message) || '')); x.kind = z; x.ms = Date.now() - t0; throw x; }
+    }
+    var j = null; try { j = JSON.parse(t); } catch (e) {} if (!j) throw Object.assign(err('offline'), { kind: 'bad_response', ms: Date.now() - t0 }); if (!j.ok) throw err((j.error || {}).code || 'internal', (j.error || {}).message); return j.data;
   }
-  async function find() { for (var i = 0; i < PORTS.length; i++) { try { var d = await http(PORTS[i], '/health', null, 2500); if (d.name === 'otzaria-bridge') { port = PORTS[i]; return d; } } catch (e) {} } port = 0; throw err('offline', '״אחת שאלתי״ אינה פועלת במחשב הזה'); }
-  async function call(path, body, ms) { if (!port) await find(); try { return await http(port, path, body || {}, ms); } catch (e) { if (e.code === 'offline') port = 0; throw e; } }
+  // קודם הפורט שכבר עבד
+  async function find() { var l = last ? [last].concat(PORTS.filter(function (p) { return p !== last; })) : PORTS; for (var i = 0; i < l.length; i++) { try { var d = await http(l[i], '/health', null, 2500); if (d.name === 'otzaria-bridge') { port = last = l[i]; bad = 0; ver = d.version || ver; DG.ok(d, function (p, b) { return http(port, p, b || {}, 5000); }).catch(function () {}); return d; } } catch (e) {} } port = 0; throw err('offline', '״אחת שאלתי״ אינה פועלת במחשב הזה'); }
+  // כשל בודד אינו ניתוק: בקשה שרק קוראת מצב חוזרת על עצמה, והפורט נשכח רק אחרי שלושה כשלים ברצף
+  var last = 0, bad = 0, ver = '', READ = /(?:\/status|\/health|\/devices|\/events|\/check|\/apps|radios\/get)$/;
+  async function call(path, body, ms) {
+    if (!port) await find();
+    for (var i = 0; ; i++) {
+      try { var d = await http(port, path, body || {}, ms); if (bad) { bad = 0; find().catch(function () {}); } return d; }
+      catch (e) { if (e.code !== 'offline') { bad = 0; throw e; } DG.fail(path, e.ms || 0, e.kind || 'transport'); if (++bad >= 3) { port = 0; bad = 0; } if (i || !READ.test(path) || e.kind === 'timeout') throw e; await new Promise(function (r) { setTimeout(r, 700); }); if (!port) await find(); }
+    }
+  }
   async function pair() { await find(); var d = await http(port, '/pair/request', { client: 'avrech', name: 'אברך' }, 120000), k = await keys(); k.t = d.token; await A.set('x:bridge', k); }
   // מצומד, ואם לא — מבקש אישור. רק מתוך לחיצה של המשתמש
   async function ensure() { var d = await find(); if (!d.paired) await pair(); }
@@ -110,7 +123,7 @@ var EN = (function () {
     try { if (t.id === 'en-l') await grant(); else await ensure(); if (t.id === 'en-w') { var ws = await call('/study/wake/status', {}); if (ws.supported === false) throw err('nowake', 'המחשב הזה אינו תומך בהתעוררות לפי שעה'); } else await call('/study/status', {}); note('מחובר ל״אחת שאלתי״'); later(); }
     catch (x) { t.checked = false; t.dispatchEvent(new Event('change', { bubbles: true })); note(why(x)); A.toast(why(x), 'error'); }
   }
-  async function onClick(e) { var b = e.target.closest && e.target.closest('[data-en]'); if (!b) return; if (b.dataset.en === 'get') return A.openUrl(AW.ACHAT); if (b.dataset.en === 'unlock') return unlock(); try { await ensure(); await call('/study/ring', { seconds: 3, volume: +A.$('en-rv').value || 60 }); note('מצלצל'); } catch (x) { note(why(x)); A.toast(why(x), 'error'); } }
+  async function onClick(e) { var b = e.target.closest && e.target.closest('[data-en]'); if (!b) return; if (b.dataset.en === 'get') return DL.get('achat'); if (b.dataset.en === 'unlock') return unlock(); try { await ensure(); await call('/study/ring', { seconds: 3, volume: +A.$('en-rv').value || 60 }); note('מצלצל'); } catch (x) { note(why(x)); A.toast(why(x), 'error'); } }
   if (typeof document !== 'undefined') { document.addEventListener('change', onSwitch); document.addEventListener('click', onClick); }
-  return { unlock: unlock, ring: ringNow, wakeNow: wakeNow, call: call, ensure: ensure, why: why, wakes: wakes, start: start, tick: tick, debts: debts, quiet: quiet, html: html, save: save, conf: conf };
+  return { up: function () { return !!port; }, version: function () { return ver; }, find: find, unlock: unlock, ring: ringNow, wakeNow: wakeNow, call: call, ensure: ensure, why: why, wakes: wakes, start: start, tick: tick, debts: debts, quiet: quiet, html: html, save: save, conf: conf };
 })();

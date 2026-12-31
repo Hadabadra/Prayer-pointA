@@ -4,7 +4,7 @@
 'use strict';
 
 var ZK = (function () {
-  var URL0 = 'https://otzaria.org/forum/topic/2412', DL = 'https://github.com/yeuda-zaksh/chavruta/releases/latest', st = null, oth = null, kind = '', closes = [], wait = 0, tm = null, last = '', was = null, boot = null, busy = false;
+  var URL0 = 'https://otzaria.org/forum/topic/2412', st = null, oth = null, kind = '', closes = [], wait = 0, tm = null, last = '', was = null, boot = null, busy = false;
   function app() { return A.has() && !window.AVRECH_STANDALONE; }
   function off() { return !!(A.peek('a:conf') || {}).zkOff; }
   async function hello(force) { try { if (force) Companion.forget(); st = await Companion.hello(); kind = ''; } catch (e) { st = null; kind = e.kind || 'notFound'; } return st; }
@@ -57,7 +57,7 @@ var ZK = (function () {
   function plug() { return AW.openPlug(ZR.ID, URL0); }
   async function enter(code) {
     if (off()) return A.toast('לימוד משני מחשבים כבוי בהגדרות', 'error');
-    if (!(await hello(true))) { var r = await A.dialog('לימוד משני מחשבים', '<p>הגשר של ״חברותא״ לא פועל במחשב הזה. צריך להתקין אותו בשני המחשבים. בסוף ההתקנה מוצע גם התוסף ״חברותא״: אין בו צורך כשמסנכרנים מתוך ״אברך״.</p>', [['סגירה', ''], ['הורדה', 'dl'], ['לפתוח את הגשר', 'open']]); if (r.v === 'dl') A.openUrl(DL); if (r.v === 'open') await AP.open('chavruta'); return; }
+    if (!(await hello(true))) { var r = await A.dialog('לימוד משני מחשבים', '<p>הגשר של ״חברותא״ לא פועל במחשב הזה. צריך להתקין אותו בשני המחשבים. בסוף ההתקנה מוצע גם התוסף ״חברותא״: אין בו צורך כשמסנכרנים מתוך ״אברך״.</p>', [['סגירה', ''], ['הורדה', 'dl'], ['לפתוח את הגשר', 'open']]); if (r.v === 'dl') DL.get('chavruta'); if (r.v === 'open') await AP.open('chavruta'); return; }
     try { await Companion.setRoom(code || ''); } catch (e) { return A.toast('הגשר של ״חברותא״ לא קיבל את הקוד', 'error'); }
     wait = 0; closes = []; if (!code) { await ZR.set(false); await A.del('x:zkCarry'); A.toast('יצאתם מהחברותא', 'ok'); return again(); }
     if (await ZR.other()) { A.toast('נכנסתם. החברותא נכנסת עם אותו קוד', 'ok'); await again(); return plug(); }
@@ -71,7 +71,7 @@ var ZK = (function () {
   async function click(e) {
     var b = e.target.closest('[data-zk]'); if (!b) return false; var a = b.dataset.zk, v = b.dataset.v;
     try {
-      if (a === 'plug') await plug(); if (a === 'dl') A.openUrl(DL); if (a === 'topic') A.openUrl(URL0); if (a === 'src') A.openUrl('https://github.com/yeuda-zaksh/chavruta'); if (a === 'set') await A.go('settings', { focus: '#set-zk' }); if (a === 'open') { await AP.open('chavruta'); setTimeout(function () { Companion.forget(); again().catch(function () {}); }, 3000); }
+      if (a === 'plug') await plug(); if (a === 'dl') DL.get('chavruta'); if (a === 'topic') A.openUrl(URL0); if (a === 'src') A.openUrl('https://github.com/yeuda-zaksh/chavruta'); if (a === 'set') await A.go('settings', { focus: '#set-zk' }); if (a === 'open') { await AP.open('chavruta'); setTimeout(function () { Companion.forget(); again().catch(function () {}); }, 3000); }
       if (a === 'out') await enter(''); if (a === 'code') { var c = await ask(); if (c) await enter(c); } if (a === 'carry' || a === 'nocarry') await carry(a === 'carry');
       if (a === 'desk') { b.disabled = true; if (!(await SyncEngine.enterDesk())) A.toast('השולחן המשותף לא נפתח', 'error'); await again(); }
       if (a === 'goto') { var l = st && st.remote && st.remote.location; if (l) { var r = await A.raw('reader.openBook', { bookId: l.bookId, index: l.index || 0, navigateToPositionIfReused: true }); if (!r.ok || r.data === false) A.toast(r.ok ? 'הספר לא נמצא בספרייה שלכם' : 'הספר לא נפתח', 'error'); } }
@@ -91,5 +91,5 @@ var ZK = (function () {
     if (!app()) return; was = off(); A.onSet(function (k) { if (k === 'a:conf') toggled().catch(ER.log); }); ZR.start(false).catch(ER.log);
     A.on('ui.messageClicked', function (d) { var n = d && d.payload && d.payload.deskCloses; if (!Array.isArray(n) || off()) return; n.forEach(function (x) { if (closes.indexOf(x) < 0) closes.push(x); }); if (A.cur() === 'chav') again().catch(ER.log); else A.go('chav', { focus: '#ch-zk' }); });
   }
-  return { DL: DL, URL0: URL0, html: html, paint: paint, click: click, change: change, start: start, off: off };
+  return { URL0: URL0, html: html, paint: paint, click: click, change: change, start: start, off: off };
 })();
