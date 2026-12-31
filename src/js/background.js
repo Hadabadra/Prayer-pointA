@@ -47,6 +47,6 @@
   Otzaria.on('navigation.changed', function () { remind().catch(function () {}); EN.tick().catch(function () {}); ZR.apply().catch(function () {}); });
   Otzaria.on('reader.toolbar_item_clicked', function (d) {
     var id = String((d && (d.id || d.itemId)) || ''), m = id.match(/^av-(start|pause|resume|stop)$/);
-    if (m) timer(m[1]); else if (id === 'av-mem') A.raw('plugin.openSelf', { param: { view: 'mem', mem: 1, b: d.currentBookId || d.currentBook || '', r: d.currentRef || '', i: d.currentIndex || 0 } }); else if (id === 'av-in') enter(); else if (id === 'av-free') A.raw('plugin.openSelf', { param: { view: 'home', free: 1, book: d.currentBook || '', bookId: d.currentBookId || '', ref: d.currentRef || '', i: d.currentIndex || 0 } }); else if (id === 'av-open' || id === 'av-timer') A.raw('plugin.openSelf', { param: { view: 'home' } });
+    if (m) timer(m[1]); else if (id === 'av-mem') A.raw('plugin.openSelf', { param: { view: 'mem', mem: 1, b: d.currentBookId || d.currentBook || '', r: d.currentRef || '', i: d.currentIndex || 0 } }); else if (id === 'av-chid') A.raw('plugin.openSelf', { param: { view: 'share', chid: 1 } }); else if (id === 'av-in') enter(); else if (id === 'av-free') A.raw('plugin.openSelf', { param: { view: 'home', free: 1, book: d.currentBook || '', bookId: d.currentBookId || '', ref: d.currentRef || '', i: d.currentIndex || 0 } }); else if (id === 'av-open' || id === 'av-timer') A.raw('plugin.openSelf', { param: { view: 'home' } });
   });
 })();

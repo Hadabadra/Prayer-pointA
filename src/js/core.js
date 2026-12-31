@@ -13,11 +13,12 @@
      a:lines  קווי שיעורים   x:cont  אנשי קשר (לא נכנס לגיבוי)
      x:diag  אבחון (dg.js)   x:mny  זמני תפילות מקובץ   x:fold  חלוניות מצומצמות   x:cl  משך ומענה של שיחות
      a:foc  לימוד בשקיעות (s: הסיכום, ref: המקום בספר)   x:memhere  המקום הפתוח בקורא כבר נלמד   x:cont.nts  הערות משיחות, לפי מספר
+     a:ch:<id>  חידוש, a:shp  פרופיל השיתוף (cd.js)   f:<id>  קובץ מצורף לחידוש   x:sh  מצב השיתוף (share.js)
      a:kol             כוללים שהמשתמש שמר   a:ask  כניסה שנרשמה לבד ומחכה לאישור   b:YYYY-MM-DD  גיבויים   b:undo  לפני שחזור או איפוס */
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.27.0';
+  var VERSION = '0.28.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
@@ -151,7 +152,7 @@ var A = (function () {
 
   // ------------------------------------------------------------ עמודים
   // page: { id, title, render(el, opts), set?: [קבוצות הגדרות לחלונית ⚙], exp?: [חלקים מסומנים ביצוא], hidden? }
-  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'kab', 'tef', 'chav', 'phone', 'lessons', 'focus', 'mem', 'goals', 'plan', 'duty', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
+  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'kab', 'tef', 'chav', 'phone', 'lessons', 'focus', 'mem', 'share', 'goals', 'plan', 'duty', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
   // עמודים שאוחדו ב-0.8.0: השם הישן מוביל לעמוד המשותף
   var ALIAS = { events: 'tasks', daily: 'plan' };
   function real(id) { return ALIAS[id] || id; }

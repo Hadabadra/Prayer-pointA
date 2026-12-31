@@ -68,7 +68,7 @@ var AW = (function () {
   var IDX = [
     ['חשבון נפש יומי בן עליה תיקון המידות', 'חשבון הנפש של היום', 'kab', '#hn-day'], ['מעקב חשבון נפש בן עליה', 'המעקב של חשבון הנפש', 'kab', '#hn-tr'], ['רעיונות לקבלה', 'רעיונות לקבלות', 'kab', '#hn-id'], ['שעון מעורר השכמה קימה צלצול נודניק תזכורת קופצת', 'שעון מעורר', 'kab', '#al-card'],
     ['שאלות חיזוק חלונית קופצת רצון ה׳ התחזקות כל כמה דקות', 'שאלות חיזוק', 'kab', '#cz-card'], ['הורדה הורדות בלי דפדפן תיקיית ההורדות', 'איך מורידים קבצים', 'settings', '#set-dl'],
-    ['זיכרון חיפוש בסיכומים בתמלולים בהקלטות מה כתבתי איפה למדתי ספרים', 'חיפוש בכל מה שכתבתי והקלטתי', 'mem', '#mm-find'], ['חזרה על הנלמד לחזור היום', 'הספרים שלי', 'mem', '#mm-books'], ['תזכורת תזכורות למילוי חשבון נפש בואו חשבון קבלות לימוד יומי מה למדתי', 'תזכורות למילוי', 'settings', '#set-nd'], ['מוזיקה בהמתנה המתנה בשיחה', 'מה שומעים בהמתנה', 'phone', '#ph-hold'],
+    ['זיכרון חיפוש בסיכומים בתמלולים בהקלטות מה כתבתי איפה למדתי ספרים', 'חיפוש בכל מה שכתבתי והקלטתי', 'mem', '#mm-find'], ['חידוש חידושים שיתוף חברים שליחת קובץ בלוטוס רשת', 'כתיבת חידוש ושיתוף', 'share', '#main'], ['צ׳אט תלמודי שיחה עם חבר שאלות ותשובות שאלה פתוחה', 'צ׳אט תלמודי', 'share', '#sh-t-cv'], ['חזרה על הנלמד לחזור היום', 'הספרים שלי', 'mem', '#mm-books'], ['תזכורת תזכורות למילוי חשבון נפש בואו חשבון קבלות לימוד יומי מה למדתי', 'תזכורות למילוי', 'settings', '#set-nd'], ['מוזיקה בהמתנה המתנה בשיחה', 'מה שומעים בהמתנה', 'phone', '#ph-hold'],
     ['לימוד בשקיעות ריכוז התמדה בלי הפרעות רציפות מיקוד', 'לימוד בשקיעות', 'focus', '#fc-new'],
     ['בן עליה קבלות', 'בן עליה – קבלות', 'kab', '#main'], ['בלוטוס bluetooth ניהול הטלפון חיבור שיוך צימוד טלפון שחרור לתוכנה אחרת ניתוק', 'הטלפון וה־Bluetooth', 'phone', '#ph-bt'], ['אבחון תקלה דיווח תקיעה ניתוק', 'אבחון', 'about', '#ab-diag'], ['דף קישורים להורדה בלי אינטרנט github חסום', 'דף קישורים להורדה', 'about', '#ab-links'], ['זמני תפילות בלי אינטרנט קובץ מניינים מפות', 'זמני תפילות בלי אינטרנט', 'tef', '#tf-off'],
     ['שפה אנגלית עברית language english', 'שפת הממשק', 'settings', '#set-lang'], ['אחת שאלתי גשר הסתרה הצגה תכונות', 'התכונות של ״אחת שאלתי״', 'settings', '#set-br'], ['פתיחת מחשב נעול ביטול נעילה סיסמת נעילה', 'פתיחת מחשב נעול', 'settings', '#set-br'],
@@ -250,7 +250,7 @@ var AW = (function () {
     el.onchange = async function (e) { if (e.target.id === 's-up' || e.target.id === 's-ys' || e.target.id === 's-upf') { var uf = e.target.files[0]; e.target.value = ''; if (close) close(); return e.target.id === 's-upf' ? uf && CP.load(uf) : restore(uf); } if (await ND.change(e)) return; var g = e.target.closest('[data-set]'); if (!g || !SET[g.dataset.set].s) return; var c = await A.get('a:conf', dflt()); SET[g.dataset.set].s(c, g); await A.set('a:conf', c); applyNav(); A.toast('נשמר', 'ok'); };
     var redo = function (g) { var k = g.dataset.set; g.innerHTML = '<h3>' + SET[k].t + '</h3>' + SET[k].h(A.peek('a:conf')); };
     el.onclick = async function (e) { var b = e.target.closest('[data-s]'); if (!b) return; var a = b.dataset.s;
-      if (a === 'dl') return A.download('avrech-backup-' + A.today() + '.json', JSON.stringify(await dump()), 'application/json');
+      if (a === 'dl') return A.download('avrech-backup-' + A.today() + '.json', JSON.stringify(await dump(true)), 'application/json');
       if (a === 'import') { var n = await migrate(true); A.toast(n ? 'יובאו ' + n + ' פריטים' : 'לא נמצאו נתונים מגרסה קודמת', n ? 'ok' : ''); return; }
       if (a === 'mk-add' || a === 'mk-del') { var g0 = b.closest('[data-set]'), c0 = await A.get('a:conf', dflt()); SET.marks.s(c0, g0);
         if (a === 'mk-add') c0.mk.push({ id: A.uid('m'), name: 'סימון חדש', sign: '', time: '', min: 0, per: 'day', on: true, board: true, sum: true }); else { if (!(await A.confirm('מחיקת סימון', 'למחוק את הסימון? מה שכבר סומן לא יוצג יותר.'))) return; c0.mk = c0.mk.filter(function (x) { return x.id !== b.dataset.id; }); }
@@ -270,7 +270,7 @@ var AW = (function () {
       if (a === 'bk-dir') { if (close) close(); return bkDir(); }
       if (a === 'bk-undo') { var un = await A.get('b:undo', null); if (!un) return A.toast('אין שחזור או איפוס לבטל', 'error'); if (close) close(); return restoreObj(un, true); }
       if (a === 'bk-nofile') { var c2 = await A.get('a:conf'); delete c2.backup.file; await A.set('a:conf', c2); return redo(b.closest('[data-set]')); }
-      if (a === 'bk-file') { var w = await FL.write('אברך - גיבוי', 'json', JSON.stringify(await dump())); if (!w) return A.toast('הקובץ לא נשמר', 'error'); if (!w.token) return A.toast('נשמר עותק אחד. במכשיר הזה אי אפשר לעדכן אותו לבד', ''); var c3 = await A.get('a:conf'); c3.backup = Object.assign({}, c3.backup, { file: w }); await A.set('a:conf', c3); A.toast('הגיבוי יישמר גם בקובץ ' + w.name, 'ok'); return redo(b.closest('[data-set]')); }
+      if (a === 'bk-file') { var w = await FL.write('אברך - גיבוי', 'json', JSON.stringify(await dump(true))); if (!w) return A.toast('הקובץ לא נשמר', 'error'); if (!w.token) return A.toast('נשמר עותק אחד. במכשיר הזה אי אפשר לעדכן אותו לבד', ''); var c3 = await A.get('a:conf'); c3.backup = Object.assign({}, c3.backup, { file: w }); await A.set('a:conf', c3); A.toast('הגיבוי יישמר גם בקובץ ' + w.name, 'ok'); return redo(b.closest('[data-set]')); }
       if (a === 'reset') { if (close) close(); return reset(); }
       if (close) close(); if (a === 'up-edit') return CP.edit(b.dataset.id); if (a === 'wizard') return wizard(); if (a === 'seder') return SD.sederDialog(b.dataset.id ? SD.byId(b.dataset.id) : null);
       if (a === 'lock') return setLock(); if (a === 'unlock') { var c = await A.get('a:conf'); if (await askPass('ביטול הסיסמה', c.lock)) { delete c.lock; await A.set('a:conf', c); A.toast('הסיסמה בוטלה', 'ok'); A.refresh(); } } };
@@ -328,7 +328,7 @@ var AW = (function () {
     if (r.v === 'log') return A.go('about', { focus: '#ab-log' }); if (r.v === 'try') return FT.focus(); if (/^x\d$/.test(r.v)) FT.focus(ex[+r.v[1]]);
   }
 
-  async function dump() { var o = { app: 'avrech', v: A.VERSION, at: new Date().toISOString(), data: {} }, ks = await A.keys(); for (var i = 0; i < ks.length; i++) if (/^a:/.test(ks[i])) o.data[ks[i]] = await A.get(ks[i]); return o; }
+  async function dump(full) { var o = { app: 'avrech', v: A.VERSION, at: new Date().toISOString(), data: {} }, ks = await A.keys(); for (var i = 0; i < ks.length; i++) if (/^a:/.test(ks[i])) o.data[ks[i]] = await A.get(ks[i]); else if (full && /^f:/.test(ks[i])) { var fv = await A.raw('storage.get', { key: ks[i] }); if (fv.ok) o.data[ks[i]] = fv.data; } return o; }
   async function restore(f) {
     if (!f) return; var t = await f.text(), o; try { o = JSON.parse(t); } catch (e) { return A.toast('הקובץ אינו גיבוי תקין', 'error'); }
     if (YS.is(o)) return YS.run(o); if (!o || !o.data) return A.toast('הקובץ אינו גיבוי של ״אברך״ או של ״שמירת סדרים״', 'error');
@@ -339,7 +339,7 @@ var AW = (function () {
   async function snapshot() {
     var d = await dump(); await A.set('b:' + A.today(), d); var l = await snaps(), seen = {}, lim = 'b:' + A.add(A.today(), -30); for (var i = 0; i < l.length; i++) { var mo = l[i].slice(0, 9); if (l[i] < lim && seen[mo]) await A.del(l[i]); seen[mo] = 1; }
     var c = await A.get('a:conf'); c.backup = Object.assign({ auto: 'daily' }, c.backup, { last: A.today() });
-    if (c.backup.file && FL.can()) { var w = await FL.write(c.backup.file.name, 'json', JSON.stringify(d), c.backup.file.token); c.backup.fileErr = !w || undefined; }
+    if (c.backup.file && FL.can()) { var w = await FL.write(c.backup.file.name, 'json', JSON.stringify(await dump(true)), c.backup.file.token); c.backup.fileErr = !w || undefined; }
     await A.set('a:conf', c);
   }
   async function autoBackup() { var b = (A.peek('a:conf') || {}).backup || {}, n = { daily: 1, weekly: 7, monthly: 30 }[b.auto || 'daily']; if (n && (!b.last || A.num(A.today()) - A.num(b.last) >= n)) await snapshot(); }
@@ -355,9 +355,9 @@ var AW = (function () {
   async function restoreObj(o, undo) {
     if (!o || !o.data) return;
     if (!(await A.confirm(undo ? 'ביטול הפעולה האחרונה' : 'שחזור', undo ? 'להחזיר את הנתונים למצב שהיה לפני השחזור או האיפוס האחרון?' : 'השחזור מחליף את הנתונים הנוכחיים. אפשר יהיה לבטל אותו. להמשיך?'))) return;
-    var now = await dump(); await wipe(/^a:/); for (var k in o.data) if (/^a:/.test(k)) await A.set(k, o.data[k]); await A.set('b:undo', now); CP.register(); applyNav(); A.toast('הנתונים שוחזרו', 'ok'); A.go('home');
+    var now = await dump(); await wipe(/^a:/); for (var k in o.data) if (/^a:/.test(k)) await A.set(k, o.data[k]); else if (/^f:/.test(k)) await A.raw('storage.set', { key: k, value: o.data[k] }); await A.set('b:undo', now); CP.register(); applyNav(); A.toast('הנתונים שוחזרו', 'ok'); A.go('home');
   }
-  var GROUPS = [['rec', 'רישומי הסדרים, הטיימר וההערות', /^a:(d|tl):|^a:(run|ask|asked)$/], ['hes', 'סימוני בואו חשבון', /^a:sl:/], ['todo', 'תכנון, משימות, אירועים והקלטות', /^a:(plan|tasks|events|hide|rec)$/], ['kab', 'קבלות, חשבון נפש ושעונים', /^a:(kab|up|hn|al|tef)$/], ['money', 'חשבון כספי', /^a:money$/], ['who', 'מסגרות, כוללים ופרטים אישיים', /^a:(frames|me|kol|lines)$|^x:(cont|cl)$/], ['conf', 'הסדרים, היעדים וכל ההגדרות', /^a:(conf|exp|noremind|nobar)$/]];
+  var GROUPS = [['rec', 'רישומי הסדרים, הטיימר וההערות', /^a:(d|tl):|^a:(run|ask|asked)$/], ['hes', 'סימוני בואו חשבון', /^a:sl:/], ['todo', 'תכנון, משימות, אירועים והקלטות', /^a:(plan|tasks|events|hide|rec)$/], ['kab', 'קבלות, חשבון נפש ושעונים', /^a:(kab|up|hn|al|tef)$/], ['money', 'חשבון כספי', /^a:money$/], ['chid', 'החידושים שלי והפרופיל', /^a:ch:|^a:shp$/], ['who', 'מסגרות, כוללים ופרטים אישיים', /^a:(frames|me|kol|lines)$|^x:(cont|cl)$/], ['conf', 'הסדרים, היעדים וכל ההגדרות', /^a:(conf|exp|noremind|nobar)$/]];
   async function reset() {
     var r = await A.dialog('איפוס נתונים', '<p>מה למחוק? לפני האיפוס נשמר גיבוי, ואפשר לבטל את האיפוס בהגדרות.</p><div class="rs-l">' + GROUPS.map(function (g) { return '<label class="sd-inl"><input type="checkbox" class="sw" data-rs="' + g[0] + '"> ' + g[1] + '</label>'; }).join('') + '</div>', [['ביטול', ''], ['איפוס', 'ok']]); if (r.v !== 'ok') return;
     var on = [].slice.call(r.box.querySelectorAll('[data-rs]:checked')).map(function (x) { return x.dataset.rs; }); if (!on.length) return A.toast('לא נבחר מה לאפס', 'error');
@@ -428,7 +428,7 @@ var AW = (function () {
     FT.top(); A.$('a-timer').onclick = timerMenu;
     document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'ל')) { e.preventDefault(); FT.focus(); } });
     await A.get('a:run', null); setInterval(function () { tick(); }, 1000); tick();
-    A.on('plugin.page_opened', function (d) { var v = d && d.param && A.real(d.param.view); if (v && A.pages[v] && !A.$('a-lock')) { if (A.$('a-splash')) A.$('a-splash').end(); A.go(v).then(function () { if (d.param.lishkod) return LK.take(d.param.lishkod).then(function (n) { if (n) A.refresh(); }); if (d.param.seder) return YS.take(d.param.seder).then(function (n) { if (n) A.refresh(); }); if (d.param.free) return FT.fromReader(d.param); if (d.param.mem && d.param.b) return A.go('mem', { ref: { b: d.param.b, r: d.param.r || '', i: d.param.i || 0 } }).then(function () { return A.mark('#mm-here'); }); }).catch(ER.log); } });
+    A.on('plugin.page_opened', function (d) { var v = d && d.param && A.real(d.param.view); if (v && A.pages[v] && !A.$('a-lock')) { if (A.$('a-splash')) A.$('a-splash').end(); A.go(v).then(function () { if (d.param.lishkod) return LK.take(d.param.lishkod).then(function (n) { if (n) A.refresh(); }); if (d.param.seder) return YS.take(d.param.seder).then(function (n) { if (n) A.refresh(); }); if (d.param.free) return FT.fromReader(d.param); if (d.param.chid) return SH.fromReader(); if (d.param.mem && d.param.b) return A.go('mem', { ref: { b: d.param.b, r: d.param.r || '', i: d.param.i || 0 } }).then(function () { return A.mark('#mm-here'); }); }).catch(ER.log); } });
     // לחיצה על הודעה ממופע הרקע, וחזרה ללשונית אחרי שהוא כתב לאחסון
     A.on('ui.messageClicked', async function (d) { if (!d || !d.payload || !d.payload.ask || A.$('a-lock')) return; A.fresh(); await A.get('a:conf'); await A.get('a:frames', []); SD.askIn(); });
     A.on('plugin.resumed', async function () { if (document.querySelector('.a-dlg-bg') || A.$('a-lock')) return; A.fresh(); await A.get('a:conf', dflt()); await A.get('a:run', null); await A.get('a:frames', []); await A.get('a:events', []); A.refresh(); if (await A.get('a:ask', null)) SD.askIn(); });
