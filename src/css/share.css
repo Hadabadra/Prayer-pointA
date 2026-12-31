@@ -59,6 +59,7 @@
 .sh-pf { display: flex; gap: 1.2em; align-items: flex-start; }
 .sh-pf > .sh-pic { width: 4.4em; height: 4.4em; }
 .sh-pf > div { flex: 1; }
+.sh-bk { margin: 0 0 .4em; font-size: .92em; }
 /* לוח החידושים */
 .sh-ms[hidden] { display: none; }
 .sh-bd h4 { margin: 1.1em 0 .5em; font-size: 1em; }
