@@ -2,6 +2,13 @@
 
 הרעיון: התוסף ׳שמירת סדרים׳ (https://otzaria.org/plugins/6a99d30f45c872077744587e). מגרסה 0.1.0 התוסף נכתב מחדש מאפס.
 
+## 0.29.0 — כ״ב בטבת תשפ״ז (31/12/2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.29.0/kollel-0.29.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.29.0/kollel-standalone-0.29.0.html)
+- **לוח החידושים של החבורה:** כל החידושים ששותפו בחבורה, במקום אחד, בלי לחפש בשיחה. ב״שיתוף חידושים״ פותחים חבורה ולוחצים ״לוח החידושים״.
+  - סידור לפי ספר, נושא, שולח או תאריך, וחיפוש גם בתוך החידושים.
+  - קוראים בצד, שומרים אצלכם בלחיצה, ומגיבים בשיחה. ליד כל חידוש רואים כמה תגובות יש עליו.
+  - מוסיפים חידוש ללוח ישר מכאן. הלוח פועל עם ״אחת שאלתי״ 1.0.23.
+
 ## 0.28.0 — כ״ב בטבת תשפ״ז (31/12/2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.28.0/kollel-0.28.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.28.0/kollel-standalone-0.28.0.html)
 - **עמוד חדש, ״שיתוף חידושים״:** כותבים חידושים, משתפים חבר או חבורה, שואלים ועונים. הכול ממחשב למחשב, בלי אינטרנט, בלי שרת ובלי הרשמה.
