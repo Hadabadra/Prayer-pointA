@@ -11,7 +11,7 @@
 
   const kr = document.querySelector("#kriaBody .kria, #kotelBody .kria"); if (!kr) return;
   const get = k => (window.kvGet ? window.kvGet(k) : Promise.resolve(null)), set = (k, v) => window.kvSet && window.kvSet(k, v);
-  const DAY = 864e5, fmt = t => new Date(t).toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric", year: "numeric" });
+  const DAY = 864e5, fmt = t => new Date(t).toLocaleDateString(window.LANG === "en" ? "en-GB" : "he-IL", { weekday: "short", day: "numeric", month: "numeric", year: "numeric" });
   let V = [], heb = {};
 
   const box = document.createElement("div"); box.style.cssText = "border-top:1px solid var(--color-outline);margin-top:.5rem;padding-top:.4rem";
