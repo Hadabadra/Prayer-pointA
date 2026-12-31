@@ -59,6 +59,11 @@
 .sh-pf { display: flex; gap: 1.2em; align-items: flex-start; }
 .sh-pf > .sh-pic { width: 4.4em; height: 4.4em; }
 .sh-pf > div { flex: 1; }
+/* לוח החידושים */
+.sh-ms[hidden] { display: none; }
+.sh-bd h4 { margin: 1.1em 0 .5em; font-size: 1em; }
+.sh-bi { display: grid; gap: .35em; margin-bottom: .7em; padding: .8em 1em; border: 1px solid var(--color-outline-variant); border-radius: var(--radius); background: var(--surface-card); overflow-wrap: anywhere; }
+.sh-bi p { margin: 0; }
 /* צ׳אט: שלושה אזורים */
 .sh-3 { display: grid; grid-template-columns: minmax(11em, 15em) minmax(0, 1fr) minmax(11em, 17em); height: calc(100vh - 15em); min-height: 26em; border: 1px solid var(--color-outline-variant); border-radius: var(--radius); background: var(--surface-card); overflow: hidden; }
 .sh-c1, .sh-c3 { overflow: auto; padding: .7em; }
