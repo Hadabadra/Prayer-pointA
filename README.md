@@ -76,3 +76,9 @@
 - חלונית השיחה: `controls()` ב־chav.js. המתנה: `/phone/hold/*`. מה שנרשם בחלונית שמעל התוכנות נאסף ב־`PM.inbox` (`/phone/inbox`).
 - הורדה ישירה: `direct()` ב־dl.js, ‏`/web/download`. בלי ״אחת שאלתי״ 1.0.22 נפתח הדפדפן.
 - בדיקה: `node tools/test-26.js [תיקייה לתמונות]`.
+
+## 0.27.0 — הערות טכניות
+
+- `src/js/chiz.js` (`CZ`): שאלות חיזוק. `a:conf.cz`, התשובות ב־`a:cz`, והציון היומי ב־`a:hn.d[יום].r` עם `au` לנושאים שמולאו מהשאלות. מול הגשר: `/ask/set`, `/ask/answers`, `/ask/done`.
+- `A.openUrl` עובר דרך `DL.take`: כתובת של קובץ מוכר יורדת ישר דרך `/web/download`. `A.openUrl(u, true)` תמיד בדפדפן. `a:conf.dlVia = 'br'` מכבה.
+- בדיקה: `node tools/test-27.js`.
