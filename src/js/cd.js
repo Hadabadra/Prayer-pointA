@@ -71,6 +71,15 @@ var CD = (function () {
   }
   function meta(c) { return (c.by ? 'מאת: ' + c.by + ' · ' : '') + A.heb(c.k, true) + ((c.tags || []).length ? ' · ' + c.tags.join(', ') : '') + (c.nof ? ' · לא להפיץ בלי רשות' : ''); }
   function docx(c) { var R = (c.refs || []).map(function (r) { return BK.name(r) + (r.x ? ': ' + r.x : ''); }); return EX.docx(c.t || 'חידוש', meta(c), [{ t: '', p: (c.x || '').split(/\n+/), h: [], r: [], only: 1 }].concat(R.length ? [{ t: 'מראי מקומות', p: R, h: [], r: [], only: 1 }] : [])); }
+  // טביעה של התוכן: לפיה יודעים אם החידוש השתנה מאז ששותף
+  function mark(c) { var s = JSON.stringify([c.t, c.x, c.tags || [], (c.refs || []).map(function (r) { return [r.b, r.r, r.t || '']; }), (c.files || []).map(function (f) { return f.id; }), !!c.nof]), h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return s.length + '.' + h; }
+  function changed(c) { return !c.fr && !!c.sa && (c.shi || []).length > 0 && c.sa !== mark(c); }
+  // חוברת: כמה חידושים במסמך Word אחד, לפי ספר. קישורי ההורדה נוספים ב-EX.docx
+  function booklet(title, l) {
+    var g = {}, o = []; l.forEach(function (c) { var k = ((c.refs || [])[0] || {}).b || ''; (g[k] = g[k] || []).push(c); }); var ks = Object.keys(g).sort(function (a, b) { return !a ? 1 : !b ? -1 : a.localeCompare(b, 'he'); });
+    ks.forEach(function (k) { if (ks.length > 1) o.push({ t: '— ' + (k || 'בלי ספר') + ' —', p: [], h: [], r: [], only: 1 }); g[k].forEach(function (c) { o.push({ t: c.t || 'חידוש', p: [meta(c)].concat((c.x || '').split(/\n+/)).concat((c.refs || []).length ? ['מראי מקומות: ' + c.refs.map(BK.name).join('; ')] : []), h: [], r: [], only: 1 }); }); });
+    return EX.docx(title, l.length === 1 ? 'חידוש אחד' : l.length + ' חידושים', o);
+  }
   function html(c) { return '<h1>' + A.esc(c.t || 'חידוש') + '</h1><p>' + A.esc(meta(c)) + '</p>' + (c.x || '').split(/\n+/).map(function (p) { return '<p>' + A.esc(p) + '</p>'; }).join('') + ((c.refs || []).length ? '<h3>מראי מקומות</h3>' + c.refs.map(function (r) { return '<p><b>' + A.esc(BK.name(r)) + '</b>' + (r.x ? ': ' + A.esc(r.x) : '') + '</p>'; }).join('') : ''); }
-  return { TAGS: TAGS, EXT: EXT, me: me, list: list, get: get, put: put, make: make, del: del, attach: attach, bytes: bytes, size: size, unzip: unzip, pack: pack, unpack: unpack, take: take, fromFile: fromFile, docx: docx, html: html, refs: refs, b64: b64, un64: un64, str: str, fname: fname };
+  return { TAGS: TAGS, EXT: EXT, me: me, list: list, get: get, put: put, make: make, del: del, attach: attach, bytes: bytes, size: size, unzip: unzip, pack: pack, unpack: unpack, take: take, fromFile: fromFile, docx: docx, mark: mark, changed: changed, booklet: booklet, html: html, refs: refs, b64: b64, un64: un64, str: str, fname: fname };
 })();

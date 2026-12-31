@@ -2,6 +2,11 @@
 
 הרעיון: התוסף ׳שמירת סדרים׳ (https://otzaria.org/plugins/6a99d30f45c872077744587e). מגרסה 0.1.0 התוסף נכתב מחדש מאפס.
 
+## 0.30.0 — כ״ב בטבת תשפ״ז (31/12/2026)
+**הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.30.0/kollel-0.30.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.30.0/kollel-standalone-0.30.0.html)
+- **חידוש ששותף והשתנה:** כתוב עליו ״השתנה מאז״, ובלחיצה אחת העדכון נשלח לכל מי שכבר קיבל אותו. אצל החבר, אחרי שהוא שומר אותו, הנוסח החדש מחליף את הקודם.
+- **חוברת Word:** כל החידושים שברשימה, או כל הלוח של החבורה, במסמך אחד לפי ספר. חידוש שהכותב ביקש לא להפיץ לא נכנס.
+
 ## 0.29.0 — כ״ב בטבת תשפ״ז (31/12/2026)
 **הורדה:** [התוסף לאוצריא](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.29.0/kollel-0.29.0.otzplugin) · [קובץ עצמאי](https://github.com/Hadabadra/Prayer-pointA/releases/download/kollel-v0.29.0/kollel-standalone-0.29.0.html)
 - **לוח החידושים של החבורה:** כל החידושים ששותפו בחבורה, במקום אחד, בלי לחפש בשיחה. ב״שיתוף חידושים״ פותחים חבורה ולוחצים ״לוח החידושים״.

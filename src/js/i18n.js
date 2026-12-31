@@ -12,6 +12,11 @@
   var KEY = 'avrech-lang';
   var CHOICES = ['auto', 'he', 'en'];
   var DICT = {
+    "השתנה מאז": "Changed since",
+    "לשלוח את העדכון": "Send the update",
+    "חוברת Word": "Word booklet",
+    "חוברת Word מהרשימה": "Word booklet of this list",
+    "אין חידושים לחוברת": "There are no chidushim for a booklet",
     "לוח החידושים": "Chidushim board",
     "לוח": "Board",
     "שלח:": "Sent by:",
@@ -3730,6 +3735,7 @@
   var LETTER = { 'א׳': 'Alef', 'ב׳': 'Bet', 'ג׳': 'Gimel', 'ד׳': 'Dalet', 'ה׳': 'Hei', 'ו׳': 'Vav' };
   function dgWords(a) { return a.split(', ').map(function (x) { var n = (x.match(/^\d+/) || ['1'])[0], one = n === '1'; return n + ' ' + (/תקיע/.test(x) ? 'freeze' : /ניתוק/.test(x) ? 'disconnection' + (one ? '' : 's') + ' from Achat Shaalti' : /בשיחות/.test(x) ? 'call fault' : 'fault') + (one || /ניתוק/.test(x) ? '' : 's'); }).join(', '); }
   var PATTERNS = [
+    [/^לא נכנסו לחוברת חידושים ריקים, או שהכותב ביקש לא להפיץ: (\d+)$/, 'Not in the booklet (empty, or the author asked not to distribute): $1'],
     [/^לקבל את כל החדשים \((\d+)\)$/, 'Accept all new ones ($1)'], [/^(\d+) תגובות$/, '$1 replies'], [/^(בלי ספר|בלי נושא) \((\d+)\)$/, function (m, a, n) { return t(a) + ' (' + n + ')'; }],
     [/^נשמר ב־(\d+:\d\d)$/, 'Saved at $1'], [/^שאלות פתוחות \((\d+)\)$/, 'Open questions ($1)'], [/^מחשבים אחרים רואים אותך עכשיו, לעוד (\d+) דקות\.$/, 'Other computers can see you now, for $1 more min.'], [/^בבלוטוס זה ייקח בערך (\d+) דקות$/, 'Over Bluetooth this will take about $1 min'], [/^לשתף: (.+)$/, 'Share: $1'], [/^נשלח אל (.+)$/, 'Sent to $1'], [/^לא נמצא מקור כזה בספרייה: (.+)$/, 'No such source was found in the library: $1'], [/^(קובץ מהסוג הזה אי אפשר לצרף|הקובץ גדול מדי): (.+)$/, function (m, a, b) { return (a === 'הקובץ גדול מדי' ? 'The file is too large: ' : 'This type of file cannot be attached: ') + b; }],
     [/^(\d+)% בשבועיים האחרונים$/, '$1% in the last two weeks'], [/^(\d+) תשובות$/, '$1 answers'], [/^תשובה אחת$/, 'one answer'],
