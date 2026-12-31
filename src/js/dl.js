@@ -25,18 +25,29 @@ var DL = (function () {
   // הורדה. הדפדפן פותח קישור של קובץ בהורדה מיד, בלי דף באמצע
   // עם ״אחת שאלתי״ 1.0.22: ישר לתיקיית ההורדות, בלי דפדפן (/web/download, רשימה סגורה)
   var SELF = { minyanim: 1, avrech: 1, katvan: 1, lishkod: 1 };
-  async function direct(id, f) {
-    if (!f.a && !SELF[id] || !A.has() || window.AVRECH_STANDALONE || !window.EN) return false; try { await EN.find(); } catch (e) { return false; } if (!EN.up()) return false;
-    A.toast('מוריד: ' + f.n + '…'); var s = A.$('mn-st'); if (s && id === 'minyanim') s.textContent = 'מוריד את הקובץ…'; var r; try { r = await EN.call('/web/download', { id: f.a || id, inline: id === 'minyanim' }, 115000); } catch (e) { if (s) s.textContent = ''; if (e.code === 'not_found') return false; if (e.code === 'busy' || e.code === 'locked') { A.toast(e.message, 'error'); return true; } A.toast((e.code && e.message || 'ההורדה הישירה לא הצליחה') + '. מנסה בדפדפן', 'error'); return false; }
+  function byBrowser() { return (A.peek('a:conf') || {}).dlVia === 'br'; }
+  async function direct(id, f, must) {
+    if (!must && byBrowser() || !f.a && !f.d && !SELF[id] || !A.has() || window.AVRECH_STANDALONE || !window.EN) return false; try { await EN.find(); } catch (e) { return false; } if (!EN.up()) return false;
+    A.toast('מוריד: ' + f.n + '…'); var s = A.$('mn-st'); if (s && id === 'minyanim') s.textContent = 'מוריד את הקובץ…'; var r; try { r = await EN.call('/web/download', f.d ? { id: f.d, name: f.n } : { id: f.a || id, inline: id === 'minyanim' }, 115000); } catch (e) { if (s) s.textContent = ''; if (e.code === 'not_found') return false; if (e.code === 'busy' || e.code === 'locked') { A.toast(e.message, 'error'); return true; } A.toast((e.code && e.message || 'ההורדה הישירה לא הצליחה') + '. מנסה בדפדפן', 'error'); return false; }
     if (r.running) { A.toast('ההורדה נמשכת ברקע. ״אחת שאלתי״ תודיע כשהקובץ בתיקיית ההורדות'); return true; }
     if (id === 'minyanim' && r.data) { var b = atob(r.data), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); await MN.take(new File([a], 'minyanim.mapsdata')); return true; }
     A.toast('ירד לתיקיית ההורדות: ' + r.name, 'ok'); return true;
   }
+  // כתובת של קובץ שאפשר להוריד ישר: תוסף מהחנות, שחרור של אברך, או קישור קבוע מהרשימה. מחזיר מה להוריד, או null
+  function what(u) {
+    u = String(u || ''); var m = u.match(/^https:\/\/otzaria\.org\/api\/plugins\/([0-9a-f]{24})\/download$/); if (m) return { n: nameOf(m[1]), d: 'store:' + m[1] };
+    m = u.match(/^https:\/\/github\.com\/Hadabadra\/Prayer-pointA\/releases\/download\/(kollel-[\w.]+\/kollel[\w.-]*\.(?:otzplugin|html))$/); if (m) return { n: 'אברך', d: 'avrech-gh:' + m[1] }; var id = Object.keys(F).filter(function (k) { return F[k].u === u && (F[k].a || SELF[k]); })[0]; return id ? { n: F[id].n, id: id, a: F[id].a } : null;
+  }
+  function nameOf(id) { var k = Object.keys(F).filter(function (x) { return String(F[x].u).indexOf(id) >= 0; })[0], p = !k && AW.plugins().filter(function (x) { return x[1] === id; })[0]; return k ? F[k].n : p ? p[0] : 'תוסף לאוצריא'; }
+  // נקרא מ-A.openUrl. true = מטפלים כאן; אם לא מצליח, הקישור נפתח בדפדפן
+  function take(u) { var f = what(u); if (!f || !A.has() || window.AVRECH_STANDALONE || byBrowser() || !window.EN) return false; direct(f.id || '', f).then(function (ok) { if (!ok) A.openUrl(u, true); }).catch(function () { A.openUrl(u, true); }); return true; }
+  // הכפתור ״הורדה״ של תוסף מהחנות
+  function store(id) { var u = plug(id); if (!take(u)) A.openUrl(u, true); }
   async function get(id) {
     var f = F[id]; if (!f) return; if (await direct(id, f)) return; var u = f.u || '';
     if (f.a && window.EN && EN.up() && A.has() && !window.AVRECH_STANDALONE) try { u = (await EN.call('/web/asset', { id: f.a }, 14000)).url || u; } catch (e) {}
-    if (u) { A.openUrl(u); A.toast('ההורדה של ' + f.n + ' נפתחת בדפדפן'); return; }
-    A.openUrl(f.p); A.toast('שם הקובץ משתנה בכל גרסה, ולכן נפתח דף ההורדה. עם ״אחת שאלתי״ 1.0.21 פתוחה ההורדה ישירה');
+    if (u) { var w = what(u); if (w && w.d && (await direct('', w))) return; A.openUrl(u, true); A.toast('ההורדה של ' + f.n + ' נפתחת בדפדפן'); return; }
+    A.openUrl(f.p, true); A.toast('שם הקובץ משתנה בכל גרסה, ולכן נפתח דף ההורדה. עם ״אחת שאלתי״ 1.0.21 פתוחה ההורדה ישירה');
   }
   // דף עצמאי: כל הקישורים, לחיצים, עם הכתובת גלויה למי שמדפיס
   var G = [['אברך', ['avrech', 'avrechGh', 'alone']], ['תוכנות שעובדות עם אברך', ['achat', 'kolscribe', 'chavruta', 'phonepc', 'phonepc10', 'maps', 'diburit']], ['תוספים לאוצריא', ['katvan', 'lishkod']], ['נתונים', ['minyanim']]];
@@ -48,6 +59,6 @@ var DL = (function () {
   }
   async function save() { var n = 'אברך - קישורים להורדה', h = page(); if (!FL.can()) return A.download(n + '.html', h, 'text/html;charset=utf-8'); var w = await FL.write(n, 'html', new Blob([h], { type: 'text/html' }), null, 'היכן לשמור את דף הקישורים'); A.toast(w ? 'הדף נשמר: ' + w.name : 'הדף לא נשמר', w ? 'ok' : 'error'); }
   function html() { return '<section class="a-card" id="ab-links"><h3>דף קישורים להורדה</h3><p>אין אינטרנט במחשב הזה? שומרים דף אחד עם כל הקישורים, ופותחים אותו במחשב אחר.</p><p class="f-src"><button type="button" class="a-btn is-pri" data-dlp="1">שמירת דף הקישורים</button></p><p class="muted">GitHub חסום? התוספים יורדים מהחנות של אוצריא. לתוכנות אין עדיין מקור נוסף.</p></section>'; }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-dl],[data-dlp]'); if (!b) return; e.preventDefault(); (b.dataset.dlp ? save() : get(b.dataset.dl)).catch(ER.log); });
-  return { F: F, get: get, page: page, html: html, save: save };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-dl],[data-dlp],[data-dls]'); if (!b || b.closest('#dl-goals') || !b.dataset.dls && !b.dataset.dlp && !F[b.dataset.dl]) return; e.preventDefault(); if (b.dataset.dls) return store(b.dataset.dls); (b.dataset.dlp ? save() : get(b.dataset.dl)).catch(ER.log); });
+  return { take: take, what: what, F: F, get: get, page: page, html: html, save: save };
 })();

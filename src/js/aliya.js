@@ -18,6 +18,9 @@ var HN = (function () {
   ];
   async function data() { var h = (await A.get('a:hn', {})) || {}; h.d = h.d || {}; h.ideas = h.ideas || []; h.sent = h.sent || {}; return h; }
   function topics(h) { var b = TP.map(function (x) { return { id: x[0], n: x[1] }; }); return (h.tp || b).filter(function (x) { return !x.off; }); }
+  function all() { return TP.map(function (x) { return { id: x[0], n: x[1] }; }); }
+  // מולא ביד: כתיבה, או סימון שלא הגיע משאלות החיזוק
+  function written(o) { return !!o && !!(o.good || o.fix || o.t || Object.keys(o.r || {}).some(function (i) { return !(o.au || {})[i]; })); }
   function tpDef(id) { return TP.filter(function (x) { return x[0] === id; })[0]; }
   function V(v) { return v === 2 ? 'כן' : v === 1 ? 'חלקי' : v === 0 ? 'לא' : ''; }
 
@@ -29,7 +32,7 @@ var HN = (function () {
     if (id === 'time') { if (HS.fill(k) === 'none') return null; var t = HS.totals(k), w = HS.cats().reduce(function (n, x) { return n + (x.waste ? t[x.id] || 0 : 0); }, 0); return [w < 30 ? 2 : w < 90 ? 1 : 0, w ? A.dur(w) + ' שעות של זמן שהלך, לפי בואו חשבון' : 'לא סומן זמן שהלך']; }
     return null;
   }
-  async function save(k, f) { var h = await data(), o = h.d[k] = h.d[k] || {}; f(o); if (o.r && !Object.keys(o.r).length) delete o.r; if (!Object.keys(o).filter(function (x) { return o[x] !== '' && o[x] != null; }).length) delete h.d[k]; await A.set('a:hn', h); }
+  async function save(k, f) { var h = await data(), o = h.d[k] = h.d[k] || {}; f(o); if (o.au) { Object.keys(o.au).forEach(function (i) { if (!o.r || o.r[i] == null) delete o.au[i]; }); if (!Object.keys(o.au).length) delete o.au; } if (o.r && !Object.keys(o.r).length) delete o.r; if (!Object.keys(o).filter(function (x) { return o[x] !== '' && o[x] != null; }).length) delete h.d[k]; await A.set('a:hn', h); }
 
   // רעיון אחר לאותה הצעה: מאותו נושא, ואחריו משאר הנושאים. n = כמה פעמים כבר ביקשו
   function other(x, n) {
@@ -49,7 +52,7 @@ var HN = (function () {
   // ------------------------------------------------------------ חשבון נפש
   async function dayHtml(k) {
     var h = await data(), o = h.d[k] || {}, r = o.r || {}, t = A.hday(); return '<section class="a-card" id="hn-day"><div class="dn-h"><button type="button" class="a-btn is-i" data-hnn="-1" title="יום קודם">›</button><b>' + A.esc(A.dayTitle(k)) + '</b><button type="button" class="a-btn is-i" data-hnn="1" title="יום הבא"' + (k >= t ? ' disabled' : '') + '>‹</button></div>' +
-      topics(h).map(function (x) { var g = r[x.id] == null ? guess(x.id, k) : null; return '<div class="kb-r"><div class="kb-m"><b>' + A.esc(x.n) + '</b>' + (g ? '<small class="muted">' + A.esc(g[1]) + ' <button type="button" class="a-link" data-hnv="' + g[0] + '" data-id="' + A.esc(x.id) + '">לסמן ״' + V(g[0]) + '״</button></small>' : '') + '</div><span class="a-seg">' + [2, 1, 0].map(function (v) { return '<button type="button" data-hnv="' + v + '" data-id="' + A.esc(x.id) + '" class="' + (r[x.id] === v ? 'is-on' : '') + '" aria-pressed="' + (r[x.id] === v) + '">' + V(v) + '</button>'; }).join('') + '</span></div>'; }).join('') +
+      topics(h).map(function (x) { var g = r[x.id] == null ? guess(x.id, k) : null; return '<div class="kb-r"><div class="kb-m"><b>' + A.esc(x.n) + '</b>' + (g ? '<small class="muted">' + A.esc(g[1]) + ' <button type="button" class="a-link" data-hnv="' + g[0] + '" data-id="' + A.esc(x.id) + '">לסמן ״' + V(g[0]) + '״</button></small>' : (o.au || {})[x.id] ? '<small class="muted">לפי שאלות החיזוק. לחיצה משנה</small>' : '') + '</div><span class="a-seg">' + [2, 1, 0].map(function (v) { return '<button type="button" data-hnv="' + v + '" data-id="' + A.esc(x.id) + '" class="' + (r[x.id] === v ? 'is-on' : '') + '" aria-pressed="' + (r[x.id] === v) + '">' + V(v) + '</button>'; }).join('') + '</span></div>'; }).join('') +
       '<div class="a-form hn-f"><label>מה היה טוב היום <textarea rows="2" maxlength="1500" data-hnt="good">' + A.esc(o.good || '') + '</textarea></label><label>מה לתקן <textarea rows="2" maxlength="1500" data-hnt="fix">' + A.esc(o.fix || '') + '</textarea></label><label>כתיבה חופשית <textarea rows="4" maxlength="6000" data-hnt="t">' + A.esc(o.t || '') + '</textarea></label></div><p class="f-src"><button type="button" class="a-link" data-hna="topics">בחירת הנושאים</button> <button type="button" class="a-link" data-hna="hes">בואו חשבון של היום הזה</button></p><p class="muted">נשמר מעצמו, במחשב הזה בלבד, ונכלל בגיבוי. אפשר להוסיף סיסמת כניסה לתוסף בהגדרות.</p></section>';
   }
   function stats(h, ks) { return topics(h).map(function (x) { var v = ks.map(function (k) { return ((h.d[k] || {}).r || {})[x.id]; }), s = v.filter(function (q) { return q != null; }); return { x: x, v: v, n: s.length, y: s.filter(function (q) { return q === 2; }).length, p: s.filter(function (q) { return q === 1; }).length, pct: s.length ? Math.round(100 * s.reduce(function (a, b) { return a + b; }, 0) / (2 * s.length)) : null }; }); }
@@ -94,13 +97,13 @@ var HN = (function () {
   async function click(e, setTab) {
     var b = e.target.closest('[data-hnn],[data-hnv],[data-hna],[data-hnd],[data-hni],[data-hnl]'); if (!b) return false; var q = b.dataset;
     if (q.hnn) { DAY = A.add(DAY, +q.hnn); await A.refresh(); } else if (q.hnd) { DAY = q.hnd; setTab('day'); await A.refresh(); }
-    else if (q.hnv) { await save(DAY, function (o) { o.r = o.r || {}; if (o.r[q.id] === +q.hnv) delete o.r[q.id]; else o.r[q.id] = +q.hnv; }); await A.refresh(); }
+    else if (q.hnv) { await save(DAY, function (o) { o.r = o.r || {}; if (o.au) delete o.au[q.id]; if (o.r[q.id] === +q.hnv) delete o.r[q.id]; else o.r[q.id] = +q.hnv; }); await A.refresh(); }
     else if (q.hna === 'topics') await topicsDialog(); else if (q.hna === 'hes') await A.go('hesbon', { day: DAY }); else if (q.hna === 'exp') await exp();
     else if (q.hnl) { var p = q.hnl.split('|'); await KB.edit({ t: tpDef(p[0])[3][+p[1]], sg: 'hn' + p[0] + p[1] }); }
     else if (q.hni) { var h = await data(), x = h.ideas.filter(function (i) { return i.id === q.id; })[0]; if (q.hni === 'add') { var v = (A.$('hn-new') || {}).value; v = String(v || '').trim(); if (!v) return true; h.ideas.unshift({ id: A.uid('i'), t: v, at: A.hday() }); await A.set('a:hn', h); await A.refresh(); } else if (q.hni === 'take') await KB.edit({ t: x.t }); else if (q.hni === 'send') await share(x.t); else { h.ideas = h.ideas.filter(function (i) { return i !== x; }); await A.set('a:hn', h); await A.refresh(); } } return true;
   }
   async function change(e) { var id = e.target.id; if (id === 'hn-rg' || id === 'hn-rf' || id === 'hn-rz') { if (id === 'hn-rg') { var R0 = span(await data(), A.hday()); RG.v = e.target.value; if (RG.v === 'x' && !RG.f) { RG.f = R0.f; RG.z = R0.z; } } else RG[id === 'hn-rf' ? 'f' : 'z'] = e.target.value; await A.refresh(); return true; } var f = e.target.dataset.hnt; if (!f) return false; var v = e.target.value.trim(); await save(DAY, function (o) { if (v) o[f] = v; else delete o[f]; }); return true; }
   // תזכורת בעמוד הבית: רק למי שכבר משתמש בחשבון הנפש
-  async function alert() { var h = await data(), t = A.hday(); if (h.d[t] || new Date().getHours() < 20 || !Object.keys(h.d).some(function (k) { return A.num(t) - A.num(k) < 8; })) return null; return { id: 'hn', go: 'kab', f: '#hn-day', h: 'חשבון הנפש של היום עוד לא נכתב' }; }
-  return { html: html, click: click, change: change, suggest: suggest, other: other, data: data, alert: alert, topics: topics, stats: stats, tables: tables, save: save, guess: guess };
+  async function alert() { var h = await data(), t = A.hday(); if (written(h.d[t]) || new Date().getHours() < 20 || !Object.keys(h.d).some(function (k) { return A.num(t) - A.num(k) < 8; })) return null; return { id: 'hn', go: 'kab', f: '#hn-day', h: 'חשבון הנפש של היום עוד לא נכתב' }; }
+  return { all: all, written: written, html: html, click: click, change: change, suggest: suggest, other: other, data: data, alert: alert, topics: topics, stats: stats, tables: tables, save: save, guess: guess };
 })();

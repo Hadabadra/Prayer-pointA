@@ -190,3 +190,8 @@ select.sg-s { position: absolute; width: 1px; height: 1px; min-width: 0; padding
 .ls-o { flex: 1; min-width: 0; display: grid; gap: .15em; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; overflow-wrap: anywhere; } .ls-o .dl-bar { display: block; height: 4px; margin: .3em 0 0; }
 .nd-r { display: flex; flex-wrap: wrap; align-items: center; gap: .4em 1.2em; padding: .35em 0; } .nd-r.is-sub { padding-inline-start: 2.2em; }
 #ls-open .fr-h .a-x { margin-inline-start: auto; } #ls-open h3 { margin: 0; } .ls-s { accent-color: var(--color-primary); }
+/* 0.27.0 — שאלות חיזוק, והורדת תוסף מהרשימה */
+#cz-pop { position: fixed; z-index: 46; top: 4.2em; left: 50%; transform: translateX(-50%); width: min(27em, calc(100vw - 2em)); box-sizing: border-box; padding: 1em; background: var(--color-surface); color: var(--color-on-surface); border: 2px solid var(--color-primary); border-radius: var(--radius); box-shadow: var(--shadow-float); } #cz-pop p { display: flex; align-items: flex-start; gap: .6em; margin: 0 0 .9em; font-size: 1.1em; } #cz-pop p b { flex: 1; }
+.cz-b { display: flex; gap: .4em; } .cz-b .a-btn { flex: 1 1 0; min-width: 0; padding-inline: .2em; justify-content: center; text-align: center; }
+.cz-r { display: flex; align-items: flex-start; gap: .8em; padding: .8em 0; border-bottom: 1px solid var(--color-outline-variant); } .cz-m { flex: 1; min-width: 0; display: grid; gap: .4em; } .cz-m > input { width: 100%; box-sizing: border-box; }
+.rel-w { position: relative; display: grid; } .rel-w .a-x { position: absolute; inset-block-start: .3em; inset-inline-end: .3em; } .rel-w .rel-item b { padding-inline-end: 1.8em; }

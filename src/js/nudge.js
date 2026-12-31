@@ -16,7 +16,7 @@ var ND = (function () {
   function rest(k) { var h = HD.info(k); return A.wd(k) === 6 || !!(h && h.t === 'yt'); }
   // האם נשאר מה למלא ביום הזה
   async function open(id, k) {
-    var d, h; if (id === 'hn') { h = (await A.get('a:hn', {})) || {}; return !(h.d || {})[k]; } if (id === 'hs') { h = ((await A.get('a:sl:' + A.ym(k), {})) || {})[k] || {}; return !Object.keys(h).some(function (m) { return /^\d+$/.test(m); }); }
+    var d, h; if (id === 'hn') { h = (await A.get('a:hn', {})) || {}; var o = (h.d || {})[k]; return !o || !(o.good || o.fix || o.t || Object.keys(o.r || {}).some(function (i) { return !(o.au || {})[i]; })); } if (id === 'hs') { h = ((await A.get('a:sl:' + A.ym(k), {})) || {})[k] || {}; return !Object.keys(h).some(function (m) { return /^\d+$/.test(m); }); }
     if (id === 'kab') { d = await KB.data(); return d.list.some(function (x) { return KB.on(x, k) && !(d.log[k] || {})[x.id]; }); }
     await SD.load([k]); d = SD.day(k); var gs = (conf().goals || []).filter(function (g) { return !g.off; }), due = function (g) { return !(g.bk && g.bk.sch) || g.bk.sch.some(function (e) { return e[0] === k; }); };
     if (id === 'dl') return gs.some(function (g) { return due(g) && !(d.g || {})[g.id]; }); if (/^g:/.test(id)) { var g = gs.filter(function (x) { return 'g:' + x.id === id; })[0]; return !!g && due(g) && !(d.g || {})[g.id]; }

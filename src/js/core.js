@@ -17,7 +17,7 @@
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.26.0';
+  var VERSION = '0.27.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
@@ -145,7 +145,8 @@ var A = (function () {
     var b = new Blob([text], { type: type || 'text/plain;charset=utf-8' }), u = URL.createObjectURL(b), a = document.createElement('a');
     a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1500);
   }
-  function openUrl(u) { if (has()) call('app.openUrl', { url: u }); else window.open(u, '_blank', 'noopener'); }
+  // קישור של קובץ להורדה: ישר לתיקיית ההורדות, דרך ״אחת שאלתי״ (dl.js). plain: תמיד בדפדפן
+  function openUrl(u, plain) { if (!plain && window.DL && DL.take(u)) return; if (has()) call('app.openUrl', { url: u }); else window.open(u, '_blank', 'noopener'); }
   function cleanName(s) { return String(s).replace(/[\\/:*?"<>|]/g, '-'); }
 
   // ------------------------------------------------------------ עמודים
