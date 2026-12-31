@@ -16,7 +16,7 @@ var DG = (function () {
 
   // ------------------------------------------------------------ תקיעות
   // הדף הפסיק להגיב: השעון שבודק כל שנייה איחר. הפסקה ארוכה מאוד היא מחשב שישן, ולא תקיעה
-  function beat() { var last = Date.now(), hid = document.hidden; setInterval(function () { var n = Date.now(), gap = n - last - 1000; if (gap > 6000 && gap < 9e4 && !document.hidden && !hid) put('stuck', 'הדף לא הגיב ' + Math.round(gap / 1000) + ' שניות'); last = n; hid = document.hidden; }, 1000); }
+  function beat() { var last = Date.now(), hid = document.hidden; setInterval(function () { var n = Date.now(), gap = n - last - 1000; if (gap > 6000 && gap < 9e4 && !document.hidden && !hid && Math.abs(last - A.away()) > 15000) put('stuck', 'הדף לא הגיב ' + Math.round(gap / 1000) + ' שניות'); last = n; hid = document.hidden; }, 1000); }
   // פעולה שלא הסתיימה. זמן שהמשתמש עצמו חושב בחלון פתוח אינו נספר
   function watch(p, name) { if (!p || !p.then) return p; var on = true, t = 0, iv = setInterval(function () { if (!on) return clearInterval(iv); if (document.querySelector('.a-dlg-bg')) return; t += 5; if (t === 60) { put('stuck', 'פעולה לא הסתיימה אחרי דקה: ' + name); clearInterval(iv); } }, 5000), end = function () { on = false; clearInterval(iv); }; p.then(end, end); return p; }
 

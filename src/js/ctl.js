@@ -34,8 +34,12 @@ var CTL = (function () {
   // תגובה: כל מה שאחרי הנקודתיים הוא התוכן, גם אם יש בו כמה משפטים (#206, #217)
   function reply(text) { var w = FP.norm(text).trim(), one = w.match(/^(?:(?:יש|מצאתי|רוצה|אני רוצה|ברצוני|לדווח|לרשום|לכתוב|לשלוח)(?: לדווח| לרשום| לכתוב| לשלוח)?(?: לי| לכם)?(?: על| כאן)? ?)?(באג|תקלה|תגובה|הצעה|בקשת תכונה|דיווח)(?: (?:בתוסף|בתוכנה|באברך|למפתח))?[.!]?$/); if (one) { var k0 = /באג|תקלה|דיווח/.test(one[1]) ? 'bug' : /תכונה/.test(one[1]) ? 'feat' : 'other'; return { title: { bug: 'דיווח על תקלה', feat: 'בקשת תכונה', other: 'תגובה למפתח' }[k0], d: { op: 'fb', k: k0, t: '' }, lines: ['נפתח חלון לכתיבת הפרטים'] }; } var m = FP.norm(text).match(FB); if (!m || m[2].trim().length < 2) return null; var k = /^(?:תקלה|באג)/.test(m[1]) ? 'bug' : /^בקש|^פיצ/.test(m[1]) ? 'feat' : 'other', raw = String(text).replace(/^[^:\-]*[:\-]\s*/, '').trim(); return { title: { bug: 'דיווח על תקלה', feat: 'בקשת תכונה', other: 'תגובה למפתח' }[k], d: { op: 'fb', k: k, t: raw }, lines: [raw] }; }
 
+  // פעולות על השיחה שפועלת עכשיו (#277). רק כשהמילה שיחה, טלפון או רמקול כתובה, או מילה אחת ברורה בזמן שיחה
+  var CL = [[/^(?:לנתק|נתק|תנתק|ניתוק|לסיים|סיים|תסיים|סיום|לסגור|סגור|תסגור)$/, 'ניתוק השיחה', 'end'], [/^(?:לענות|ענה|תענה|מענה|להרים|תרים|הרם)$/, 'מענה לשיחה', 'answer'], [/^(?:לדחות|דחה|תדחה|דחייה|דחיית)$/, 'דחיית השיחה', 'end'], [/^(?:להשתיק|השתק|תשתיק|השתקה|השתקת)$/, 'השתקת השיחה', 'mute'], [/^(?:ביטול (?:ה?השתקה|השתקת)|לבטל (?:את )?ההשתקה|בטל (?:את )?ההשתקה)$/, 'ביטול ההשתקה', 'unmute'], [/^(?:המתנה|להמתנה|להעביר להמתנה|העבר להמתנה|תעביר להמתנה|להשהות|השהה|תשהה)$/, 'העברת השיחה להמתנה', 'hold'], [/^(?:לחזור|חזור|חזרה|תחזור|להחזיר|תחזיר)$/, 'חזרה לשיחה', 'resume'], [/^(?:להקליט|הקלט|תקליט|הקלטה|הקלטת)$/, 'הקלטת השיחה', 'rec']];
+  function callCmd(s) { var t = ' ' + s + ' ', on = window.CH && CH.cur(), w = t.replace(/ (?:את |ל|ב|של |ה)*(?:ה?שיחה|ה?שיחת|ה?טלפון)(?: ש(?:פועלת|עובדת|עובד|פועל|מתקיימת))?(?= )/g, ' ').replace(/ (?:עכשיו|כעת|כרגע|בבקשה|מיד)(?= )/g, ' ').replace(/ (?:את|של|עם)(?= $)/, '').replace(/\s+/g, ' ').trim(), said = / (?:את |ל|ב|מ)?ה?שיח(?:ה|ת)(?= )/.test(t); if (!said && !on) return null; var x = CL.filter(function (c) { return c[0].test(w); })[0]; return x ? { title: x[1], d: { op: 'call', v: x[2] } } : null; }
+
   function read(s) {
-    s = s.trim().replace(/[.!]+$/, ''); var m, i, x;
+    s = s.trim().replace(/[.!]+$/, ''); var m, i, x = callCmd(s); if (x) return x;
     // סיסמת הכניסה (#209)
     if (/סיסמ[אהת]/.test(s) && !/גשר|נעיל|מחשב/.test(s)) { if (/^(?:ביטול|לבטל|בטל|תבטל|למחוק|מחק|תמחק|מחיקת|להסיר|הסר|תסיר|הסרת|להוריד|תוריד|הורד|בלי|ללא)/.test(s)) return { title: 'ביטול סיסמת הכניסה', d: { op: 'pass', v: false } }; if (/^(?:סיסמ|הגדר|להגדיר|תגדיר|לשים|שים|קבע|לקבוע|שינוי|לשנות)/.test(s)) return { title: 'הגדרת סיסמת כניסה', d: { op: 'pass', v: true } }; }
     // מצב לילה: באברך משתנה מיד. באוצריא נפתחות הגדרות המראה
@@ -62,6 +66,7 @@ var CTL = (function () {
   async function link(d) { return A.screen(d.u); }
   async function conf(f, msg) { var c = await A.get('a:conf', {}); f(c); await A.set('a:conf', c); AW.applyNav(); A.toast(msg, 'ok'); return A.refresh(); }
   async function run(d) {
+    if (d.op === 'call') return CH.say(d.v);
     if (d.op === 'fb') return AW.sendFb(d.t, d.k === 'feat' ? 'בקשת תכונה' : '', d.k === 'bug' ? 'bug' : 'other'); if (d.op === 'link') return link(d); if (d.op === 'unlock') return EN.unlock();
     if (d.op === 'lang') return AVRECH_I18N.setChoice(d.v); if (d.op === 'pass') return AW.lock(d.v);
     if (d.op === 'ui') return conf(function (c) { c.ui = Object.assign({}, c.ui); if (d.mode) c.ui.mode = d.mode; if (d.size) c.ui.size = d.size; if (d.step) c.ui.size = Math.min(150, Math.max(80, (+c.ui.size || 100) + d.step)); }, 'התצוגה עודכנה');

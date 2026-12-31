@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "com.otzaria.kollel-tracker",
   "name": "אברך",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "לאברכים ולחברי ״מקבלי עול תורה״: טבלת שעות, בואו חשבון, סדרים, קבלות, חברותא, טיימר ותכנון לימוד. מאת Hadabadra.",
   "author": "Hadabadra",
   "entrypoint": "index.html",
@@ -120,6 +120,21 @@
                 "key": "a:nobar",
                 "equals": true
               }
+            }
+          }
+        },
+        {
+          "id": "av-mem",
+          "title": "למדתם כאן: מה כתבתם על המקום הזה",
+          "icon": "history_24_regular",
+          "contexts": [
+            "reader-text",
+            "reader-pdf"
+          ],
+          "when": {
+            "storage": {
+              "key": "x:memhere",
+              "equals": true
             }
           }
         }

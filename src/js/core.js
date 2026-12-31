@@ -12,12 +12,12 @@
      a:tef             זמני התפילות שלי   a:kab  קבלות   a:rec  הקלטות ותמלולים של חברותות   a:up  הערות ורשימות בעמודים אישיים
      a:lines  קווי שיעורים   x:cont  אנשי קשר (לא נכנס לגיבוי)
      x:diag  אבחון (dg.js)   x:mny  זמני תפילות מקובץ   x:fold  חלוניות מצומצמות   x:cl  משך ומענה של שיחות
-     a:foc  לימוד בשקיעות
+     a:foc  לימוד בשקיעות (s: הסיכום, ref: המקום בספר)   x:memhere  המקום הפתוח בקורא כבר נלמד   x:cont.nts  הערות משיחות, לפי מספר
      a:kol             כוללים שהמשתמש שמר   a:ask  כניסה שנרשמה לבד ומחכה לאישור   b:YYYY-MM-DD  גיבויים   b:undo  לפני שחזור או איפוס */
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.25.0';
+  var VERSION = '0.26.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
@@ -26,14 +26,16 @@ var A = (function () {
   // הודעות שאוצריא מציגה (לא בדף עצמו) — בשפת הממשק
   function tr(m, p) { if (!window.AV_T || !p || !/^(?:ui|notifications)\./.test(m)) return p; var o = Object.assign({}, p); ['message', 'title', 'body', 'content', 'subtitle', 'confirmText', 'cancelText'].forEach(function (k) { if (typeof o[k] === 'string') o[k] = window.AV_T(o[k]); }); return o; }
   async function call(m, p) {
-    if (!has()) return null;
+    if (!has()) return null; if (/^(?:plugin\.open|reader\.open|navigation\.|app\.open|fs\.pick)/.test(m)) leave();
     try { var r = await Otzaria.call(m, tr(m, p) || {}); return r && r.data !== undefined ? r.data : r; } catch (e) { return null; }
   }
   function on(ev, f) { try { if (has() && Otzaria.on) Otzaria.on(ev, f); } catch (e) {} }
 
+  // יציאה למסך אחר של אוצריא: היא משהה את הדף של התוסף, וזו אינה תקיעה (#279)
+  var left = 0; function leave() { left = Date.now(); }
   // כמו call, אבל עם סיבת הכישלון: { ok, data, error }
   async function raw(m, p) {
-    if (!has()) return { ok: false, error: 'standalone' };
+    if (!has()) return { ok: false, error: 'standalone' }; if (/^(?:plugin\.open|reader\.open|navigation\.|app\.open|fs\.pick)/.test(m)) leave();
     try { var r = await Otzaria.call(m, tr(m, p) || {}); if (r && r.success === false) return { ok: false, error: String((r.error && (r.error.message || r.error.code)) || r.error || '') }; return { ok: true, data: r && r.data !== undefined ? r.data : r }; } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
   }
 
@@ -148,7 +150,7 @@ var A = (function () {
 
   // ------------------------------------------------------------ עמודים
   // page: { id, title, render(el, opts), set?: [קבוצות הגדרות לחלונית ⚙], exp?: [חלקים מסומנים ביצוא], hidden? }
-  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'kab', 'tef', 'chav', 'phone', 'lessons', 'focus', 'goals', 'plan', 'duty', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
+  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'kab', 'tef', 'chav', 'phone', 'lessons', 'focus', 'mem', 'goals', 'plan', 'duty', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
   // עמודים שאוחדו ב-0.8.0: השם הישן מוביל לעמוד המשותף
   var ALIAS = { events: 'tasks', daily: 'plan' };
   function real(id) { return ALIAS[id] || id; }
@@ -226,6 +228,6 @@ var A = (function () {
     toMin: toMin, hhmm: hhmm, dur: dur, nowMin: nowMin, span: span, pad: pad,
     $: $, esc: esc, uid: uid, toast: toast, dialog: dialog, confirm: confirmBox, download: download, openUrl: openUrl, cleanName: cleanName,
     page: page, combo: combo, real: real, pages: pages, hidden: hidden, titleOf: titleOf, order: order, arrange: arrange, screen: screen, go: go, refresh: refresh, mark: mark,
-    cur: function () { return cur; }
+    leave: leave, away: function () { return left; }, cur: function () { return cur; }
   };
 })();

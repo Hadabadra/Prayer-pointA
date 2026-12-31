@@ -38,6 +38,6 @@ var DN = (function () {
       await SD.edit(cur, function (x) { x.w = x.w || {}; if (v) x.w[id] = v; else delete x.w[id]; if (!Object.keys(x.w).length) delete x.w; }); el.querySelector('#dn-l').innerHTML = rows(mo.keys);
     };
   }
-  A.page({ id: 'done', title: 'מה למדתי', set: ['cal'], exp: ['done'], render: render });
-  return { of: of, name: name };
+  A.page({ id: 'done', title: 'מה למדתי', set: ['cal', 'nd'], exp: ['done'], render: render });
+  return { of: of, name: name, show: async function (k) { cur = k; await A.go('done'); return A.mark('#dn-day'); } };
 })();
