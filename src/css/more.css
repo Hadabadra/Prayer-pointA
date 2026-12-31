@@ -176,7 +176,7 @@ select.sg-s { position: absolute; width: 1px; height: 1px; min-width: 0; padding
 #fc-ov.is-min { display: flex; align-items: center; gap: .2em; }
 .mm-r { display: flex; gap: .8em; padding: .8em 0; border-bottom: 1px solid var(--color-outline-variant); } .mm-r:last-child { border-bottom: 0; } .mm-m { flex: 1; min-width: 0; } .mm-m p { margin: 0 0 .3em; overflow-wrap: anywhere; }
 .mm-x { line-height: 1.6; white-space: pre-wrap; } .mm-l { line-height: 1.55; } .mm-a { display: flex; flex-wrap: wrap; gap: .3em 1.1em; font-size: .92em; }
-#main mark { background: var(--surface-warning-container); color: var(--surface-on-warning-container); border-radius: 3px; padding: 0 .1em; }
+#main mark { background: var(--surface-warning-container); color: var(--surface-on-warning-container); border-radius: var(--radius); padding: 0 .15em; }
 #mm-k { margin: .7em 0 0; } #mm-res:not(:empty) { margin-top: .8em; }
 .mm-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(13em, 1fr)); gap: .7em; }
 .mm-b { display: grid; gap: .25em; padding: .9em 1em; border: 1px solid var(--color-outline-variant); border-inline-start: 4px solid var(--color-primary); border-radius: var(--radius); background: var(--color-surface); color: inherit; font: inherit; text-align: start; cursor: pointer; } .mm-b:hover { background: var(--color-surface-container); }
