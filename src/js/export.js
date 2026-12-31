@@ -9,7 +9,7 @@ var EX = (function () {
   function crc(b) { if (!CRC) { CRC = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; } } var r = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) r = CRC[(r ^ b[i]) & 255] ^ (r >>> 8); return (r ^ 0xFFFFFFFF) >>> 0; }
   function zip(files, type) {
     var enc = new TextEncoder(), parts = [], cen = [], off = 0, u16 = function (v) { return [v & 255, v >>> 8 & 255]; }, u32 = function (v) { return [v & 255, v >>> 8 & 255, v >>> 16 & 255, v >>> 24 & 255]; };
-    files.forEach(function (f) { var nm = enc.encode(f[0]), d = enc.encode(f[1]), c = crc(d), h = [].concat(u16(20), u16(0x800), u16(0), u16(0), u16(0x21), u32(c), u32(d.length), u32(d.length), u16(nm.length), u16(0));
+    files.forEach(function (f) { var nm = enc.encode(f[0]), d = f[1] instanceof Uint8Array ? f[1] : enc.encode(f[1]), c = crc(d), h = [].concat(u16(20), u16(0x800), u16(0), u16(0), u16(0x21), u32(c), u32(d.length), u32(d.length), u16(nm.length), u16(0));
       parts.push(new Uint8Array([80, 75, 3, 4].concat(h)), nm, d); cen.push(new Uint8Array([80, 75, 1, 2, 20, 0].concat(h, u16(0), u16(0), u16(0), u32(0), u32(off))), nm); off += 30 + nm.length + d.length; });
     var cs = cen.reduce(function (n, x) { return n + x.length; }, 0);
     return new Blob(parts.concat(cen, [new Uint8Array([80, 75, 5, 6, 0, 0, 0, 0].concat(u16(files.length), u16(files.length), u32(cs), u32(off), u16(0)))]), { type: type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });

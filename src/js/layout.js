@@ -3,7 +3,7 @@
 'use strict';
 
 var LY = (function () {
-  var NO = /^(?:settings|about|u_)/;
+  var NO = /^(?:settings|about|share$|u_)/;
   function of(p) { return ((A.peek('a:conf') || {}).lay || {})[p] || {}; }
   function parts(el) { return [].slice.call(el.querySelectorAll('.a-card[id], .ly-c[id]')).filter(function (c) { return !c.parentElement.closest('.a-card, .ly-add') && c.id !== 'ch-call'; }); }
   function name(c) { var h = c.querySelector('summary, h3, h2') || c.querySelector('b'); var t = (h ? h.textContent : c.textContent).replace(/\s+/g, ' ').trim(); return c.dataset.ly || t.slice(0, 50) || c.id; }
