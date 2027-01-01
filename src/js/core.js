@@ -14,11 +14,12 @@
      x:diag  אבחון (dg.js)   x:mny  זמני תפילות מקובץ   x:fold  חלוניות מצומצמות   x:cl  משך ומענה של שיחות
      a:foc  לימוד בשקיעות (s: הסיכום, ref: המקום בספר)   x:memhere  המקום הפתוח בקורא כבר נלמד   x:cont.nts  הערות משיחות, לפי מספר
      a:ch:<id>  חידוש, a:shp  פרופיל השיתוף (cd.js)   f:<id>  קובץ מצורף לחידוש   x:sh  מצב השיתוף (share.js)
+     a:us:YYYY-MM      מה היה פתוח באוצריא (usage.js)   a:prog  תוכנית לימודים (prog.js)   a:shul  בתי כנסת (shul.js)   a:bf, bf:<id>  ספרים מקובץ (bookfile.js)
      a:kol             כוללים שהמשתמש שמר   a:ask  כניסה שנרשמה לבד ומחכה לאישור   b:YYYY-MM-DD  גיבויים   b:undo  לפני שחזור או איפוס */
 'use strict';
 
 var A = (function () {
-  var VERSION = '0.31.0';
+  var VERSION = '0.32.0';
   var cache = {}, hooks = [];
   var pages = {}, order = [], cur = null, curOpts = {};
 
@@ -43,12 +44,17 @@ var A = (function () {
   // ------------------------------------------------------------ אחסון
   async function get(k, dflt) {
     if (k in cache) return cache[k];
-    var v = await call('storage.get', { key: k });
-    if (v == null) v = dflt === undefined ? null : JSON.parse(JSON.stringify(dflt));
+    var r = await rd(k), v = r.ok ? r.data : null, d = function () { return dflt === undefined ? null : JSON.parse(JSON.stringify(dflt)); }; if (k in cache) return cache[k];
+    if (!r.ok) { bad[k] = 1; return d(); } delete bad[k];
+    if (v == null) v = d();
     cache[k] = v; return v;
   }
+  // כישלון בקריאה אינו ״אין נתונים״: מנסים שוב, ולא שומרים ערך ריק על מה שכבר רשום (#290)
+  var bad = {}, warned = 0;
+  async function rd(k) { if (!has()) return { ok: true, data: null }; var r; for (var i = 0; i < 4; i++) { r = await raw('storage.get', { key: k }); if (r.ok) return { ok: true, data: r.data && r.data.success === true && !('data' in r.data) ? null : r.data }; await new Promise(function (z) { setTimeout(z, 150 * (i + 1)); }); } return r; }
+  async function safe(k) { if (!bad[k]) return true; var r = await rd(k); if (r.ok && r.data == null) { delete bad[k]; return true; } if (Date.now() - warned > 60000) { warned = Date.now(); toast('אוצריא לא מסרה את הנתונים השמורים, ולכן השינוי לא נשמר, כדי לא לדרוס אותם. סוגרים את הלשונית של אברך ופותחים שוב', 'error'); } return false; }
   function peek(k) { return cache[k]; }
-  async function set(k, v) { cache[k] = v; await call('storage.set', { key: k, value: v }); hooks.forEach(function (f) { f(k); }); return v; }
+  async function set(k, v) { if (!(await safe(k))) return v; cache[k] = v; await call('storage.set', { key: k, value: v }); hooks.forEach(function (f) { f(k); }); return v; }
   function onSet(f) { hooks.push(f); }
   // מופע הרקע כותב לאותו אחסון — בחזרה ללשונית קוראים הכול מחדש
   function fresh() { cache = {}; }
@@ -152,7 +158,7 @@ var A = (function () {
 
   // ------------------------------------------------------------ עמודים
   // page: { id, title, render(el, opts), set?: [קבוצות הגדרות לחלונית ⚙], exp?: [חלקים מסומנים ביצוא], hidden? }
-  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'kab', 'tef', 'chav', 'phone', 'lessons', 'focus', 'mem', 'share', 'goals', 'plan', 'duty', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
+  var ORDER = ['home', 'hesbon', 'ol', 'sedarim', 'done', 'kab', 'tef', 'chav', 'phone', 'lessons', 'focus', 'mem', 'share', 'goals', 'plan', 'prog', 'duty', 'tasks', 'frames', 'kolel', 'money', 'graphs', 'related', 'settings', 'about'];
   // עמודים שאוחדו ב-0.8.0: השם הישן מוביל לעמוד המשותף
   var ALIAS = { events: 'tasks', daily: 'plan' };
   function real(id) { return ALIAS[id] || id; }
@@ -188,7 +194,7 @@ var A = (function () {
   }
   // כל עמוד חוץ מההגדרות אפשר להסתיר מהתפריט או לשנות את שמו (a:conf.pg)
   function pgConf(id) { return ((cache['a:conf'] || {}).pg || {})[id] || {}; }
-  function hidden(id) { return id !== 'settings' && !!pgConf(id).off; }
+  function hidden(id) { return id !== 'settings' && (window.PC && PC.ONE ? PC.only(id) : !!pgConf(id).off); }
   function titleOf(id) { return pgConf(id).name || (pages[id] || {}).title || id; }
   function refresh() { return go(cur, Object.assign({}, curOpts, { focus: null }), true); }
   // מסמן ומביא לעין אלמנט — משמש את החיפוש
@@ -224,7 +230,7 @@ var A = (function () {
 
   return {
     os: os, raw: raw, fresh: fresh, onSet: onSet, copy: copy, REL: REL, REPO: REPO, IDEA: IDEA, STORE: STORE, CREDIT: CREDIT, LINKS: LINKS, foot: foot, footHtml: footHtml,
-    VERSION: VERSION, dayStart: dayStart, call: call, on: on, has: has, get: get, peek: peek, set: set, del: del, keys: keys,
+    VERSION: VERSION, dayStart: dayStart, call: call, on: on, has: has, get: get, peek: peek, set: set, del: del, keys: keys, bad: function (k) { return !!bad[k]; },
     keyOf: keyOf, today: today, hday: hday, num: num, fromNum: fromNum, add: add, range: range, wd: wd, DOW: DOW, DOWS: DOWS,
     hebParts: hebParts, gem: gem, heb: heb, greg: greg, dayTitle: dayTitle, month: month, ym: ym, yms: yms,
     toMin: toMin, hhmm: hhmm, dur: dur, nowMin: nowMin, span: span, pad: pad,

@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory() as t:
     gz = base64.b64encode(gzip.compress(f.read_bytes(), 9, mtime=0)).decode()
 o = root / 'src/pack/file.js'
 o.parent.mkdir(exist_ok=True)
-o.write_text('/* נוצר בעזרת tools/bundle.py. לא עורכים */\nwindow.AVRECH_FILE = ' + json.dumps({'name': 'אברך.html', 'gz': gz}, ensure_ascii=False) + ';\n', encoding='utf-8')
+o.write_text('/* נוצר בעזרת tools/bundle.py. לא עורכים */\nwindow.AVRECH_FILE = ' + json.dumps({'name': 'אברך.html', 'gz': gz}, ensure_ascii=False) + ';\nwindow.AVRECH_MAN = ' + json.dumps(json.load(open(root / 'src/manifest.json', encoding='utf8')), ensure_ascii=False) + ';\n', encoding='utf-8')
 print(o, round(o.stat().st_size / 1e3), 'KB')
 
 # המספר במניפסט ובתוסף עצמו חייבים להיות זהים (#220, #224)

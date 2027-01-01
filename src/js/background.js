@@ -42,7 +42,7 @@
     var c = await load(), v = false; if (c && c.memBar !== false && !A.hidden('mem')) { var r = await A.raw('reader.getCurrentRef'), d = r.ok && r.data, b = d && (d.currentBookId || d.currentBook); if (b) v = await MX.learned({ b: b, r: d.currentRef || '', i: d.currentIndex || 0 }); }
     if (v !== hereV) { hereV = v; await A.call('storage.set', { key: 'x:memhere', value: v }); }
   }
-  Otzaria.on('reader.current_ref_changed', moved);
+  Otzaria.on('reader.current_ref_changed', moved); load().then(US.bg, US.bg);
   Otzaria.on('plugin.boot', function (p) { if (p && p.app && p.app.runMode && p.app.runMode !== 'background') return; DG.start(true); startup().catch(function () {}); EN.start(true); AL.start(true); PF.start(true); setInterval(function () { calls().catch(function () {}); }, 4000); ZR.start(true).catch(function () {}); });
   Otzaria.on('navigation.changed', function () { remind().catch(function () {}); EN.tick().catch(function () {}); ZR.apply().catch(function () {}); });
   Otzaria.on('reader.toolbar_item_clicked', function (d) {

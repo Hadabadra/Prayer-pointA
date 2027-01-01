@@ -116,5 +116,5 @@ var ST = (function () {
       else if (d.pg || d.pk) { p.parts = p.parts || {}; var q = p.parts[d.pg || d.pk] = p.parts[d.pg || d.pk] || {}; if (d.pg) q.g = x.value.trim() || undefined; else q.ok = x.checked || undefined; } else return;
       await A.set('a:plan', plan); if (!d.pg) A.refresh(); };
   }
-  return { render: render, state: state, text: text, behind: behind, isDay: isDay, todayText: todayText, todayAmount: todayAmount, split: split, span: span, edit: edit };
+  return { render: render, state: state, text: text, behind: behind, isDay: isDay, todayText: todayText, todayAmount: todayAmount, split: split, span: span, edit: edit, pickBook: pickBook };
 })();

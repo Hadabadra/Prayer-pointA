@@ -1,11 +1,11 @@
-"""בונה את התוסף לוורד: tools/word/avrech.dotm, ואותו קובץ ב-src/js/word.js — כפתור ״אברך״ בלשונית ״בית״, ושתי פקודות מאקרו עם שם בעברית.
+"""בונה את התוסף לוורד: tools/word/avrech.dotm, ואותו קובץ ב-src/js/word.js — כפתור ״אברך״ בלשונית ״בית״.
   npm i cfb && python3 tools/word/build.py      (cfb: כתיבת מכל OLE, רק בזמן הבנייה)
 vbaProject.bin נכתב לפי MS-OVBA, בלי קוד מהודר: וורד מהדר מהמקור בפתיחה הראשונה."""
 import io, json, os, struct, subprocess, zipfile
 from pathlib import Path
 from PIL import Image
 R = Path(__file__).resolve().parents[2]; LINK = 'otzaria://open/plugin/com.otzaria.kollel-tracker'
-A1 = f'''Attribute VB_Name = "Avrech"
+A1 = f'''Attribute VB_Name = "AvMain"
 Option Explicit
 
 Public Sub AvrechRibbon(control As IRibbonControl)
@@ -13,17 +13,15 @@ Public Sub AvrechRibbon(control As IRibbonControl)
 End Sub
 
 Public Sub AvrechOpen()
-    On Error GoTo bad
-    CreateObject("WScript.Shell").Run "{LINK}"
-    Exit Sub
-bad:
-    MsgBox "Otzaria did not open. Start it once and try again.", vbInformation, "Avrech"
+    AvrechLink "{LINK}"
 End Sub
 
 Public Sub AvrechFile()
     Dim p As String
     p = GetSetting("Avrech", "Word", "File", "")
-    If p <> "" Then If Not CreateObject("Scripting.FileSystemObject").FileExists(p) Then p = ""
+    If p <> "" Then
+        If Not CreateObject("Scripting.FileSystemObject").FileExists(p) Then p = ""
+    End If
     If p = "" Then
         With Application.FileDialog(3)
             .Title = "Avrech (html)"
@@ -32,18 +30,20 @@ Public Sub AvrechFile()
         End With
         SaveSetting "Avrech", "Word", "File", p
     End If
-    CreateObject("WScript.Shell").Run Chr(34) & p & Chr(34)
-End Sub
-'''
-A2 = '''Attribute VB_Name = "AvrechHeb"
-Option Explicit
-
-Public Sub פתיחת_אברך()
-    AvrechOpen
+    AvrechLink p
 End Sub
 
-Public Sub פתיחת_אברך_קובץ()
-    AvrechFile
+Private Sub AvrechLink(ByVal u As String)
+    On Error Resume Next
+    CreateObject("Shell.Application").ShellExecute u
+    If Err.Number = 0 Then Exit Sub
+    Err.Clear
+    CreateObject("WScript.Shell").Run Chr(34) & u & Chr(34)
+    If Err.Number = 0 Then Exit Sub
+    Err.Clear
+    If Documents.Count = 0 Then Documents.Add
+    ActiveDocument.FollowHyperlink u
+    If Err.Number <> 0 Then MsgBox "Windows blocked the link: " & Err.Description, vbExclamation, "Avrech"
 End Sub
 '''
 DOC = '''Attribute VB_Name = "ThisDocument"
@@ -55,7 +55,7 @@ Attribute VB_Exposed = True
 Attribute VB_TemplateDerived = False
 Attribute VB_Customizable = True
 '''
-MODS = [('ThisDocument', DOC, 0x22), ('Avrech', A1, 0x21), ('AvrechHeb', A2, 0x21)]
+MODS = [('ThisDocument', DOC, 0x22), ('AvMain', A1, 0x21)]
 enc = lambda s: s.replace('\r\n', '\n').replace('\n', '\r\n').encode('cp1255')
 
 def compress(d):
@@ -64,7 +64,8 @@ def compress(d):
     return b'\x01' + struct.pack('<H', (len(b) + 2 - 3) | 0xB000) + b
 def rec(i, d): return struct.pack('<HI', i, len(d)) + d
 def dirs():
-    n = b'Avrech'; o = rec(1, struct.pack('<I', 1)) + rec(2, struct.pack('<I', 0x409)) + rec(0x14, struct.pack('<I', 0x409)) + rec(3, struct.pack('<H', 1255)) + rec(4, n)
+    n = b'AvrechAddin'  # שם הפרויקט חייב להיות שונה משם המודול: VBA דוחה שם כפול, וזו סיבה אפשרית לכך שהכפתור לא הגיב
+    o = rec(1, struct.pack('<I', 1)) + rec(2, struct.pack('<I', 0x409)) + rec(0x14, struct.pack('<I', 0x409)) + rec(3, struct.pack('<H', 1255)) + rec(4, n)
     o += rec(5, b'') + rec(0x40, b'') + rec(6, b'') + rec(0x3D, b'') + rec(7, b'\0' * 4) + rec(8, b'\0' * 4) + struct.pack('<HIIH', 9, 4, 1, 1) + rec(0xC, b'') + rec(0x3C, b'')
     for nm, lib in (('stdole', r'*\G{00020430-0000-0000-C000-000000000046}#2.0#0#C:\Windows\System32\stdole2.tlb#OLE Automation'), ('Office', r'*\G{2DF8D04C-5BFA-101B-BDE5-00AA0044DE52}#2.0#0#C:\Program Files\Common Files\Microsoft Shared\OFFICE16\MSO.DLL#Microsoft Office 16.0 Object Library')):
         l = lib.encode('cp1255'); o += rec(0x16, nm.encode()) + rec(0x3E, nm.encode('utf-16-le')) + rec(0xD, struct.pack('<I', len(l)) + l + b'\0' * 6)
@@ -81,9 +82,8 @@ def protect(data, seed):
     return ''.join('%02X' % x for x in o)
 PROJ = f'''ID="{ID}"
 Document=ThisDocument/&H00000000
-Module=Avrech
-Module=AvrechHeb
-Name="Avrech"
+Module=AvMain
+Name="AvrechAddin"
 HelpContextID="0"
 VersionCompatible32="393222000"
 CMG="{protect(bytes(4), 0x1A)}"
@@ -95,8 +95,7 @@ GC="{protect(bytes([255]), 0x4E)}"
 
 [Workspace]
 ThisDocument=0, 0, 0, 0, C
-Avrech=0, 0, 0, 0, C
-AvrechHeb=0, 0, 0, 0, C
+AvMain=0, 0, 0, 0, C
 '''
 st = {'/VBA/dir': compress(dirs()), '/VBA/_VBA_PROJECT': bytes([0xCC, 0x61, 0xFF, 0xFF, 0, 0, 0]), '/PROJECT': enc(PROJ), '/PROJECTwm': b''.join(m.encode() + b'\0' + m.encode('utf-16-le') + b'\0\0' for m, _, _ in MODS) + b'\0\0'}
 for m, s, _ in MODS: st['/VBA/' + m] = compress(enc(s))

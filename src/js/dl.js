@@ -20,7 +20,7 @@ var DL = (function () {
     phonepc10: { n: 'הטלפון במחשב, ל־Windows 10', a: 'phonepc10', p: GH + 'Xnet2/kosher-phone-pc-win10/releases/latest', w: 'חיוג ושיחות מהמחשב, ל־Windows 10', by: 'Xnet2' },
     maps: { n: 'MapsOffline', u: GH + 'yossi8765/MapsOffline/releases/latest/download/MapsOffline-portable.zip', a: 'maps', p: GH + 'yossi8765/MapsOffline', w: 'מפות וניווט בלי אינטרנט. הגרסה הניידת: מחלצים לתיקייה ומפעילים', by: 'יוסי מחשבים' },
     minyanim: { n: 'זמני תפילות, קובץ נתונים', u: GH + 'yossi8765/MapsOffline/releases/download/data-latest/minyanim.mapsdata', p: 'https://www.matara.pro/nedarimplus/zmanim/', w: 'להכנסה בעמוד ״זמני תפילות״ של אברך. הנתונים מנדרים פלוס, והקובץ מ־MapsOffline', by: 'נדרים פלוס, ויוסי מחשבים' },
-    diburit: { n: 'דיבורית', p: 'https://gitlab.com/YAHBDK/diburit', w: 'חיוג ושיחות מהמחשב, בתוכנה נפרדת', by: 'YAHBDK' }
+    diburit: { n: 'דיבורית', p: 'https://gitlab.com/YAHBDK/diburit/-/releases/permalink/latest', w: 'חיוג ושיחות מהמחשב, בתוכנה נפרדת', by: 'YAHBDK' }
   };
   // הורדה. הדפדפן פותח קישור של קובץ בהורדה מיד, בלי דף באמצע
   // עם ״אחת שאלתי״ 1.0.22: ישר לתיקיית ההורדות, בלי דפדפן (/web/download, רשימה סגורה)
