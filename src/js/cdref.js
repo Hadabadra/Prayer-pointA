@@ -83,7 +83,13 @@ var RF = (function () {
     var a = { bookId: b, index: i, navigateToPositionIfReused: true }; if (r.m) a.markText = r.m; var g = await A.raw('reader.openBook', a); if (!g.ok || g.data === false) A.toast('אוצריא לא פתחה את הספר ״' + b + '״', 'error');
   }
   // לחיצה על קישור, בכל מקום בעמוד. עם Ctrl או כשהמצביע אינו מרחף (מגע): הקטע מוצג קודם
-  function click(e) { var b = e.target.closest('[data-rf]'); if (!b) return false; var r = RG[+b.dataset.rf]; if (r) open(r).catch(ER.log); return true; }
+  function click(e) { var b = e.target.closest('[data-rf]'); if (!b) return false; var r = RG[+b.dataset.rf]; if (r) ((A.peek('a:conf') || {}).rfOpen === 'otz' ? open(r) : beside(r)).catch(ER.log); return true; }
+  // תצוגה מקדימה בצד, בלי לצאת מהחידוש
+  async function beside(r) {
+    if (!FL.can()) return open(r); var t = '', p = place(r); if (p) { var x = await A.raw('library.getBookContent', { bookId: r.b, section: p, limit: 4000 }), h = x.ok ? (typeof x.data === 'string' ? x.data : x.data && (x.data.content || x.data.text) || '') : ''; if (h && MX.norm(clean(h)).indexOf(MX.norm(p)) === 0) t = BF.clean(h).replace(/\n/g, '<br>'); }
+    if (!t && !r.x) return open(r); var z = await A.dialog(BK.name(r), '<div class="bf-t selectable" tabindex="0" data-i18n-skip>' + (t || A.esc(r.x)) + '</div><label class="sd-inl"><input type="checkbox" class="sw" id="rf-o"> מעכשיו לפתוח מקורות ישר באוצריא</label>', [['סגירה', ''], ['פתיחה באוצריא', 'open']], null, true);
+    if (z.box.querySelector('#rf-o').checked) { var c = await A.get('a:conf', {}); c.rfOpen = 'otz'; await A.set('a:conf', c); } if (z.v === 'open') return open(r);
+  }
   async function here() { var c = await BK.current(); if (!c) return A.toast('לא נמצא ספר פתוח בקורא של אוצריא', 'error'), null; c = { b: c.b, r: String(c.r || '').replace(/<[^>]+>/g, ''), i: c.i }; var x = await snip(c); if (x) c.x = x; return c; }
   return { scan: scan, resolve: resolve, run: run, choose: choose, manual: manual, html: html, chip: chip, open: open, click: click, here: here, snip: snip, gem: gem };
 })();

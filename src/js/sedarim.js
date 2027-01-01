@@ -272,13 +272,13 @@ var SD = (function () {
       '<button type="button" class="a-btn" data-act="today">היום</button><span class="a-seg" id="sd-mode"><button type="button" data-mode="board" class="' + (mode === 'board' ? 'is-on' : '') + '">לוח</button><button type="button" data-mode="table" class="' + (mode === 'table' ? 'is-on' : '') + '">טבלה</button></span>' +
       (fr.length ? '<select id="sd-frame" title="הצגה לפי מסגרת"><option value="">כל המסגרות</option>' + fr.map(function (f) { return '<option value="' + f.id + '"' + (frameF === f.id ? ' selected' : '') + '>' + A.esc(f.name) + '</option>'; }).join('') + '</select>' : '') +
       '<button type="button" class="a-btn" data-act="add-seder" id="sd-add">הוספת סדר</button></div></div>';
-    h += viewBar(); if (MK.show('easy')) h += '<p class="sd-easy">לשימוש קל ונוח — רק שמירת סדרים, בלי שאר העמודים: ' + AW.plugLink('com.otzaria.seder-tracker', 'התוסף ״שמירת סדרים״', 'a-btn is-s') + ' <span class="muted">אם אינו מותקן, ייפתח דף ההתקנה בחנות.</span></p>'; if (MK.show('today')) h += todayBar();
+    h += viewBar(); if (MK.show('easy')) h += '<p class="sd-easy">לשימוש קל ונוח — רק שמירת סדרים, בלי שאר העמודים: ' + AW.plugLink('com.otzaria.seder-tracker', 'התוסף ״שמירת סדרים״', 'a-btn is-s') + ' <span class="muted">אם אינו מותקן, ייפתח דף ההתקנה בחנות.</span></p>'; if (MK.show('today')) h += todayBar(); if (MK.show('sdx')) h += await SX.html();
     if (!list().length) h += '<div class="a-card a-empty">עדיין לא הוגדרו סדרים. <button type="button" class="a-btn is-pri" data-act="add-seder">הוספת סדר ראשון</button> או <button type="button" class="a-link" data-act="wizard">אשף ההגדרה</button></div>';
     else h += mode === 'table' ? table(keys) : board(all, keys);
     // הסיכומים מתחת ללוח ולטבלה
     h += await CT.missHtml(); if (MK.show('sums')) h += sumRow(o, keys); if (MK.show('perSeder') && list().length) h += perSeder(keys);
     h += '<div class="print-only">' + A.footHtml() + '</div>';
-    el.innerHTML = h; wire(el); el.addEventListener('click', function (e) { if (e.target.closest('[data-ct]')) CT.click(e); });
+    el.innerHTML = h; wire(el); el.addEventListener('click', function (e) { if (SX.click(e)) return; if (e.target.closest('[data-ct]')) CT.click(e); });
   }
 
   // כשהתצוגה חוצה חודש, שם החודש כתוב בכל יום
